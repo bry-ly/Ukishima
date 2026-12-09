@@ -32,12 +32,12 @@ Column {
             visible: root.title.length > 0
             width: parent.width
             text: root.title
-            color: Theme.faint
+            color: Theme.caption
             font.family: Theme.font
-            font.pixelSize: 10.5 * root.s
+            font.pixelSize: 11 * root.s
             font.weight: Font.DemiBold
             font.capitalization: Font.AllUppercase
-            font.letterSpacing: 1.4 * root.s
+            font.letterSpacing: 1.1 * root.s
         }
     }
 

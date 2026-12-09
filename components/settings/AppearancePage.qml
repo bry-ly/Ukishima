@@ -7,6 +7,8 @@ import "../../Singletons"
  * reuse the existing implementations, so every flag keeps one source of truth.
  */
 SettingsPage {
+    title: "Appearance"
+    subtitle: "Theme, accent, fonts and the shell material"
     id: root
 
     readonly property string themeMode: Flags.paletteMode === "static" ? "dark" : Flags.paletteMode

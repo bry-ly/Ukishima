@@ -7,6 +7,8 @@ import "../../Singletons"
  * writing the same discrete Flags values as the pill surfaces.
  */
 SettingsPage {
+    title: "Interface"
+    subtitle: "Scale, spacing, on-screen display and right-click"
     id: root
 
     readonly property var scales: [0.9, 1.0, 1.1, 1.25]

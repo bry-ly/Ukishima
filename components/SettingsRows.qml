@@ -155,8 +155,12 @@ QtObject {
             root.segCycle(r, 1);
     }
 
+    /** Whether hover moves the keyboard cursor. Pages turn this off so hover
+     *  stays a neutral fill and only the keyboard paints focus. */
+    property bool hoverMovesFocus: true
+
     function reportRowHover(item, hovered) {
-        if (hovered) {
+        if (hovered && root.hoverMovesFocus) {
             root.focusRowItem = item;
             root.kbIndex = root.rowIndexOf(item);
         }

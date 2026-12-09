@@ -6,6 +6,8 @@ import "../../Singletons"
  * Grouped as reference-style cards rather than one long list.
  */
 SettingsPage {
+    title: "Bar & Island"
+    subtitle: "Clock, expansion and the modules in the pill"
     id: root
 
     rows: {

@@ -134,6 +134,18 @@ Singleton {
     readonly property color tileBg:   oled ? "#000000" : (manual ? manualPal.surface : (dynamic ? Dyn.surface : (light ? "#e9e3dc" : "#141414")))
     readonly property color subtle:   manual ? manualPal.subtle : (dynamic ? Dyn.subtle : (light ? "#5f574f" : "#a8a8a8"))
     readonly property color faint:    manual ? manualPal.faint : (dynamic ? Dyn.faint : (light ? "#8a8078" : "#6a6a6a"))
+    /**
+     * Secondary text that still clears WCAG AA (4.5:1) on the shell's cards:
+     * captions, section labels, placeholders and empty states. `faint` stays
+     * for decorative hints; this is the readable one.
+     */
+    readonly property color caption:  customText ? Qt.alpha(customTextHex, 0.86) : (manual ? Qt.lighter(manualPal.faint, 1.45) : (dynamic ? Qt.lighter(Dyn.faint, 1.45) : (light ? "#6e665f" : "#8f8f8f")))
+    /** Resting track of switches and sliders; accent fills draw over it. */
+    readonly property color trackRest: Qt.alpha(cream, 0.22)
+    /** Keyboard focus ring, solid enough to clear 3:1 on the card. */
+    readonly property color focusRing: Qt.alpha(vermLit, 0.75)
+    /** Full-window scrim behind centred overlays. */
+    readonly property color scrim:     Qt.rgba(0, 0, 0, 0.82)
     readonly property color iconDim:  customText ? Qt.alpha(cream, 0.6) : (manual ? manualPal.icon_dim : (dynamic ? Dyn.iconDim : (light ? "#5a524b" : "#bdbdbd")))
     readonly property color hair:     Qt.alpha(cream, 0.13)
     readonly property color hairSoft: Qt.alpha(cream, 0.08)

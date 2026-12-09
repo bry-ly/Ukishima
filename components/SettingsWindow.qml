@@ -202,16 +202,78 @@ Item {
 
     readonly property bool dialogOpen: SettingsState.dialog.length > 0
 
+    /** Sidebar keyboard cursor, separate from the active category. */
+    property int navCursor: -1
+    /** Query waiting to focus its first matching row once a page loads. */
+    property string pendingFocusQuery: ""
+
+    function navSyncCursor() {
+        if (root.navCursor >= 0 && root.navCursor < root.navModel.length)
+            return;
+        root.navCursor = -1;
+        for (var i = 0; i < root.navModel.length; i++) {
+            if (root.navModel[i].id === root.activeCategory) {
+                root.navCursor = i;
+                return;
+            }
+        }
+        if (root.navModel.length > 0)
+            root.navCursor = 0;
+    }
+
+    function navMove(dir) {
+        if (root.navModel.length === 0)
+            return;
+        root.navSyncCursor();
+        root.navCursor = Math.max(0, Math.min(root.navModel.length - 1, root.navCursor + dir));
+        navList.positionViewAtIndex(root.navCursor, ListView.Contain);
+    }
+
+    function navActivate() {
+        if (root.navCursor >= 0 && root.navCursor < root.navModel.length)
+            root.pickCategory(root.navModel[root.navCursor].id);
+    }
+
+    /** After a search-driven page load, put the cursor on the first row whose
+     *  label or caption matches the query and scroll it into view. */
+    function applyPendingRowFocus() {
+        if (root.pendingFocusQuery.length === 0)
+            return;
+        var q = root.pendingFocusQuery.toLowerCase();
+        root.pendingFocusQuery = "";
+        var page = pageLoader.item;
+        if (!page || !page.rows)
+            return;
+        for (var i = 0; i < page.rows.length; i++) {
+            var r = page.rows[i];
+            var label = String(r.item.label || "").toLowerCase();
+            var sub = String(r.item.sub || "").toLowerCase();
+            if (label.indexOf(q) < 0 && sub.indexOf(q) < 0)
+                continue;
+            page.nav.kbIndex = i;
+            page.nav.focusRowItem = r.item;
+            var rowY = r.item.mapToItem(pageHost, 0, 0).y;
+            Qt.callLater(function () {
+                pageScroll.contentY = Math.max(0, Math.min(
+                    pageScroll.contentHeight - pageScroll.height,
+                    rowY - 48 * root.s));
+            });
+            pageFocus.forceActiveFocus();
+            return;
+        }
+    }
+
     // ── Geometry ──────────────────────────────────────────────────────────
 
     readonly property real cardW: root.width > 0
         ? Math.max(620 * root.s, Math.min(1080 * root.s, root.width - 80 * root.s))
         : 1080 * root.s
     readonly property real cardH: root.height > 0
-        ? Math.max(460 * root.s, Math.min(720 * root.s, root.height - 160 * root.s))
+        ? Math.min(root.height - 80 * root.s,
+            Math.max(460 * root.s, Math.min(720 * root.s, root.height - 160 * root.s)))
         : 720 * root.s
     readonly property real sidebarW: Math.max(220 * root.s, Math.min(280 * root.s, root.cardW * 0.26))
-    readonly property real toolbarH: 62 * root.s
+    readonly property real toolbarH: 52 * root.s
     readonly property real pagePad: 32 * root.s
     readonly property real pageMaxW: 780 * root.s
     readonly property real pageScale: root.s
@@ -448,17 +510,19 @@ Item {
     function goBack() {
         if (!root.canBack)
             return;
-        root.historyNav = true;
+        var target = root.history[root.historyIndex - 1];
         root.historyIndex--;
-        SettingsState.navigate(root.history[root.historyIndex]);
+        root.historyNav = target !== SettingsState.page;
+        SettingsState.navigate(target);
     }
 
     function goForward() {
         if (!root.canForward)
             return;
-        root.historyNav = true;
+        var target = root.history[root.historyIndex + 1];
         root.historyIndex++;
-        SettingsState.navigate(root.history[root.historyIndex]);
+        root.historyNav = target !== SettingsState.page;
+        SettingsState.navigate(target);
     }
 
     function openSurfacePage(name) {
@@ -511,8 +575,10 @@ Item {
     }
 
     function activateSearch() {
-        if (root.navModel.length > 0)
-            root.pickCategory(root.navModel[0].id);
+        if (root.navModel.length === 0)
+            return;
+        root.pendingFocusQuery = String(root.query || "").trim();
+        root.pickCategory(root.navModel[0].id);
     }
 
     function pageMove(dir) {
@@ -609,7 +675,7 @@ Item {
 
     Timer {
         id: closeTimer
-        interval: Motion.standard + 20
+        interval: Motion.glide + 20
         onTriggered: root.alive = false
     }
 
@@ -621,7 +687,7 @@ Item {
         color: Qt.rgba(0, 0, 0, Theme.light ? 0.10 : 0.22)
         opacity: root.open ? 1 : 0
         Behavior on opacity {
-            NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Motion.glide; easing.type: Easing.OutCubic }
         }
 
         MouseArea {
@@ -648,15 +714,15 @@ Item {
         transform: Translate {
             y: root.open ? 0 : 12 * root.s
             Behavior on y {
-                NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: Motion.glide; easing.type: Easing.OutCubic }
             }
         }
 
         Behavior on opacity {
-            NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Motion.glide; easing.type: Easing.OutCubic }
         }
         Behavior on scale {
-            NumberAnimation { duration: Motion.standard; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: Motion.glide; easing.type: Easing.OutCubic }
         }
 
         LiquidGlass {
@@ -668,7 +734,8 @@ Item {
             accent: 0.045
             veil: 0.08
             borderColor: Theme.border
-            layer.enabled: true
+            visible: root.open || root.alive
+            layer.enabled: root.open || root.alive
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor: Theme.shadow
@@ -743,13 +810,23 @@ Item {
                     padding: 0
                     color: Theme.cream
                     placeholderText: "Search Settings"
-                    placeholderTextColor: Theme.faint
+                    placeholderTextColor: Theme.caption
                     font.family: Theme.font
                     font.pixelSize: 13 * root.s
                     selectByMouse: true
                     selectionColor: Theme.vermLit
 
+                    Accessible.name: "Search Settings"
+
                     onTextChanged: root.query = text
+
+                    Keys.onDownPressed: (e) => {
+                        if (root.navModel.length > 0) {
+                            navList.forceActiveFocus();
+                            root.navSyncCursor();
+                        }
+                        e.accepted = true;
+                    }
 
                     Keys.onEscapePressed: (e) => {
                         if (searchField.text.length > 0) {
@@ -778,7 +855,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: "/"
-                        color: Theme.faint
+                        color: Theme.subtle
                         font.family: Theme.font
                         font.pixelSize: 10.5 * root.s
                         font.weight: Font.DemiBold
@@ -829,9 +906,23 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 model: root.navModel
                 spacing: 4 * root.s
+                activeFocusOnTab: true
 
+                Accessible.role: Accessible.List
+                Accessible.name: "Settings categories"
+
+                Keys.onUpPressed: (e) => { root.navMove(-1); e.accepted = true }
+                Keys.onDownPressed: (e) => { root.navMove(1); e.accepted = true }
+                Keys.onReturnPressed: (e) => { root.navActivate(); e.accepted = true }
+                Keys.onEnterPressed: (e) => { root.navActivate(); e.accepted = true }
+                Keys.onEscapePressed: (e) => { searchField.forceActiveFocus(); e.accepted = true }
+
+                onActiveFocusChanged: if (activeFocus) root.navSyncCursor()
                 onContentYChanged: root.hoveredNav = ""
-                onModelChanged: root.hoveredNav = ""
+                onModelChanged: {
+                    root.hoveredNav = "";
+                    root.navCursor = -1;
+                }
 
                 HoverHandler {
                     onHoveredChanged: if (!hovered) root.hoveredNav = ""
@@ -844,6 +935,7 @@ Item {
                     required property var modelData
 
                     readonly property bool active: root.activeCategory === navRow.modelData.id
+                    readonly property bool focused: navList.activeFocus && root.navCursor === navRow.index
 
                     width: ListView.view.width
                     height: 46 * root.s
@@ -855,7 +947,20 @@ Item {
                         color: navRow.active
                             ? Qt.alpha(Theme.vermLit, 0.16)
                             : (root.hoveredNav === navRow.modelData.id ? Theme.frameBg : "transparent")
+                        border.width: navRow.focused ? 1.5 : 0
+                        border.color: Theme.focusRing
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
+                    }
+
+                    Rectangle {
+                        visible: navRow.active
+                        anchors.left: parent.left
+                        anchors.leftMargin: 3 * root.s
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 2 * root.s
+                        height: 18 * root.s
+                        radius: 1
+                        color: Theme.vermLit
                     }
 
                     Rectangle {
@@ -881,7 +986,8 @@ Item {
                     }
 
                     Text {
-                        x: 50 * root.s
+                        anchors.left: iconTile.right
+                        anchors.leftMargin: 12 * root.s
                         anchors.right: parent.right
                         anchors.rightMargin: 14 * root.s
                         anchors.verticalCenter: parent.verticalCenter
@@ -926,10 +1032,21 @@ Item {
                 width: navList.width - 20 * root.s
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
-                text: "No settings found"
-                color: Theme.faint
+                text: root.query.length > 0 ? "No settings match \u201c" + root.query + "\u201d\nClear search" : "No settings found"
+                color: Theme.caption
                 font.family: Theme.font
-                font.pixelSize: 11 * root.s
+                font.pixelSize: 13 * root.s
+                font.underline: root.query.length > 0
+
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: root.query.length > 0
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.resetQuery();
+                        searchField.forceActiveFocus();
+                    }
+                }
             }
 
             Item {
@@ -958,7 +1075,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: "esc"
-                        color: Theme.faint
+                        color: Theme.caption
                         font.family: Theme.font
                         font.pixelSize: 9 * root.s
                         font.weight: Font.DemiBold
@@ -1014,6 +1131,12 @@ Item {
                 if (e.key === Qt.Key_Slash && !searchField.activeFocus && e.text === "/") {
                     searchField.forceActiveFocus();
                     e.accepted = true;
+                } else if (e.key === Qt.Key_Left && (e.modifiers & Qt.AltModifier)) {
+                    root.goBack();
+                    e.accepted = true;
+                } else if (e.key === Qt.Key_Right && (e.modifiers & Qt.AltModifier)) {
+                    root.goForward();
+                    e.accepted = true;
                 }
             }
 
@@ -1027,6 +1150,7 @@ Item {
                 SettingsToolButton {
                     s: root.s
                     icon: "chevron-left"
+                    label: "Back"
                     anchors.left: parent.left
                     anchors.leftMargin: 20 * root.s
                     anchors.verticalCenter: parent.verticalCenter
@@ -1037,6 +1161,7 @@ Item {
                 SettingsToolButton {
                     s: root.s
                     icon: "chevron-right"
+                    label: "Forward"
                     anchors.left: parent.left
                     anchors.leftMargin: 58 * root.s
                     anchors.verticalCenter: parent.verticalCenter
@@ -1044,25 +1169,11 @@ Item {
                     onTriggered: root.goForward()
                 }
 
-                Text {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 112 * root.s
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.right: closeButton.left
-                    anchors.rightMargin: 16 * root.s
-                    visible: root.crumb.length > 0
-                    text: root.crumb
-                    color: Theme.subtle
-                    font.family: Theme.font
-                    font.pixelSize: 14.5 * root.s
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                }
-
                 SettingsToolButton {
                     id: closeButton
                     s: root.s
                     icon: "close"
+                    label: "Close"
                     anchors.right: parent.right
                     anchors.rightMargin: 22 * root.s
                     anchors.verticalCenter: parent.verticalCenter
@@ -1095,6 +1206,11 @@ Item {
                         y: root.pageTopPad
                         opacity: 0
 
+                        transform: Translate {
+                            id: pageShift
+                            y: 0
+                        }
+
                         Loader {
                             id: pageLoader
                             anchors.top: parent.top
@@ -1108,20 +1224,32 @@ Item {
 
                             onLoaded: {
                                 pageHost.opacity = 0;
+                                pageShift.y = 8 * root.s;
                                 pageEnter.start();
+                                root.applyPendingRowFocus();
                             }
                         }
                     }
                 }
 
-                NumberAnimation {
+                ParallelAnimation {
                     id: pageEnter
-                    target: pageHost
-                    property: "opacity"
-                    from: 0
-                    to: 1
-                    duration: Motion.fast
-                    easing.type: Easing.OutCubic
+                    NumberAnimation {
+                        target: pageHost
+                        property: "opacity"
+                        from: 0
+                        to: 1
+                        duration: Motion.fast
+                        easing.type: Easing.OutCubic
+                    }
+                    NumberAnimation {
+                        target: pageShift
+                        property: "y"
+                        from: 8 * root.s
+                        to: 0
+                        duration: Motion.fast
+                        easing.type: Easing.OutCubic
+                    }
                 }
 
                 WheelScroller {

@@ -44,8 +44,10 @@ Item {
         anchors.margins: 4 * row.s
         radius: 10 * row.s
         color: row.focused
-            ? Qt.alpha(Theme.vermLit, 0.10)
+            ? Qt.alpha(Theme.vermLit, 0.14)
             : (row.hovered ? Theme.frameBg : "transparent")
+        border.width: row.focused ? 1.5 : 0
+        border.color: Theme.focusRing
         Behavior on color { ColorAnimation { duration: Motion.fast } }
     }
 
@@ -53,6 +55,9 @@ Item {
         anchors.fill: parent
         enabled: row.interactive
         cursorShape: Qt.PointingHandCursor
+        Accessible.role: Accessible.ListItem
+        Accessible.name: row.label
+        Accessible.description: row.sub
         onClicked: if (row.surface) row.surface.activateRow(row)
     }
 
@@ -80,7 +85,7 @@ Item {
             width: parent.width
             visible: row.sub.length > 0
             text: row.sub
-            color: Theme.faint
+            color: Theme.caption
             font.family: Theme.font
             font.pixelSize: 11 * row.s
             elide: Text.ElideRight

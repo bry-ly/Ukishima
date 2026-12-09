@@ -4,6 +4,8 @@ import "../../Singletons"
 
 /** System: updater/dependency checks and the read-only system profile. */
 SettingsPage {
+    title: "System"
+    subtitle: "Updates, dependencies and the running environment"
     id: root
 
     readonly property string userName: Quickshell.env("USER") || Quickshell.env("LOGNAME") || ""

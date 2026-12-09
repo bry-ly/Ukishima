@@ -15,6 +15,9 @@ Column {
     property real s: 1
     property bool active: true
     property var rows: []
+    /** Page heading, drawn above the first card. */
+    property string title: ""
+    property string subtitle: ""
 
     signal requestPage(string page)
     signal requestClose()
@@ -22,6 +25,7 @@ Column {
     readonly property SettingsRows nav: SettingsRows {
         active: root.active
         rows: root.rows
+        hoverMovesFocus: false
         onRequestSurface: (name) => root.requestPage(name)
     }
 
@@ -36,4 +40,38 @@ Column {
 
     width: parent ? parent.width : 0
     spacing: 20 * root.s
+
+    Item {
+        id: header
+
+        width: parent.width
+        height: root.title.length > 0 ? headerCol.implicitHeight : 0
+
+        Column {
+            id: headerCol
+
+            width: parent.width
+            spacing: 4 * root.s
+
+            Text {
+                width: parent.width
+                text: root.title
+                color: Theme.cream
+                font.family: Theme.font
+                font.pixelSize: 21 * root.s
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+
+            Text {
+                width: parent.width
+                visible: root.subtitle.length > 0
+                text: root.subtitle
+                color: Theme.caption
+                font.family: Theme.font
+                font.pixelSize: 12.5 * root.s
+                wrapMode: Text.WordWrap
+            }
+        }
+    }
 }

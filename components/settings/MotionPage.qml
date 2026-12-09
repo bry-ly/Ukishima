@@ -3,6 +3,8 @@ import "../../Singletons"
 
 /** Motion: the pill's animation feel and the reduced-motion switch. */
 SettingsPage {
+    title: "Motion"
+    subtitle: "How surfaces open, close and settle"
     id: root
 
     rows: [

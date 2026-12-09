@@ -7,6 +7,8 @@ import "../../Singletons"
  * the dock keeps its separate palette and pin logic.
  */
 SettingsPage {
+    title: "Dock"
+    subtitle: "Dock layout, theme and pinned applications"
     id: root
 
     readonly property var scales: [0.9, 1.0, 1.1, 1.25]

@@ -95,6 +95,11 @@ Item {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
+        Accessible.role: Accessible.Button
+        Accessible.name: root.pickerTitle.length > 0
+            ? root.pickerTitle + (root.curLabel.length > 0 ? ": " + root.curLabel : "")
+            : root.curLabel
+        Accessible.onPressAction: root.openPicker()
         onClicked: root.openPicker()
     }
 

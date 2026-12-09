@@ -17,6 +17,8 @@ import ".."
  * All values come from SystemInfo; this page never writes system state.
  */
 SettingsPage {
+    title: "Profile"
+    subtitle: "Name, avatar and account details"
     id: root
 
     rows: []

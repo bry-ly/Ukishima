@@ -46,8 +46,10 @@ Item {
         anchors.margins: 4 * row.s
         radius: 10 * row.s
         color: row.focused
-            ? Qt.alpha(Theme.vermLit, 0.10)
+            ? Qt.alpha(Theme.vermLit, 0.14)
             : (row.hovered ? Theme.frameBg : "transparent")
+        border.width: row.focused ? 1.5 : 0
+        border.color: Theme.focusRing
         Behavior on color { ColorAnimation { duration: Motion.fast } }
     }
 
@@ -98,6 +100,10 @@ Item {
         value: row.value
         onMoved: row.moved(slider.value)
 
+        Accessible.role: Accessible.Slider
+        Accessible.name: row.label
+        Accessible.description: row.sub
+
         Component.onCompleted: slider.value = row.value
 
         Connections {
@@ -117,7 +123,15 @@ Item {
                 width: parent.width
                 height: 6 * row.s
                 radius: height / 2
-                color: Qt.alpha(Theme.cream, 0.14)
+                color: Theme.trackRest
+            }
+
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: slider.visualPosition * parent.width
+                height: 6 * row.s
+                radius: height / 2
+                color: Qt.alpha(Theme.vermLit, 0.85)
             }
 
             Repeater {
@@ -131,7 +145,7 @@ Item {
                     width: 3 * row.s
                     height: width
                     radius: width / 2
-                    color: Qt.alpha(Theme.cream, 0.22)
+                    color: Qt.alpha(Theme.cream, 0.35)
                 }
             }
         }

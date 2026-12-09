@@ -68,6 +68,9 @@ Item {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
+        Accessible.role: Accessible.Button
+        Accessible.name: root.text
+        Accessible.onPressAction: root.triggered()
         onClicked: root.triggered()
     }
 }
