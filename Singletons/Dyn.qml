@@ -27,8 +27,51 @@ Singleton {
     readonly property string subtle: adapter.subtle
     readonly property string dim: adapter.dim
     readonly property string faint: adapter.faint
-    readonly property string iconDim: adapter.icon_dim
-    readonly property string tickRest: adapter.tick_rest
+    readonly property string iconDim: lifted(adapter.icon_dim, adapter.surface_container_high, 3.0)
+    readonly property string tickRest: lifted(adapter.tick_rest, adapter.surface_container_high, 3.0)
+
+    /**
+     * Matugen role mapping (or a palette cached by an older install) can hand
+     * back a glyph tint that sits within a hair of the surface it is drawn on:
+     * the current wallpaper produced icon_dim == surface_container_high, so
+     * every resting glyph vanished until hover repainted it cream. Lift any
+     * token under a 3:1 floor toward white, keeping its hue, so the shell stays
+     * readable whatever the file says.
+     */
+    function lifted(hex, bg, ratio) {
+        function lin(v) {
+            v /= 255;
+            return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        }
+        function rgbOf(c) {
+            var h = String(c).replace("#", "");
+            if (h.length === 8)
+                h = h.slice(2);
+            if (h.length !== 6)
+                return null;
+            return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+        }
+        function lum(v) {
+            return 0.2126 * lin(v[0]) + 0.7152 * lin(v[1]) + 0.0722 * lin(v[2]);
+        }
+        function hex2(v) {
+            var n = Math.round(v).toString(16);
+            return n.length < 2 ? "0" + n : n;
+        }
+        var fg = rgbOf(hex), back = rgbOf(bg);
+        if (!fg || !back)
+            return hex;
+        for (var i = 0; i < 24; i++) {
+            var hi = Math.max(lum(fg), lum(back));
+            var lo = Math.min(lum(fg), lum(back));
+            if ((hi + 0.05) / (lo + 0.05) >= ratio)
+                break;
+            fg = [fg[0] + (255 - fg[0]) * 0.12,
+                  fg[1] + (255 - fg[1]) * 0.12,
+                  fg[2] + (255 - fg[2]) * 0.12];
+        }
+        return "#" + hex2(fg[0]) + hex2(fg[1]) + hex2(fg[2]);
+    }
 
     FileView {
         id: file
