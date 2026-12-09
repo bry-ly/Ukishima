@@ -163,25 +163,70 @@ Item {
     readonly property var navModel: {
         var q = String(root.query || "").trim().toLowerCase();
         var out = [];
-        if (q.length > 0) {
-            var entries = SettingsCatalogue.entries;
-            for (var i = 0; i < entries.length; i++) {
-                var e = entries[i];
-                if (String(e.label).toLowerCase().indexOf(q) < 0)
-                    continue;
-                out.push({ id: e.page, label: e.label, icon: "search", caption: e.category, row: e.label });
+        if (q.length === 0) {
+            for (var j = 0; j < root.pageDefs.length; j++) {
+                var p0 = root.pageDefs[j];
+                if (p0.sidebar !== false)
+                    out.push({ id: p0.id, label: p0.label, icon: p0.icon, caption: "", row: "", kind: "category", rank: 0 });
             }
+            return out;
         }
-        for (var j = 0; j < root.pageDefs.length; j++) {
-            var p = root.pageDefs[j];
+        var hits = [];
+        var entries = SettingsCatalogue.entries;
+        for (var i = 0; i < entries.length; i++) {
+            var e = entries[i];
+            var hint = String(SettingsCatalogue.hints[e.label] || "");
+            var rank = root.matchRank(e.label, hint, q);
+            if (rank < 0)
+                continue;
+            hits.push({ id: e.page, label: e.label, icon: root.pageIcon(e.page),
+                caption: e.category, row: e.label, kind: "row", rank: rank });
+        }
+        for (var j2 = 0; j2 < root.pageDefs.length; j2++) {
+            var p = root.pageDefs[j2];
             if (p.sidebar === false)
                 continue;
-            var hay = String(p.label + " " + p.keywords).toLowerCase();
-            if (q.length > 0 && hay.indexOf(q) < 0)
+            var prank = root.matchRank(p.label, p.keywords, q);
+            if (prank < 0)
                 continue;
-            out.push({ id: p.id, label: p.label, icon: p.icon, caption: "", row: "" });
+            hits.push({ id: p.id, label: p.label, icon: p.icon, caption: "", row: "", kind: "category", rank: prank });
         }
-        return out;
+        hits.sort(function (a, b) {
+            if (a.rank !== b.rank)
+                return a.rank - b.rank;
+            var ak = a.kind === "row" ? 0 : 1;
+            var bk = b.kind === "row" ? 0 : 1;
+            return ak - bk;
+        });
+        return hits;
+    }
+
+    /**
+     * Match strength for a query: exact label, label prefix, word prefix,
+     * then any substring in the label or the extra keywords/hints. Lower is
+     * a better match; -1 is no match.
+     */
+    function matchRank(label, extra, q) {
+        var l = String(label || "").toLowerCase();
+        var x = String(extra || "").toLowerCase();
+        if (l === q)
+            return 0;
+        if (l.indexOf(q) === 0)
+            return 1;
+        var words = l.split(/[^a-z0-9]+/);
+        for (var i = 0; i < words.length; i++)
+            if (words[i].length > 0 && words[i].indexOf(q) === 0)
+                return 2;
+        if (l.indexOf(q) >= 0 || x.indexOf(q) >= 0)
+            return 3;
+        return -1;
+    }
+
+    function pageIcon(id) {
+        for (var i = 0; i < root.pageDefs.length; i++)
+            if (root.pageDefs[i].id === id)
+                return root.pageDefs[i].icon;
+        return "search";
     }
 
     function validPage(id) {
@@ -267,11 +312,15 @@ Item {
             page.nav.kbIndex = i;
             page.nav.focusRowItem = r.item;
             var rowY = r.item.mapToItem(pageHost, 0, 0).y;
-            Qt.callLater(function () {
-                pageScroll.contentY = Math.max(0, Math.min(
+            var rowH = r.item.height;
+            var top = pageScroll.contentY;
+            var bottom = pageScroll.contentY + pageScroll.height - 16 * root.s;
+            if (rowY < top || rowY + rowH > bottom) {
+                var targetY = Math.max(0, Math.min(
                     pageScroll.contentHeight - pageScroll.height,
-                    rowY - 48 * root.s));
-            });
+                    rowY - 72 * root.s));
+                Qt.callLater(function () { pageScroll.contentY = targetY; });
+            }
             pageFocus.forceActiveFocus();
             return;
         }
@@ -699,6 +748,7 @@ Item {
         target: root
         function onQueryChanged() { Qt.callLater(root.revealCategory); }
         function onNavModelChanged() { Qt.callLater(root.revealCategory); }
+        function onDialogOpenChanged() { if (root.dialogOpen) root.hoveredNav = ""; }
     }
 
     Timer {
@@ -981,7 +1031,8 @@ Item {
                     required property int index
                     required property var modelData
 
-                    readonly property bool active: root.activeCategory === navRow.modelData.id
+                    readonly property bool active: navRow.modelData.kind === "category"
+                        && root.activeCategory === navRow.modelData.id
                     readonly property bool focused: navList.activeFocus && root.navCursor === navRow.index
 
                     width: ListView.view.width
@@ -1222,6 +1273,19 @@ Item {
                     root.goForward();
                     e.accepted = true;
                 }
+            }
+
+            /**
+             * The scope's focus child. Without it the FocusScope restores the
+             * last focused child, which is the toolbar's Close button: after
+             * arrowing to a row, Enter would close the window instead of
+             * activating the row. Row keys are handled by pageFocus above, so
+             * they still receive events bubbled from here.
+             */
+            Item {
+                id: pageKeys
+                anchors.fill: parent
+                focus: true
             }
 
             Item {

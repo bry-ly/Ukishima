@@ -59,7 +59,7 @@ PillSurface {
     readonly property SettingsPalette pal: SettingsPalette {
         ink: Theme.cream
         sub: Theme.subtle
-        faint: Theme.faint
+        faint: Theme.caption
         dim: Theme.dim
         tile: Theme.frameBg
         hair: Theme.hairSoft

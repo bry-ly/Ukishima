@@ -72,9 +72,11 @@ Item {
         anchors.topMargin: 3 * srow.s
         anchors.bottomMargin: 3 * srow.s
         radius: 9 * srow.s
-        color: (srowHover.hovered || srow.focused || srow.controlOpen) ? srow.tile : "transparent"
+        color: srow.focused
+            ? Qt.alpha(srow.pal ? srow.pal.accent : Theme.vermLit, 0.14)
+            : ((srowHover.hovered || srow.controlOpen) ? srow.tile : "transparent")
         border.width: srow.focused ? 1.5 : 0
-        border.color: srow.pal ? srow.pal.accent : Theme.focusRing
+        border.color: Theme.focusRing
         Behavior on color { ColorAnimation { duration: Motion.fast } }
     }
 

@@ -89,4 +89,23 @@ Singleton {
         { label: "UI font", page: "profileDetails", category: "Profile" },
         { label: "Motion", page: "profileDetails", category: "Profile" }
     ]
+
+    /**
+     * Extra search terms for rows whose label alone would miss the query
+     * ("12" for Time format, "blur" for Transparency mode). Regenerate the
+     * entries with scripts/gen-settings-catalogue.py; this map is kept by hand.
+     */
+    readonly property var hints: ({
+        "Time format": "12-hour 24-hour clock",
+        "Theme": "dark light dynamic manual palette",
+        "Transparency mode": "glass blur transparent",
+        "Accent colour": "hue saturation color",
+        "Pill display": "minimal classic system status strip",
+        "Battery percentage": "battery number",
+        "UI scale": "scale size zoom",
+        "UI font": "font family typeface",
+        "Wallpaper": "background image video",
+        "OLED": "black true black",
+        "Lock screen": "hyprlock swaylock"
+    })
 }

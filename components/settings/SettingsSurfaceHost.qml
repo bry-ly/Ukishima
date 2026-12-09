@@ -75,6 +75,10 @@ Item {
                 item.requestSurface.connect(function (name) { root.requestPage(name); });
             if (item.requestClose)
                 item.requestClose.connect(function () { root.requestBack(); });
+            // The window keeps hover as a neutral fill; only the keyboard
+            // paints focus. Hosted surfaces default to hover-moves-focus.
+            if (item.nav !== undefined)
+                item.nav.hoverMovesFocus = false;
         }
     }
 
