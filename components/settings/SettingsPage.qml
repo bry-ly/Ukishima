@@ -39,7 +39,7 @@ Column {
     function kbActivate() { nav.kbActivate(); }
 
     width: parent ? parent.width : 0
-    spacing: 20 * root.s
+    spacing: 24 * root.s
 
     Item {
         id: header

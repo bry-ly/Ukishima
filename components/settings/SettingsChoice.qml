@@ -3,9 +3,10 @@ import "../../Singletons"
 import ".."
 
 /**
- * Right-aligned value control used by reference card rows. It shows the current
- * choice with a chevron and hands the actual selection to the shell's centred
- * Selector, the same picker every other dropdown uses.
+ * Right-aligned value control used by reference card rows. For two to four
+ * short options it renders an inline segmented control (dense, one click, no
+ * modal); for longer lists it shows the current choice with a chevron and
+ * hands the selection to the shell's centred Selector.
  */
 Item {
     id: root
@@ -26,6 +27,21 @@ Item {
     }
     readonly property string curLabel: root.curIndex >= 0 ? root.options[root.curIndex].label : ""
 
+    /**
+     * Inline segments fit 2-3 options always; 4 only when every label is short
+     * enough to stay on one line in a half-width row.
+     */
+    readonly property bool segmented: {
+        if (!root.options || root.options.length < 2 || root.options.length > 4)
+            return false;
+        if (root.options.length < 4)
+            return true;
+        var longest = 0;
+        for (var i = 0; i < root.options.length; i++)
+            longest = Math.max(longest, String(root.options[i].label).length);
+        return longest <= 6;
+    }
+
     readonly property string pickerTitle: {
         if (root.title.length > 0)
             return root.title;
@@ -38,7 +54,9 @@ Item {
         return "";
     }
 
-    width: Math.min(260 * root.s, Math.max(72 * root.s, valueText.implicitWidth + 26 * root.s))
+    width: root.segmented
+        ? segRow.implicitWidth
+        : Math.min(260 * root.s, Math.max(72 * root.s, valueText.implicitWidth + 26 * root.s))
     height: 28 * root.s
 
     HoverHandler {
@@ -48,6 +66,7 @@ Item {
     Text {
         id: valueText
 
+        visible: !root.segmented
         anchors.left: parent.left
         anchors.right: chevron.left
         anchors.rightMargin: 6 * root.s
@@ -63,6 +82,7 @@ Item {
     GlyphIcon {
         id: chevron
 
+        visible: !root.segmented
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         width: 14 * root.s
@@ -70,6 +90,56 @@ Item {
         name: "chevron-right"
         color: root.hovered ? Theme.cream : Theme.iconDim
         stroke: 2
+    }
+
+    Row {
+        id: segRow
+
+        visible: root.segmented
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 2 * root.s
+
+        Repeater {
+            model: root.segmented ? root.options : []
+
+            Rectangle {
+                id: segment
+
+                required property var modelData
+                readonly property bool selected: String(modelData.value) === String(root.value)
+
+                width: segLabel.implicitWidth + 14 * root.s
+                height: 22 * root.s
+                radius: 6 * root.s
+                color: segment.selected
+                    ? Qt.alpha(Theme.vermLit, 0.16)
+                    : (segHover.hovered ? Theme.frameBg : "transparent")
+
+                Text {
+                    id: segLabel
+                    anchors.centerIn: parent
+                    text: String(segment.modelData.label)
+                    color: segment.selected ? Theme.cream : Theme.subtle
+                    font.family: Theme.font
+                    font.pixelSize: 11.5 * root.s
+                    font.weight: segment.selected ? Font.DemiBold : Font.Normal
+                }
+
+                HoverHandler {
+                    id: segHover
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    Accessible.role: Accessible.RadioButton
+                    Accessible.name: String(segment.modelData.label)
+                    Accessible.checked: segment.selected
+                    onClicked: root.picked(segment.modelData.value)
+                }
+            }
+        }
     }
 
     function hostKey() {
@@ -94,6 +164,7 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        enabled: !root.segmented
         cursorShape: Qt.PointingHandCursor
         Accessible.role: Accessible.Button
         Accessible.name: root.pickerTitle.length > 0

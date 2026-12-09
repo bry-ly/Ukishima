@@ -127,7 +127,7 @@ Item {
             elide: Text.ElideRight
             color: srow.ink
             font.family: Theme.font
-            font.pixelSize: 12.5 * srow.s
+            font.pixelSize: 13 * srow.s
             font.weight: Font.DemiBold
         }
         Text {
@@ -136,7 +136,7 @@ Item {
             text: srow.sub
             color: srow.faint
             font.family: Theme.font
-            font.pixelSize: 10.5 * srow.s
+            font.pixelSize: 11 * srow.s
             wrapMode: Text.WordWrap
             lineHeight: 1.2
         }

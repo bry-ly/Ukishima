@@ -43,7 +43,7 @@ Column {
 
     Item {
         width: 1
-        height: section.height > 0 ? 7 * root.s : 0
+        height: section.height > 0 ? 8 * root.s : 0
     }
 
     Rectangle {

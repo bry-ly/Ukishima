@@ -28,7 +28,7 @@ Item {
     property bool hovered: false
 
     width: parent ? parent.width : 0
-    height: Math.max(56 * row.s, textCol.implicitHeight + 20 * row.s)
+    height: Math.max(44 * row.s, textCol.implicitHeight + 20 * row.s, slot.implicitHeight + 16 * row.s)
 
     HoverHandler {
         enabled: row.interactive
@@ -77,7 +77,7 @@ Item {
             text: row.label
             color: Theme.cream
             font.family: Theme.font
-            font.pixelSize: 13.5 * row.s
+            font.pixelSize: 13 * row.s
             font.weight: Font.DemiBold
             elide: Text.ElideRight
         }
