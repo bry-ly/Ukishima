@@ -140,8 +140,13 @@ Singleton {
      * for decorative hints; this is the readable one.
      */
     readonly property color caption:  customText ? Qt.alpha(customTextHex, 0.86) : (manual ? manualPal.subtle : (dynamic ? Dyn.subtle : (light ? "#6e665f" : "#8f8f8f")))
+    /**
+     * Whether the card behind text is light. `light` only tracks the static
+     * Light mode, so dynamic/manual palettes must be judged by the surface.
+     */
+    readonly property bool lightSurface: cardBot.hslLightness > 0.5
     /** Resting track of switches and sliders; accent fills draw over it. */
-    readonly property color trackRest: Qt.alpha(cream, light ? 0.55 : 0.38)
+    readonly property color trackRest: Qt.alpha(cream, lightSurface ? 0.55 : 0.38)
     /** Keyboard focus ring, solid enough to clear 3:1 on both card modes. */
     readonly property color focusRing: vermLit
     /** Window backdrop and in-card sheet scrim, matching their call sites. */

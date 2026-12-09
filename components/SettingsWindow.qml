@@ -194,9 +194,9 @@ Item {
         hits.sort(function (a, b) {
             if (a.rank !== b.rank)
                 return a.rank - b.rank;
-            var ak = a.kind === "row" ? 0 : 1;
-            var bk = b.kind === "row" ? 0 : 1;
-            return ak - bk;
+            if (a.rank <= 1 && a.kind !== b.kind)
+                return a.kind === "category" ? -1 : 1;
+            return (a.kind === "row" ? 0 : 1) - (b.kind === "row" ? 0 : 1);
         });
         return hits;
     }
@@ -972,10 +972,10 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            root.resetQuery();
-                            pageFocus.forceActiveFocus();
-                        }
+                        Accessible.role: Accessible.Button
+                        Accessible.name: "Clear search"
+                        Accessible.onPressAction: root.clearSearch()
+                        onClicked: root.clearSearch()
                     }
                 }
             }
