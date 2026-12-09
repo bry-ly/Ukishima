@@ -119,7 +119,7 @@ Item {
 
         anchors.fill: parent
         radius: root.cornerRadius
-        color: Qt.rgba(0, 0, 0, Theme.light ? 0.20 : 0.36)
+        color: Theme.scrimSheet
         visible: root.alive
         opacity: root.open ? 1 : 0
 

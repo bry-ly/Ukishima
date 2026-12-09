@@ -65,6 +65,19 @@ Item {
         stroke: 2
     }
 
+    Accessible.role: Accessible.Button
+    Accessible.name: {
+        var p = root.parent;
+        while (p) {
+            if (p.label !== undefined && String(p.label).length > 0)
+                return String(p.label) + ": " + root.text;
+            if (p.name !== undefined && String(p.name).length > 0)
+                return String(p.name) + ": " + root.text;
+            p = p.parent;
+        }
+        return root.text;
+    }
+
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor

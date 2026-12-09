@@ -58,6 +58,7 @@ Item {
         Accessible.role: Accessible.ListItem
         Accessible.name: row.label
         Accessible.description: row.sub
+        Accessible.onPressAction: if (row.surface) row.surface.activateRow(row)
         onClicked: if (row.surface) row.surface.activateRow(row)
     }
 
@@ -88,6 +89,8 @@ Item {
             color: Theme.caption
             font.family: Theme.font
             font.pixelSize: 11 * row.s
+            wrapMode: Text.WordWrap
+            maximumLineCount: 2
             elide: Text.ElideRight
         }
     }
@@ -101,8 +104,24 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 16 * row.s
         anchors.verticalCenter: parent.verticalCenter
-        width: childrenRect.width + (row.chevron ? 18 * row.s : 0)
-        height: childrenRect.height
+        width: implicitWidth + (row.chevron ? 18 * row.s : 0)
+        height: implicitHeight
+        implicitWidth: {
+            var w = 0;
+            for (var i = 0; i < children.length; i++) {
+                var c = children[i];
+                if (c.width > w) w = c.width;
+            }
+            return w;
+        }
+        implicitHeight: {
+            var h = 0;
+            for (var i = 0; i < children.length; i++) {
+                var c = children[i];
+                if (c.height > h) h = c.height;
+            }
+            return h;
+        }
     }
 
     GlyphIcon {

@@ -35,3 +35,4 @@ singleton Countdown Countdown.qml
 singleton Selector Selector.qml
 singleton WifiShare WifiShare.qml
 singleton AiUsage AiUsage.qml
+singleton SettingsCatalogue SettingsCatalogue.qml

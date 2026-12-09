@@ -44,7 +44,7 @@ Item {
     readonly property color hair: srow.pal ? srow.pal.hair : Theme.hairSoft
 
     width: parent ? parent.width : 0
-    height: Math.max(textCol.implicitHeight, controlSlot.childrenRect.height) + 12 * srow.s
+    height: Math.max(textCol.implicitHeight, controlSlot.implicitHeight) + 12 * srow.s
 
     /**
      * While a control with an `open` state (a Dropdown) is open, the row's
@@ -73,6 +73,8 @@ Item {
         anchors.bottomMargin: 3 * srow.s
         radius: 9 * srow.s
         color: (srowHover.hovered || srow.focused || srow.controlOpen) ? srow.tile : "transparent"
+        border.width: srow.focused ? 1.5 : 0
+        border.color: srow.pal ? srow.pal.accent : Theme.focusRing
         Behavior on color { ColorAnimation { duration: Motion.fast } }
     }
 
@@ -142,8 +144,16 @@ Item {
         id: controlSlot
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        width: childrenRect.width + (srow.chevron ? 16 * srow.s : 0)
+        width: implicitWidth + (srow.chevron ? 16 * srow.s : 0)
         height: implicitHeight
+        implicitWidth: {
+            var w = 0;
+            for (var i = 0; i < children.length; i++) {
+                var c = children[i];
+                if (c.width > w) w = c.width;
+            }
+            return w;
+        }
         implicitHeight: {
             var h = srow.chevron ? 16 * srow.s : 0;
             for (var i = 0; i < children.length; i++) {

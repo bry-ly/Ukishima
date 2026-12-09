@@ -18,7 +18,7 @@ import ".."
  */
 SettingsPage {
     title: "Profile"
-    subtitle: "Name, avatar and account details"
+    subtitle: "System, hardware and shell details"
     id: root
 
     rows: []
@@ -104,7 +104,7 @@ SettingsPage {
                         width: 30 * root.s
                         height: width
                         name: "user"
-                        color: Theme.faint
+                        color: Theme.caption
                         stroke: 1.4
                     }
                 }

@@ -4,7 +4,7 @@ import "../../Singletons"
 /** Lock screen: the full editor opens as a modal sheet; indicators are direct. */
 SettingsPage {
     title: "Lock Screen"
-    subtitle: "Lock behaviour, backdrop and the clock"
+    subtitle: "Method, backdrop and indicators"
     id: root
 
     readonly property string methodLabel: {

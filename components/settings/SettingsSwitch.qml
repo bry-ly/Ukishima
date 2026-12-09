@@ -20,6 +20,8 @@ Rectangle {
         while (p) {
             if (p.label !== undefined && String(p.label).length > 0)
                 return String(p.label);
+            if (p.name !== undefined && String(p.name).length > 0)
+                return String(p.name);
             p = p.parent;
         }
         return "Toggle";
@@ -30,9 +32,9 @@ Rectangle {
     width: 40 * root.s
     height: 22 * root.s
     radius: 999
-    color: root.on ? Theme.vermLit : Qt.alpha(Theme.cream, 0.16)
+    color: root.on ? Theme.vermLit : Qt.alpha(Theme.cream, root.hovered ? 0.22 : 0.16)
     border.width: root.on ? 0 : 1
-    border.color: root.on ? "transparent" : Qt.alpha(Theme.cream, 0.42)
+    border.color: root.on ? "transparent" : Qt.alpha(Theme.cream, 0.55)
     Behavior on color { ColorAnimation { duration: Motion.fast } }
 
     Accessible.role: Accessible.CheckBox

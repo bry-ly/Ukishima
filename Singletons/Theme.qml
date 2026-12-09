@@ -139,13 +139,14 @@ Singleton {
      * captions, section labels, placeholders and empty states. `faint` stays
      * for decorative hints; this is the readable one.
      */
-    readonly property color caption:  customText ? Qt.alpha(customTextHex, 0.86) : (manual ? Qt.lighter(manualPal.faint, 1.45) : (dynamic ? Qt.lighter(Dyn.faint, 1.45) : (light ? "#6e665f" : "#8f8f8f")))
+    readonly property color caption:  customText ? Qt.alpha(customTextHex, 0.86) : (manual ? manualPal.subtle : (dynamic ? Dyn.subtle : (light ? "#6e665f" : "#8f8f8f")))
     /** Resting track of switches and sliders; accent fills draw over it. */
-    readonly property color trackRest: Qt.alpha(cream, 0.22)
-    /** Keyboard focus ring, solid enough to clear 3:1 on the card. */
-    readonly property color focusRing: Qt.alpha(vermLit, 0.75)
-    /** Full-window scrim behind centred overlays. */
-    readonly property color scrim:     Qt.rgba(0, 0, 0, 0.82)
+    readonly property color trackRest: Qt.alpha(cream, light ? 0.5 : 0.38)
+    /** Keyboard focus ring, solid enough to clear 3:1 on both card modes. */
+    readonly property color focusRing: vermLit
+    /** Window backdrop and in-card sheet scrim, matching their call sites. */
+    readonly property color scrimWindow: Qt.rgba(0, 0, 0, light ? 0.10 : 0.22)
+    readonly property color scrimSheet:  Qt.rgba(0, 0, 0, light ? 0.20 : 0.36)
     readonly property color iconDim:  customText ? Qt.alpha(cream, 0.6) : (manual ? manualPal.icon_dim : (dynamic ? Dyn.iconDim : (light ? "#5a524b" : "#bdbdbd")))
     readonly property color hair:     Qt.alpha(cream, 0.13)
     readonly property color hairSoft: Qt.alpha(cream, 0.08)
