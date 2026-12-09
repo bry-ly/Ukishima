@@ -523,7 +523,7 @@ Item {
         if (root.dialogOpen)
             settingsDialog.takeFocus();
         else
-            pageFocus.forceActiveFocus();
+            searchField.forceActiveFocus();
     }
 
     function openDialog(id) {
@@ -944,9 +944,12 @@ Item {
                     onTextChanged: root.query = text
 
                     Keys.onDownPressed: (e) => {
-                        if (root.resultModel.length > 0) {
+                        if (root.searching && root.resultModel.length > 0) {
                             resultList.forceActiveFocus();
                             root.entryCursor = 0;
+                        } else {
+                            pageFocus.forceActiveFocus();
+                            root.pageMove(1);
                         }
                         e.accepted = true;
                     }
