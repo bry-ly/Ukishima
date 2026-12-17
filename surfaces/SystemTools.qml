@@ -62,8 +62,11 @@ SettingsSurface {
         property var candidates: []
         property string current: ""
         /** Icon name from the current handler's .desktop file. */
-        property string currentIcon: "application-x-executable"
-        readonly property string iconSource: Quickshell.iconPath(appRow.currentIcon, "application-x-executable")
+        property string currentIcon: ""
+        /** Display name of the current handler. */
+        property string currentLabel: ""
+        readonly property string iconSource: appRow.currentIcon.length > 0
+            ? Quickshell.iconPath(appRow.currentIcon, "application-x-executable") : ""
 
         surface: root
         name: ""
@@ -83,18 +86,30 @@ SettingsSurface {
             id: probeProc
             command: ["sh", "-c",
                 "cur=$(xdg-mime query default \"" + appRow.mime + "\" 2>/dev/null); "
-                + "ico=$(grep -h '^Icon=' /usr/share/applications/\"$cur\" ~/.local/share/applications/\"$cur\" 2>/dev/null | head -1 | cut -d= -f2); "
-                + "echo \"$cur|$ico\"; "
+                + "f=$(ls /usr/share/applications/\"$cur\" ~/.local/share/applications/\"$cur\" 2>/dev/null | head -1); "
+                + "ico=$(grep -h '^Icon=' \"$f\" 2>/dev/null | head -1 | cut -d= -f2); "
+                + "nm=$(grep -h '^Name=' \"$f\" 2>/dev/null | head -1 | cut -d= -f2); "
+                + "printf '%s|%s|%s\\n' \"$cur\" \"$ico\" \"$nm\"; "
                 + "grep -l \"" + appRow.mime + "\" /usr/share/applications/*.desktop ~/.local/share/applications/*.desktop 2>/dev/null "
-                + "| sed 's|.*/||' | sort -u"]
+                + "| while read -r d; do printf '%s\\t%s\\n' \"$(basename \"$d\")\" \"$(grep -m1 '^Name=' \"$d\" | cut -d= -f2-)\"; done "
+                + "| sort -u"]
             stdout: StdioCollector {
                 onStreamFinished: {
                     var lines = this.text.trim().split("\n").filter(function (l) { return l.length > 0; });
                     var head = (lines.length > 0 ? lines[0] : "").split("|");
                     appRow.current = head[0] || "";
-                    if (head.length > 1 && head[1].length > 0)
-                        appRow.currentIcon = head[1];
-                    appRow.candidates = lines.slice(1);
+                    appRow.currentIcon = head.length > 1 ? head[1] : "";
+                    appRow.currentLabel = head.length > 2 && head[2].length > 0
+                        ? head[2] : appRow.current.replace(/\.desktop$/, "");
+                    var out = [];
+                    for (var i = 1; i < lines.length; i++) {
+                        var parts = lines[i].split("\t");
+                        var id = parts[0];
+                        if (!id || id === appRow.current)
+                            continue;
+                        out.push({ id: id, label: parts.length > 1 && parts[1].length > 0 ? parts[1] : id.replace(/\.desktop$/, "") });
+                    }
+                    appRow.candidates = out;
                 }
             }
         }
@@ -108,9 +123,11 @@ SettingsSurface {
         Dropdown {
             id: appDrop
             s: root.s
-            options: appRow.candidates.map(function (c) {
-                return { label: c.replace(/\.desktop$/, ""), value: c };
-            })
+            options: (appRow.current.length > 0
+                ? [{ label: appRow.currentLabel, value: appRow.current }] : [])
+                .concat(appRow.candidates.map(function (c) {
+                    return { label: c.label, value: c.id };
+                }))
             value: appRow.current
             onChipClicked: appDrop.open = !appDrop.open
             onPicked: (v) => appRow.apply(v)
