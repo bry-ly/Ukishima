@@ -80,6 +80,7 @@ Item {
     readonly property bool mediaOpen: surface === "media"
     readonly property bool timerOpen: surface === "timer"
     readonly property bool utilitiesOpen: surface === "utilities"
+    readonly property bool keybindsOpen: surface === "keybinds"
     readonly property bool linkOpen: surface === "link"
     readonly property bool weatherOpen: surface === "weather"
     readonly property bool wifiOpen: surface === "wifi"
@@ -337,6 +338,7 @@ Item {
     readonly property real sysmonW: 392 * s
     readonly property real aiUsageW: 392 * s
     readonly property real utilitiesW: 340 * s
+    readonly property real keybindsW: 380 * s
     readonly property real settingsScale: 0.9
     readonly property real settingsW: 392 * s * settingsScale
     readonly property real profileW: 620 * s * settingsScale
@@ -394,6 +396,7 @@ Item {
         sysmon:    { size: () => Qt.size(sysmonW, surfaceItem("sysmon").implicitHeight + 33 * s), ame: () => surfaceItem("sysmon") },
         aiUsage:   { size: () => Qt.size(aiUsageW, surfaceItem("aiUsage").implicitHeight + 33 * s), ame: () => surfaceItem("aiUsage") },
         utilities: { size: () => Qt.size(utilitiesW, surfaceItem("utilities").implicitHeight + 28 * s), ame: () => surfaceItem("utilities") },
+        keybinds:  { size: () => Qt.size(keybindsW, surfaceItem("keybinds").implicitHeight + 28 * s), ame: () => surfaceItem("keybinds") },
         appearance: { size: () => Qt.size(settingsW, surfaceItem("appearance").implicitHeight + 29 * s), ame: () => surfaceItem("appearance") },
         appcat:     { size: () => Qt.size(settingsW, surfaceItem("appcat").implicitHeight + 29 * s), ame: () => surfaceItem("appcat") },
         surfacestyles: { size: () => Qt.size(settingsW, surfaceItem("surfacestyles").implicitHeight + 29 * s), ame: () => surfaceItem("surfacestyles") },
@@ -408,7 +411,8 @@ Item {
         fontpicker: { size: () => Qt.size(fontpickerW, surfaceItem("fontpicker").implicitHeight + 29 * s), ame: () => surfaceItem("fontpicker") },
         update:     { size: () => Qt.size(settingsW, surfaceItem("update").implicitHeight + 29 * s), ame: () => surfaceItem("update") },
         profile:   { size: () => Qt.size(profileW, surfaceItem("profile").implicitHeight + 29 * s), ame: () => surfaceItem("profile") },
-        locksettings: { size: () => Qt.size(settingsW, surfaceItem("locksettings").implicitHeight + 29 * s), ame: () => surfaceItem("locksettings") }
+        locksettings: { size: () => Qt.size(settingsW, surfaceItem("locksettings").implicitHeight + 29 * s), ame: () => surfaceItem("locksettings") },
+        systemtools: { size: () => Qt.size(settingsW, surfaceItem("systemtools").implicitHeight + 29 * s), ame: () => surfaceItem("systemtools") }
     })
 
     readonly property var loaders: ({
@@ -433,6 +437,7 @@ Item {
         sysmon:     () => ldSysmon,
         aiUsage:    () => ldAiUsage,
         utilities:  () => ldUtilities,
+        keybinds:   () => ldKeybinds,
         appearance: () => ldAppearance,
         appcat:     () => ldAppcat,
         display:    () => ldDisplay,
@@ -447,6 +452,7 @@ Item {
         update:     () => ldUpdate,
         profile:   () => ldProfile,
         locksettings: () => ldLock,
+        systemtools: () => ldSystemTools,
         surfacestyles: () => ldStyles
     })
 
@@ -3813,6 +3819,34 @@ sourceComponent: Media {
             s: pill.s
             screenName: pill.screenName
             open: pill.utilitiesOpen
+            morphCloseness: pill.morphCloseness
+            onRequestClose: pill.requestClose()
+        }
+    }
+
+    Loader {
+        id: ldSystemTools
+        parent: surfaceHost
+        active: false
+        anchors.fill: parent
+        opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
+        sourceComponent: SystemTools {
+            s: pill.s
+            open: surface === "systemtools"
+            morphCloseness: pill.morphCloseness
+        }
+    }
+
+    Loader {
+        id: ldKeybinds
+        parent: surfaceHost
+        active: false
+        anchors.fill: parent
+        opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
+        sourceComponent: Keybinds {
+            s: pill.s
+            screenName: pill.screenName
+            open: pill.keybindsOpen
             morphCloseness: pill.morphCloseness
             onRequestClose: pill.requestClose()
         }

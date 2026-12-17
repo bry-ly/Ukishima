@@ -15,6 +15,7 @@ SettingsSurface {
         { item: fontTile, kind: "nav", surface: "fontpicker" },
         { item: ifaceTile, kind: "nav", surface: "interface" },
         { item: lockTile, kind: "nav", surface: "locksettings" },
+        { item: systemTile, kind: "nav", surface: "systemtools" },
         { item: updateTile, kind: "nav", surface: "update" }
     ]
 
@@ -68,6 +69,16 @@ SettingsSurface {
         glyph: "錠"
         name: "Lock screen"
         sub: "Method, backdrop, indicators"
+
+        chevron: true
+    }
+
+    SettingsRow {
+        id: systemTile
+        surface: root
+        glyph: "設"
+        name: "System"
+        sub: "Font · icons · default apps"
 
         chevron: true
     }
