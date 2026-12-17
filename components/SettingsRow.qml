@@ -9,6 +9,8 @@ Item {
     property var surface: null
     property string glyph: ""
     property string icon: ""
+    /** Real app icon (an image URL); wins over `icon` when set. */
+    property string iconImage: ""
     property string name: ""
     property string sub: ""
     property bool last: false
@@ -77,7 +79,7 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: 14 * srow.s
         anchors.verticalCenter: parent.verticalCenter
-        visible: srow.icon.length > 0
+        visible: srow.icon.length > 0 && srow.iconImage.length === 0
         width: 17 * srow.s
         height: 17 * srow.s
         name: srow.icon
@@ -85,10 +87,25 @@ Item {
         stroke: 1.8
     }
 
+    Image {
+        id: rim
+        anchors.left: parent.left
+        anchors.leftMargin: 14 * srow.s
+        anchors.verticalCenter: parent.verticalCenter
+        visible: srow.iconImage.length > 0
+        width: 17 * srow.s
+        height: 17 * srow.s
+        source: srow.iconImage
+        sourceSize.width: Math.round(34 * srow.s)
+        sourceSize.height: Math.round(34 * srow.s)
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+    }
+
     Column {
         id: textCol
-        anchors.left: ri.visible ? ri.right : (rk.visible ? rk.right : parent.left)
-        anchors.leftMargin: ri.visible ? 13 * srow.s : (rk.visible ? 11 * srow.s : 12 * srow.s)
+        anchors.left: rim.visible ? rim.right : (ri.visible ? ri.right : (rk.visible ? rk.right : parent.left))
+        anchors.leftMargin: rim.visible ? 13 * srow.s : (ri.visible ? 13 * srow.s : (rk.visible ? 11 * srow.s : 12 * srow.s))
         anchors.right: controlSlot.left
         anchors.rightMargin: 14 * srow.s
         anchors.verticalCenter: parent.verticalCenter

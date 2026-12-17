@@ -61,10 +61,13 @@ SettingsSurface {
 
         property var candidates: []
         property string current: ""
+        /** Icon name from the current handler's .desktop file. */
+        property string currentIcon: "application-x-executable"
+        readonly property string iconSource: Quickshell.iconPath(appRow.currentIcon, "application-x-executable")
 
         surface: root
         name: ""
-        icon: "grid"
+        iconImage: appRow.iconSource
 
         function probe() {
             probeProc.running = true;
@@ -79,13 +82,18 @@ SettingsSurface {
         Process {
             id: probeProc
             command: ["sh", "-c",
-                "cur=$(xdg-mime query default \"" + appRow.mime + "\" 2>/dev/null); echo \"$cur\"; "
+                "cur=$(xdg-mime query default \"" + appRow.mime + "\" 2>/dev/null); "
+                + "ico=$(grep -h '^Icon=' /usr/share/applications/\"$cur\" ~/.local/share/applications/\"$cur\" 2>/dev/null | head -1 | cut -d= -f2); "
+                + "echo \"$cur|$ico\"; "
                 + "grep -l \"" + appRow.mime + "\" /usr/share/applications/*.desktop ~/.local/share/applications/*.desktop 2>/dev/null "
                 + "| sed 's|.*/||' | sort -u"]
             stdout: StdioCollector {
                 onStreamFinished: {
                     var lines = this.text.trim().split("\n").filter(function (l) { return l.length > 0; });
-                    appRow.current = lines.length > 0 ? lines[0] : "";
+                    var head = (lines.length > 0 ? lines[0] : "").split("|");
+                    appRow.current = head[0] || "";
+                    if (head.length > 1 && head[1].length > 0)
+                        appRow.currentIcon = head[1];
                     appRow.candidates = lines.slice(1);
                 }
             }
@@ -141,37 +149,31 @@ SettingsSurface {
         AppRow {
             mime: "x-scheme-handler/https"
             name: "Web browser"
-            icon: "language"
         }
 
         AppRow {
             mime: "text/plain"
             name: "Text editor"
-            icon: "type"
         }
 
         AppRow {
             mime: "inode/directory"
             name: "File manager"
-            icon: "folder"
         }
 
         AppRow {
             mime: "video/mp4"
             name: "Video player"
-            icon: "play"
         }
 
         AppRow {
             mime: "image/png"
             name: "Image viewer"
-            icon: "wallpaper"
         }
 
         AppRow {
             mime: "application/pdf"
             name: "PDF viewer"
-            icon: "layers"
             last: true
         }
     }
