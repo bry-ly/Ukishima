@@ -87,7 +87,6 @@ SettingsSurface {
                     var lines = this.text.trim().split("\n").filter(function (l) { return l.length > 0; });
                     appRow.current = lines.length > 0 ? lines[0] : "";
                     appRow.candidates = lines.slice(1);
-                    appDrop.refresh();
                 }
             }
         }
@@ -101,14 +100,10 @@ SettingsSurface {
         Dropdown {
             id: appDrop
             s: root.s
-
-            function refresh() {
-                options = appRow.candidates.map(function (c) {
-                    return { label: c.replace(/\.desktop$/, ""), value: c };
-                });
-                value = appRow.current;
-            }
-
+            options: appRow.candidates.map(function (c) {
+                return { label: c.replace(/\.desktop$/, ""), value: c };
+            })
+            value: appRow.current
             onChipClicked: appDrop.open = !appDrop.open
             onPicked: (v) => appRow.apply(v)
         }
