@@ -95,8 +95,10 @@ Item {
             Item {
                 id: sheenMover
 
-                width: Math.max(20 * root.s, chargeShimmer.width * 0.55)
-                height: body.height
+                readonly property real coreWidth: Math.max(8 * root.s, chargeShimmer.width * 0.3)
+
+                width: Math.max(20 * root.s, chargeShimmer.width * 0.6)
+                height: chargeShimmer.height
                 visible: root.sheenActive
 
                 Item {
@@ -104,12 +106,28 @@ Item {
                     clip: true
 
                     MiniBatteryChargeRow {
-                        y: (height - implicitHeight) / 2
+                        y: (chargeShimmer.height - implicitHeight) / 2
                         x: (chargeShimmer.width - implicitWidth) / 2 - sheenMover.x
                         u: root.s
                         value: root.pct
-                        tint: root.inkColor
-                        glow: true
+                        tint: "#ffffff"
+                        opacity: 0.45
+                    }
+                }
+
+                Item {
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: sheenMover.coreWidth
+                    clip: true
+
+                    MiniBatteryChargeRow {
+                        y: (chargeShimmer.height - implicitHeight) / 2
+                        x: (chargeShimmer.width - implicitWidth) / 2 - sheenMover.x - (sheenMover.width - sheenMover.coreWidth) / 2
+                        u: root.s
+                        value: root.pct
+                        tint: "#ffffff"
                     }
                 }
 

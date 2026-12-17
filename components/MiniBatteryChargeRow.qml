@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Effects
 import "../Singletons"
 
 /** The percentage + bolt row used inside the pill's status battery. */
@@ -9,14 +8,16 @@ Row {
     property real u: 1
     property int value: 0
     property color tint: Theme.cream
-    /** Add the soft halo used by the travelling charging sheen. */
-    property bool glow: false
 
     spacing: 2 * root.u
 
+    FontMetrics {
+        id: metrics
+        font: pctText.font
+    }
+
     Text {
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: 0.8 * root.u
+        id: pctText
         text: root.value + ""
         color: root.tint
         font.family: Theme.font
@@ -25,17 +26,14 @@ Row {
     }
 
     MiniBatteryBolt {
-        anchors.verticalCenter: parent.verticalCenter
+        //* Centre the bolt on the digits, not on the text's line box: the
+        //* box carries descent below the baseline, so a plain vertical
+        //* centre leaves the bolt sitting low. The digit box is measured
+        //* from the baseline, hence baselineOffset first.
+        readonly property real digitCenter: pctText.baselineOffset
+            + metrics.boundingRect("0").y + metrics.boundingRect("0").height / 2
+        y: pctText.y + digitCenter - height / 2
         u: root.u
         tint: root.tint
-    }
-
-    layer.enabled: root.glow
-    layer.effect: MultiEffect {
-        shadowEnabled: true
-        shadowColor: Theme.light ? Qt.rgba(0, 0, 0, 0.5) : Qt.rgba(1, 1, 1, 0.95)
-        shadowBlur: 0.8
-        shadowHorizontalOffset: 0
-        shadowVerticalOffset: 0
     }
 }
