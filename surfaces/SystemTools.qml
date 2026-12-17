@@ -22,19 +22,43 @@ SettingsSurface {
     title: "SYSTEM"
     showBack: true
 
+    //* Cursor theme, read from the compositor's variables.lua.
+    property string cursorTheme: ""
+    property var cursorThemes: []
 
-    //* One row per default-application category. The probe prints the current
-    //* .desktop first, then every installed .desktop that handles the mime.
+    Process {
+        id: cursorProbe
+        command: ["bash", Config.hyprPath("scripts", "set-default-app.sh"), "--cursors"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var lines = this.text.trim().split("\n").filter(function (l) { return l.length > 0; });
+                root.cursorTheme = lines.length > 0 ? lines[0] : "";
+                root.cursorThemes = lines.slice(1);
+            }
+        }
+    }
+
+    Process {
+        id: cursorApply
+    }
+
+    Component.onCompleted: cursorProbe.running = true
+
+
+    //* One row per default-application category. The Hyprland variables.lua
+    //* is the source of truth: the row reads its app variable and a pick
+    //* writes both that variable and the matching xdg-mime default.
     component AppRow: SettingsRow {
         id: appRow
         property string mime: ""
+        property string varKey: ""
 
         property var candidates: []
-        property string current: ""
-        /** Icon name from the current handler's .desktop file. */
-        property string currentIcon: ""
-        /** Display name of the current handler. */
+        property string currentId: ""
+        property string currentCmd: ""
         property string currentLabel: ""
+        property string currentIcon: ""
+
         readonly property string iconSource: appRow.currentIcon.length > 0
             ? Quickshell.iconPath(appRow.currentIcon, "application-x-executable") : ""
 
@@ -46,38 +70,46 @@ SettingsSurface {
             probeProc.running = true;
         }
 
-        function apply(name) {
-            applyProc.command = ["xdg-mime", "default", name, appRow.mime];
+        function pick(id) {
+            var found = null;
+            for (var i = 0; i < appRow.candidates.length; i++)
+                if (appRow.candidates[i].id === id)
+                    found = appRow.candidates[i];
+            var cmd = found ? found.cmd : appRow.currentCmd;
+            applyProc.command = ["bash", Config.hyprPath("scripts", "set-default-app.sh"),
+                "apply", appRow.mime, id, appRow.varKey, cmd];
             applyProc.running = true;
-            appRow.current = name;
+            appRow.currentId = id;
+            appRow.currentCmd = cmd;
+            if (found) {
+                appRow.currentLabel = found.label;
+                appRow.currentIcon = found.icon;
+            }
         }
 
         Process {
             id: probeProc
-            command: ["sh", "-c",
-                "cur=$(xdg-mime query default \"" + appRow.mime + "\" 2>/dev/null); "
-                + "f=$(ls /usr/share/applications/\"$cur\" ~/.local/share/applications/\"$cur\" 2>/dev/null | head -1); "
-                + "ico=$(grep -h '^Icon=' \"$f\" 2>/dev/null | head -1 | cut -d= -f2); "
-                + "nm=$(grep -h '^Name=' \"$f\" 2>/dev/null | head -1 | cut -d= -f2); "
-                + "printf '%s|%s|%s\\n' \"$cur\" \"$ico\" \"$nm\"; "
-                + "grep -l \"" + appRow.mime + "\" /usr/share/applications/*.desktop ~/.local/share/applications/*.desktop 2>/dev/null "
-                + "| while read -r d; do printf '%s\\t%s\\n' \"$(basename \"$d\")\" \"$(grep -m1 '^Name=' \"$d\" | cut -d= -f2-)\"; done "
-                + "| sort -u"]
+            command: ["bash", Config.hyprPath("scripts", "set-default-app.sh"),
+                "--probe", appRow.mime, appRow.varKey]
             stdout: StdioCollector {
                 onStreamFinished: {
                     var lines = this.text.trim().split("\n").filter(function (l) { return l.length > 0; });
                     var head = (lines.length > 0 ? lines[0] : "").split("|");
-                    appRow.current = head[0] || "";
-                    appRow.currentIcon = head.length > 1 ? head[1] : "";
-                    appRow.currentLabel = head.length > 2 && head[2].length > 0
-                        ? head[2] : appRow.current.replace(/\.desktop$/, "");
+                    appRow.currentCmd = head[0] || "";
+                    appRow.currentIcon = head[1] || "";
+                    appRow.currentLabel = head[2] || head[0] || "";
+                    appRow.currentId = head[3] || "";
                     var out = [];
                     for (var i = 1; i < lines.length; i++) {
-                        var parts = lines[i].split("\t");
-                        var id = parts[0];
-                        if (!id || id === appRow.current)
+                        var t = lines[i].split("\t");
+                        if (!t[0])
                             continue;
-                        out.push({ id: id, label: parts.length > 1 && parts[1].length > 0 ? parts[1] : id.replace(/\.desktop$/, "") });
+                        out.push({
+                            id: t[0],
+                            label: t[1] || t[0].replace(/\.desktop$/, ""),
+                            icon: t[2] || "",
+                            cmd: t[3] || ""
+                        });
                     }
                     appRow.candidates = out;
                 }
@@ -93,14 +125,16 @@ SettingsSurface {
         Dropdown {
             id: appDrop
             s: root.s
-            options: (appRow.current.length > 0
-                ? [{ label: appRow.currentLabel, value: appRow.current }] : [])
-                .concat(appRow.candidates.map(function (c) {
+            options: (appRow.currentLabel.length > 0
+                ? [{ label: appRow.currentLabel, value: appRow.currentId.length > 0 ? appRow.currentId : appRow.currentCmd }] : [])
+                .concat(appRow.candidates.filter(function (c) {
+                    return c.id !== appRow.currentId;
+                }).map(function (c) {
                     return { label: c.label, value: c.id };
                 }))
-            value: appRow.current
+            value: appRow.currentId.length > 0 ? appRow.currentId : appRow.currentCmd
             onChipClicked: appDrop.open = !appDrop.open
-            onPicked: (v) => appRow.apply(v)
+            onPicked: (v) => appRow.pick(v)
         }
     }
 
@@ -108,36 +142,61 @@ SettingsSurface {
         width: parent.width
         spacing: 0
 
-
         AppRow {
             mime: "x-scheme-handler/https"
+            varKey: "browser"
             name: "Web browser"
         }
 
         AppRow {
             mime: "text/plain"
+            varKey: "editor"
             name: "Text editor"
         }
 
         AppRow {
             mime: "inode/directory"
+            varKey: "fileExplorer"
             name: "File manager"
         }
 
         AppRow {
             mime: "video/mp4"
+            varKey: "videoPlayer"
             name: "Video player"
         }
 
         AppRow {
             mime: "image/png"
+            varKey: "imageViewer"
             name: "Image viewer"
         }
 
         AppRow {
             mime: "application/pdf"
+            varKey: "pdfViewer"
             name: "PDF viewer"
+        }
+
+        SettingsRow {
+            id: cursorRow
+            surface: root
+            name: "Cursor"
+            icon: "cursor"
             last: true
+
+            Dropdown {
+                id: cursorDrop
+                s: root.s
+                options: root.cursorThemes.map(function (t) { return { label: t, value: t }; })
+                value: root.cursorTheme
+                onChipClicked: cursorDrop.open = !cursorDrop.open
+                onPicked: (v) => {
+                    cursorApply.command = ["bash", Config.hyprPath("scripts", "set-default-app.sh"), "cursor", v];
+                    cursorApply.running = true;
+                    root.cursorTheme = v;
+                }
+            }
         }
     }
 }
