@@ -7,51 +7,21 @@ import "../Singletons"
 import "../components"
 
 /**
- * System tools: the shell-side managers for the things a desktop shell owns
- * outside its own paint - the UI font, the GTK icon theme and the default
- * applications. Everything is read live and written through the standard
- * system tools (gsettings, xdg-mime), so changes apply to every app at once.
+ * System tools: the default applications for the common file and link types.
+ * The current handler and every installed candidate are read from the
+ * .desktop entries live, and a pick is written through xdg-mime so it applies
+ * to every app at once. Fonts live in their own surface (the font picker).
  */
 SettingsSurface {
     id: root
 
     backSurface: "appearance"
-    rows: [
-        { item: fontRow, kind: "nav", surface: "fontpicker" }
-    ]
+    rows: []
 
     glyph: "設"
     title: "SYSTEM"
     showBack: true
 
-    //* Icon themes found on the system, and the one GTK currently uses.
-    property var iconThemes: []
-    property string currentIcon: ""
-
-    Process {
-        id: iconProbe
-        command: ["sh", "-c",
-            "gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d \"'\"; "
-            + "{ ls -1d /usr/share/icons/*/ ~/.local/share/icons/*/ 2>/dev/null || true; } "
-            + "| sed 's|.*/icons/\\([^/]*\\)/|\\1|' | sort -u"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                var lines = this.text.trim().split("\n").filter(function (l) { return l.length > 0; });
-                root.currentIcon = lines.length > 0 ? lines[0] : "";
-                root.iconThemes = lines.slice(1);
-            }
-        }
-    }
-
-    Process {
-        id: iconApply
-    }
-
-    function setIconTheme(name) {
-        iconApply.command = ["gsettings", "set", "org.gnome.desktop.interface", "icon-theme", name];
-        iconApply.running = true;
-        root.currentIcon = name;
-    }
 
     //* One row per default-application category. The probe prints the current
     //* .desktop first, then every installed .desktop that handles the mime.
@@ -138,30 +108,6 @@ SettingsSurface {
         width: parent.width
         spacing: 0
 
-        SettingsRow {
-            id: fontRow
-            surface: root
-            name: "UI font"
-            sub: Theme.font
-            icon: "type"
-            chevron: true
-        }
-
-        SettingsRow {
-            id: iconRow
-            surface: root
-            name: "Icon theme"
-            icon: "grid"
-
-            Dropdown {
-                id: iconDrop
-                s: root.s
-                options: root.iconThemes.map(function (t) { return { label: t, value: t }; })
-                value: root.currentIcon
-                onChipClicked: iconDrop.open = !iconDrop.open
-                onPicked: (v) => root.setIconTheme(v)
-            }
-        }
 
         AppRow {
             mime: "x-scheme-handler/https"
