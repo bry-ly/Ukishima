@@ -1,16 +1,9 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import "../Singletons"
 import "../components"
 
-/**
- * 玻 GLASS sub-surface: the pill's material. Transparency mode switches between
- * the translucent glass and the solid frosted look; text visibility adds extra
- * contrast for copy drawn on the glass. Reached from the Appearance index and
- * folds back to it on the back chevron or an empty click.
- */
 SettingsSurface {
     id: root
 

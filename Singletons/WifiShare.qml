@@ -1,21 +1,21 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
-/**
- * State for the Wi-Fi share card.
- *
- * The card is a shell-level overlay, not a pill surface: it must be readable by
- * a phone camera, which needs a much larger QR than the 272px Wi-Fi surface can
- * carry. The Wi-Fi surface raises it for the connected interface; the overlay
- * on that monitor draws it above the pill.
- */
 Singleton {
     id: root
 
     property bool open: false
     property string monitor: ""
     property string iface: ""
+    property bool available: false
+
+    Process {
+        command: ["sh", "-c", "command -v qrencode >/dev/null 2>&1"]
+        running: true
+        onExited: function(code) { root.available = (code === 0); }
+    }
 
     function show(mon, iface) {
         root.monitor = String(mon || "");

@@ -1,19 +1,9 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
 import "../Singletons"
 import "../components"
 
-/**
- * 相 SETTINGS index: the door into the settings, split into six category tiles —
- * DISPLAY (clock, glyphs), APPEARANCE (theme, accent, glass, font colour and the
- * per-surface variants — opens its own sub-index), FONT (the family picker),
- * INTERFACE (scale, motion, auto-hide), LOCK (the session lock) and UPDATE (pull
- * latest). Picking a tile morphs the pill into that category's surface; the back
- * chevron on each returns here, and an empty click or the cog closes. Reached
- * from the pill's hover row and folds back into it on a dismiss.
- */
 SettingsSurface {
     id: root
 

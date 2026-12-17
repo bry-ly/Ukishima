@@ -3,28 +3,11 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-/**
- * System-vitals backend for the 系 SYSTEM surface. Polls CPU, memory, swap,
- * network, disk and (when a discrete GPU is present) GPU load, temperature and
- * VRAM, exposing them as live properties the surface binds to. Polling only runs
- * while `open` is true, on three decoupled cadences so a slow source never
- * stalls the dials: the cheap /proc and hwmon reads refresh every 500ms, the GPU
- * query every 1s, and disk plus uptime every 5s. Opening the surface primes all
- * three at once so the dials are populated immediately.
- *
- * CPU load is a two-sample delta of /proc/stat (busy vs total jiffies); network
- * rates are a two-sample delta of /proc/net/dev summed over every interface but
- * loopback, divided by the fast interval. CPU temperature resolves once to the
- * most accurate hwmon sensor available: AMD Tdie, else Intel "Package id 0",
- * else AMD Tctl, else the first temp1_input. The GPU path resolves once to
- * nvidia (nvidia-smi), AMD (sysfs gpu_busy_percent) or none; an Intel-only or
- * GPU-less machine reports `hasGpu` false so the surface drops to two dials and
- * hides the VRAM cell. Disk is the root filesystem's used percent.
- */
 Singleton {
     id: root
 
     property bool open: false
+    property bool ambient: false
 
     property int cpu: 0
     property int cpuTemp: -1
@@ -49,15 +32,9 @@ Singleton {
     property int diskPct: 0
     property string uptime: ""
 
-    /**
-     * Which dials and stat cells this machine should show. Exposed here so the
-     * default surface and every Chaldea-style design read the same list, and a
-     * GPU-less machine drops the same items in all of them.
-     */
     readonly property var dialKeys: hasGpu ? ["cpu", "gpu", "mem"] : ["cpu", "mem"]
     readonly property var cellKeys: hasVram ? ["net", "disk", "swap", "vram"] : ["net", "disk", "swap"]
 
-    /** Dial formatting shared by the designs (CPU/GPU percent, memory GB). */
     function dialValue(key) {
         return key === "cpu" ? cpu : key === "gpu" ? gpu : memPct;
     }
@@ -75,7 +52,6 @@ Singleton {
         return "/ " + memTotalGb.toFixed(0) + " GB";
     }
 
-    /** Stat-cell formatting shared by the designs. */
     function statLabel(key) {
         return key === "net" ? "Net · MB/s"
             : key === "disk" ? "Disk · %"
@@ -87,7 +63,6 @@ Singleton {
             : key === "swap" ? swapUsedGb.toFixed(1)
             : vramUsedGb.toFixed(1) + " / " + vramTotalGb.toFixed(0);
     }
-    /** Percentage for a stat's bar, or -1 when the source has no usable total. */
     function statPct(key) {
         if (key === "disk")
             return diskPct;
@@ -114,12 +89,15 @@ Singleton {
         prevRx = 0;
         prevNetTime = 0;
         fastProc.running = true;
+        if (!root.open)
+            return;
         if (hasGpu)
             gpuProc.running = true;
         slowProc.running = true;
     }
 
     onOpenChanged: if (open) primeAll()
+    onAmbientChanged: if (ambient) primeAll()
 
     function fmtUptime(sec) {
         var d = Math.floor(sec / 86400);
@@ -160,7 +138,7 @@ Singleton {
                 }
                 if (root.gpuVendor.length === 0)
                     root.gpuVendor = "none";
-                if (root.open)
+                if (root.open || root.ambient)
                     root.primeAll();
             }
         }
@@ -274,8 +252,8 @@ Singleton {
     }
 
     Timer {
-        interval: 500
-        running: root.open
+        interval: root.open ? 500 : 1000
+        running: root.open || root.ambient
         repeat: true
         onTriggered: if (!fastProc.running) fastProc.running = true
     }

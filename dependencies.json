@@ -94,15 +94,15 @@
     },
     {
       "id": "clipboard",
-      "check": { "bins": ["cliphist", "wl-paste"] },
+      "check": { "bins": ["cliphist", "wl-paste", "wl-copy"] },
       "pkg": ["cliphist", "wl-clipboard"],
-      "why": "the clipboard history surface"
+      "why": "the clipboard history surface, and the clipboard copy after a screenshot or colour pick"
     },
     {
       "id": "screen-record-picker",
       "check": { "bin": "slurp" },
       "pkg": ["slurp"],
-      "why": "the window/region picker for screen recording"
+      "why": "the region picker for screen recording and for the screenshot/colour tools"
     }
   ],
 
@@ -146,7 +146,7 @@
       "id": "folder-picker",
       "check": { "anyBin": ["kdialog", "zenity"] },
       "pkg": ["kdialog", "zenity"],
-      "why": "the native folder picker for the record output directory",
+      "why": "the native folder picker for the record output directory and the screenshot folder",
       "nudge": true
     },
     {
@@ -176,7 +176,14 @@
       "id": "grim",
       "check": { "bin": "grim" },
       "pkg": ["grim"],
-      "why": "the screen capture behind the lock's capture backdrop — without it that backdrop falls back to the wallpaper",
+      "why": "the screen capture behind the lock's capture backdrop and the utilities screenshot/colour tools — without it those fall back or report a failure",
+      "nudge": true
+    },
+    {
+      "id": "qrencode",
+      "check": { "bin": "qrencode" },
+      "pkg": ["qrencode"],
+      "why": "the Wi-Fi share QR card — the card reports that qrencode is missing",
       "nudge": true
     },
     {
@@ -203,6 +210,12 @@
       "check": { "bin": "fastfetch" },
       "pkg": ["fastfetch"],
       "why": "the recoloured system readout (needs `~/.config/fastfetch/config.jsonc.in`)"
+    },
+    {
+      "id": "pipewire",
+      "check": { "bin": "pipewire" },
+      "pkg": ["pipewire"],
+      "why": "the audio EQ — it runs a dedicated filter-chain instance; playback and the mixer still work without it"
     },
     {
       "id": "hypridle",

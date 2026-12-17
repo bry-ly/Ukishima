@@ -1,8 +1,6 @@
 singleton Theme Theme.qml
 singleton Motion Motion.qml
 singleton Flags Flags.qml
-singleton SettingsState SettingsState.qml
-singleton SystemInfo SystemInfo.qml
 singleton Notifs Notifs.qml
 singleton Cliphist Cliphist.qml
 singleton Walls Walls.qml
@@ -10,6 +8,7 @@ singleton Devices Devices.qml
 singleton Battery Battery.qml
 singleton Backlight Backlight.qml
 singleton ScreenRec ScreenRec.qml
+singleton Shot Shot.qml
 singleton Sysmon Sysmon.qml
 singleton Dyn Dyn.qml
 singleton PaletteHue PaletteHue.qml
@@ -35,4 +34,3 @@ singleton Countdown Countdown.qml
 singleton Selector Selector.qml
 singleton WifiShare WifiShare.qml
 singleton AiUsage AiUsage.qml
-singleton SettingsCatalogue SettingsCatalogue.qml

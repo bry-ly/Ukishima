@@ -4,10 +4,6 @@ import QtQuick
 import "../Singletons"
 import "../components"
 
-/**
- * 動 DOCK MOTION: animation feel — standard, snap, float, bounce.
- * Reached from DOCK SETTINGS and folds back on the back chevron.
- */
 DockPanel {
     id: root
 
@@ -31,11 +27,9 @@ DockPanel {
             glyph: "動"
             title: "MOTION"
             showBack: true
-            visible: root.showHeader
-            height: root.showHeader ? 22 * root.s : 0
         }
 
-        Item { width: 1; height: root.showHeader ? 10 * root.s : 0 }
+        Item { width: 1; height: 10 * root.s }
 
         SettingsRow {
             id: motionRow

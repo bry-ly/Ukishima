@@ -8,10 +8,6 @@ import "../components"
 import "../lib/fuzzy.js" as Fuzzy
 import "../lib/apps.js" as Apps
 
-/**
- * 品 DOCK APPS: the pinned app list with search, keyboard walk, and pin toggles.
- * Reached from DOCK SETTINGS and folds back on the back chevron or Esc.
- */
 DockPanel {
     id: root
 
@@ -20,26 +16,13 @@ DockPanel {
 
     property string query: ""
     property int focusIndex: 0
-    /** Height cap for the app list; the settings window raises it because the
-     *  content pane is taller than the dock's pop-up panel. */
-    property real listMaxHeight: 260
 
     Component.onCompleted: appSearch.forceActiveFocus()
 
-    /** Every installed, displayable desktop entry — the launcher's own source,
-     * so the two can never disagree about what is installed. */
     readonly property var allEntries: Apps.visibleApps(DesktopEntries.applications.values)
 
-    /** The pins the dock can actually render, in dock order: each pin resolved
-     * against the installed entries, unresolvable ones dropped. A pin whose app
-     * was uninstalled still occupies a slot in DockPins.pins but contributes no
-     * chip, so the dock's real order is this list and NOT the pins array. */
     readonly property var dockPins: Apps.resolvePins(root.allEntries, DockPins.pins)
 
-    /** Pinned-first partition. Pinned entries are ordered by their position in
-     * dockPins (read here, so the list re-partitions on any pin change — a pin,
-     * an unpin or a drag-reorder in the dock); the rest sort by name. Within
-     * each group the search's own ranking is preserved. */
     readonly property var appRows: {
         var hits = Fuzzy.rank(root.allEntries, root.query, {});
         var pinned = [];
@@ -61,11 +44,8 @@ DockPanel {
         return pinned.concat(rest);
     }
 
-    /** How many chips the dock currently holds. Counts rendered chips, not
-     * raw pins, so the number always matches the dock and the slot column. */
     readonly property int pinCount: root.dockPins.length
 
-    /** Sub-caption for the dock settings index tile. */
     readonly property string pinSummary: DockPins.pins.length === 0
         ? "Choose which apps to pin"
         : DockPins.pins.length + (DockPins.pins.length === 1 ? " app pinned" : " apps pinned") + " · drag to reorder"
@@ -74,7 +54,6 @@ DockPanel {
         return !!id && DockPins.pins.indexOf(id) >= 0;
     }
 
-    /** 1-based dock slot of a pinned entry, or -1. */
     function slotOf(id) {
         var i = root.dockPins.indexOf(id);
         return i >= 0 ? i + 1 : -1;
@@ -85,7 +64,6 @@ DockPanel {
             DockPins.toggle(id);
     }
 
-    /** Keyboard walk of the app list, and Enter to pin/unpin. */
     function moveAppFocus(dir) {
         var n = root.appRows.length;
         if (!n)
@@ -101,14 +79,7 @@ DockPanel {
             root.togglePin(e.id);
     }
 
-    /** Give the search field the caret when this surface opens in a sheet. */
-    function focusInitial() {
-        Qt.callLater(appSearch.forceActiveFocus);
-    }
 
-    /** Window position of the last hover event allowed to move the highlight.
-     * Rows sliding under a stationary cursor during keyboard scrolling repeat
-     * the same window point and must not steal the selection. */
     property point lastPointer: Qt.point(-1, -1)
 
     rows: [
@@ -130,13 +101,10 @@ DockPanel {
             glyph: "品"
             title: "APPS"
             showBack: true
-            visible: root.showHeader
-            height: root.showHeader ? 22 * root.s : 0
         }
 
-        Item { width: 1; height: root.showHeader ? 6 * root.s : 0 }
+        Item { width: 1; height: 6 * root.s }
 
-        // Search row
         Item {
             id: searchRow
             width: parent.width
@@ -207,11 +175,10 @@ DockPanel {
 
         Item { width: 1; height: 8 * root.s }
 
-        // App list frame
         Item {
             id: listFrame
             width: parent.width
-            height: Math.min(appList.contentHeight, root.listMaxHeight * root.s)
+            height: Math.min(appList.contentHeight, 260 * root.s)
 
             ListView {
                 id: appList
@@ -227,11 +194,8 @@ DockPanel {
 
                     readonly property string entryId: arow.modelData && arow.modelData.id ? arow.modelData.id : ""
                     readonly property bool pinned: root.isPinned(arow.entryId)
-                    /** 1-based dock slot, or -1 when unpinned. */
                     readonly property int slot: root.slotOf(arow.entryId)
                     readonly property bool focused: root.focusIndex === arow.index
-                    /** Name with the generic description as a quiet second
-                     * line when it adds something the name does not say. */
                     readonly property string sub: {
                         var g = arow.modelData ? arow.modelData.genericName : "";
                         if (!g || g === arow.modelData.name)
@@ -268,12 +232,6 @@ DockPanel {
                         Behavior on color { ColorAnimation { duration: Motion.fast } }
                     }
 
-                    // The icon and its backdrop are SIBLINGS, anchored to
-                    // each other, exactly as in the launcher. Nesting the
-                    // Image inside iconBg hid the two together: iconBg's
-                    // `visible` is false precisely when the icon IS ready,
-                    // so the icon was only ever drawn behind an invisible
-                    // parent.
                     Rectangle {
                         id: iconBg
                         anchors.left: parent.left
@@ -299,18 +257,12 @@ DockPanel {
                             if (!arow.modelData || !arow.modelData.icon)
                                 return "";
                             var ic = arow.modelData.icon;
-                            // AppImage entries carry an absolute icon
-                            // path; everything else is a theme name.
                             if (ic.indexOf("/") === 0)
                                 return "file://" + ic;
                             return Quickshell.iconPath(ic, true);
                         }
                     }
 
-                    // The text column ends at the pin switch, not at the
-                    // slot number: anchoring to slotLabel.left left the
-                    // name's box overlapping the ring by 2*s, so a long
-                    // app name ran under the switch instead of eliding.
                     Text {
                         anchors.left: iconBg.right
                         anchors.leftMargin: 10 * root.s
@@ -341,9 +293,6 @@ DockPanel {
                         elide: Text.ElideRight
                     }
 
-                    // Dock slot number: the pinned row's position in the
-                    // dock, which is the order the drag-reorder writes.
-                    // Sized by its own implicit width.
                     Text {
                         id: slotLabel
                         anchors.right: pinRing.left
@@ -358,10 +307,6 @@ DockPanel {
                         font.weight: Font.DemiBold
                     }
 
-                    // Pin switch: filled and tinted when the app is on the
-                    // dock, an empty ring when it is not, so the whole row
-                    // reads as a toggle and the click target needs no
-                    // explanation.
                     Rectangle {
                         id: pinRing
                         anchors.right: parent.right
@@ -390,7 +335,6 @@ DockPanel {
 
         Item { width: 1; height: 6 * root.s }
 
-        // Footer
         Item {
             id: footerRow
             width: parent.width

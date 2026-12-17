@@ -101,22 +101,21 @@ Calling a surface again toggles it closed. Most surface calls accept a monitor n
 - `gameMode` — toggle game mode
 - `power` — power menu
 - `peek` — toggle the pill's peek view
-- `hide` — close the open surface and the settings window
-- `page` — open a surface by name; legacy settings-surface names open the matching settings page
-- `settings` — open or close the settings window on the focused monitor
-- `settingsPage` — open the settings window at a page or editor sheet id
-- `wifiQr` — open or close the Wi-Fi share QR card for the focused monitor's active Wi-Fi connection
+- `hide` — close the open surface
+- `page` — open a surface by name
 - `aiUsage` — open or close the AI subscription usage surface
+- `wifiQr` — open or close the Wi-Fi share QR card for the focused monitor's active Wi-Fi connection
 - `unloadAll` — free closed surfaces
 - `minimizeWindow` / `restoreWindow` — minimize or restore a Hyprland window
 - `emoji` — emoji picker
 - `calendar` — calendar
 - `mixer` — audio mixer
 - `media` — media surface, when a player is running
-- `barIsland`, `appearance`, `motion`, `interface`, `lock`, `dock`, `systemSettings` — main settings pages for `settingsPage`
-- `themeDetails`, `accentEditor`, `fontColorEditor`, `fontPicker`, `rightClickDetails`, `lockDetails`, `dockThemeDetails`, `dockApps`, `updateDetails` — editor sheets, opened over their parent settings page
-- `profileDetails` — the Profile page (the only settings subpage)
-- `appearance`, `appcat`, `display`, `modules`, `theme`, `accent`, `glass`, `fontcolor`, `rightclick`, `fontpicker`, `locksettings`, `update`, `profile`, `surfacestyles`, `dockSettings`, `dockBehavior`, `dockAppearance`, `dockApps`, `dockMotion` — legacy settings-surface names, mapped to the new pages and editor sheets
-- `wifi`, `bt`, `weather`, `timer` — regular surfaces
+- `appearance`, `appcat`, `display`, `modules`, `theme`, `accent`, `glass`, `fontcolor`, `interface`, `rightclick`, `fontpicker`, `profile`, `update`, `locksettings` — settings pages
+- `wifi`, `bt`, `weather` — regular surfaces
+- `timer` — countdown timer
+- `utilities` / `tools` — screenshots, colour picker and quick toggles
+- `screenshot` — region screenshot (slurp) without opening a surface
+- `screenshotScreen` — capture the focused monitor without opening a surface
 
 Locking is started with `scripts/lock.sh`; it is not an IPC surface. `awww-daemon` can be started at login or left for the shell to start on demand.

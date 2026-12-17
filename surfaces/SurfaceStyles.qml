@@ -4,26 +4,32 @@ import QtQuick
 import "../Singletons"
 import "../components"
 
-/**
- * 枠 SURFACE STYLES: the per-surface variant pickers, reached from the
- * APPEARANCE page. Each row picks the visual style of one surface — the resting
- * pill face, the media player, the mixer, the system monitor, the scratchpad and
- * the session lock — and writes it straight to `Flags`. Folds back to APPEARANCE
- * on the back chevron or an empty click.
- */
 SettingsSurface {
     id: root
 
     backSurface: "appcat"
 
-    rows: [
-        { item: pillRow, kind: "seg", vals: ["minimal", "classic", "system", "status", "strip"], get: function () { return Flags.mainDisplay; }, set: function (v) { Flags.mainDisplay = v; } },
+    rows: root.visibleRows
+
+    readonly property var allRows: [
+        { item: pillRow, kind: "seg", vals: ["minimal", "classic", "system", "status", "strip", "waybar"], get: function () { return Flags.mainDisplay; }, set: function (v) { Flags.mainDisplay = v; } },
+        { item: waybarStyleRow, kind: "seg", vals: ["flat", "rail", "islands", "capsule", "minimal"], get: function () { return Flags.styleWaybar || "flat"; }, set: function (v) { Flags.styleWaybar = v; } },
         { item: mediaStyleRow, kind: "seg", vals: ["default", "rail", "sleeve", "ledger", "matrix", "title"], get: function () { return Flags.styleMedia; }, set: function (v) { Flags.styleMedia = v; } },
         { item: mixerStyleRow, kind: "seg", vals: ["default", "comb", "slats", "stipple", "weave"], get: function () { return Flags.styleMixer; }, set: function (v) { Flags.styleMixer = v; } },
         { item: sysmonStyleRow, kind: "seg", vals: ["default", "rail", "ledger", "matrix", "title"], get: function () { return Flags.styleSysmon; }, set: function (v) { Flags.styleSysmon = v; } },
         { item: scratchStyleRow, kind: "seg", vals: ["default", "cassette", "index", "console", "ash"], get: function () { return Flags.styleScratch; }, set: function (v) { Flags.styleScratch = v; } },
         { item: lockStyleRow, kind: "seg", vals: ["default", "relay", "folio", "editorial", "phase", "spine", "reactive"], get: function () { return Flags.styleLock; }, set: function (v) { Flags.styleLock = v; } }
     ]
+
+    readonly property var visibleRows: {
+        void Flags.mainDisplay;
+        const out = [];
+        for (const r of root.allRows) {
+            if (r.item && r.item.visible !== false)
+                out.push(r);
+        }
+        return out;
+    }
 
     glyph: "枠"
     title: "SURFACE STYLES"
@@ -43,12 +49,39 @@ SettingsSurface {
                 { label: "Classic", value: "classic" },
                 { label: "System", value: "system" },
                 { label: "Status", value: "status" },
-                { label: "Strip", value: "strip" }
+                { label: "Strip", value: "strip" },
+                { label: "Waybar", value: "waybar" }
             ]
             value: Flags.mainDisplay
             onChipClicked: pillDrop.open = !pillDrop.open
             onPicked: (v) => {
                 Flags.mainDisplay = v
+            }
+        }
+    }
+
+    SettingsRow {
+        id: waybarStyleRow
+        surface: root
+        glyph: "帯"
+        name: "Waybar style"
+        sub: "Chrome variant for the waybar display"
+        visible: Flags.mainDisplay === "waybar"
+
+        Dropdown {
+            id: waybarStyleDrop
+            s: root.s
+            options: [
+                { label: "Flat", value: "flat" },
+                { label: "Rail", value: "rail" },
+                { label: "Islands", value: "islands" },
+                { label: "Capsule", value: "capsule" },
+                { label: "Minimal", value: "minimal" }
+            ]
+            value: Flags.styleWaybar || "flat"
+            onChipClicked: waybarStyleDrop.open = !waybarStyleDrop.open
+            onPicked: (v) => {
+                Flags.styleWaybar = v
             }
         }
     }

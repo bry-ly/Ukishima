@@ -5,13 +5,6 @@ import QtQuick.Effects
 import "../Singletons"
 import "../components"
 
-/**
- * Standalone OSD overlay, fully decoupled from the pill. The pill never morphs
- * for volume/brightness/workspace flashes anymore; this capsule shows itself at
- * its final size, grows in from the screen top like a notch, holds for the
- * flash timeout, then shrinks away. Content stays at fixed geometry the whole
- * time, so the level bars never stretch with the transition.
- */
 Item {
     id: popup
 
@@ -19,14 +12,7 @@ Item {
     property string screenName: ""
     property bool suppressed: false
     property bool expanded: false
-
-    /**
-     * 1 when the popup should dock flush to the screen top like the strip bar
-     * (squared top corners); 0 for the rounded island capsule. Mirrors the
-     * pill's own top-flat rule so the OSD keeps each display mode's silhouette.
-     */
-    property real topFlat: 0
-    Behavior on topFlat { NumberAnimation { duration: Motion.morph; easing.type: Motion.easeMorph; easing.bezierCurve: Motion.morphCurve } }
+    property bool workspaceFlash: true
 
     readonly property bool active: osd.flashing
 
@@ -39,8 +25,8 @@ Item {
     visible: opacity > 0.01
     Behavior on opacity { NumberAnimation { duration: active ? Motion.fast : 220; easing.type: Easing.OutCubic } }
 
-    transformOrigin: Item.Top
-    scale: active ? 1 : 0.68
+    transformOrigin: Item.Center
+    scale: active ? 1 : 0.9
     Behavior on scale {
         NumberAnimation {
             duration: active ? Motion.standard : Motion.fast
@@ -48,16 +34,10 @@ Item {
         }
     }
 
-    /**
-     * The translucent capsule: the same material as the pill, with a small
-     * veil so percentage and title copy keep contrast while flashing.
-     */
     LiquidGlass {
         id: glass
         anchors.fill: parent
-        radius: 22 * s
-        topLeftRadius: 22 * s * (1 - topFlat)
-        topRightRadius: 22 * s * (1 - topFlat)
+        radius: height / 2
         style: "regular"
         legacyOpacity: Flags.pillOpacity
         accent: 0.08
@@ -76,13 +56,10 @@ Item {
     Osd {
         id: osd
         anchors.fill: parent
-        anchors.topMargin: 12 * s
-        anchors.leftMargin: 18 * s
-        anchors.rightMargin: 18 * s
-        anchors.bottomMargin: 12 * s
         s: popup.s
         screenName: popup.screenName
         suppressed: popup.suppressed
         expanded: popup.expanded
+        workspaceFlash: popup.workspaceFlash
     }
 }

@@ -2,14 +2,6 @@ import "../Singletons"
 import QtQuick
 import QtQuick.Shapes
 
-/**
- * Self-contained vector glyph drawn from baked SVG path data, so the pill never
- * depends on the system icon theme or external asset files. Set `name` to pick a
- * glyph, `color` to tint it; stroked glyphs use `stroke` width, filled glyphs
- * (media transport) paint solid. Paths live in a 24x24 space and scale to the
- * item's size. Each glyph's actual bounding box is centred within the item on
- * both axes, so glyphs with differing path extents share one optical baseline.
- */
 Item {
     id: root
 
@@ -76,6 +68,10 @@ Item {
         },
         "scaling": {
             "d": "M3 7V3h4 M17 3h4v4 M21 17v4h-4 M7 21H3v-4 M9 12h6",
+            "fill": false
+        },
+        "wrench": {
+            "d": "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z",
             "fill": false
         },
         "grid": {
@@ -404,6 +400,10 @@ Item {
         },
         "pin": {
             "d": "M12 21v-8 M12 13a3.5 3.5 0 0 0 3.5-3.5V5h-7v4.5A3.5 3.5 0 0 0 12 13z M7 3h10",
+            "fill": false
+        },
+        "qrcode": {
+            "d": "M3 3h5v5H3z M16 3h5v5h-5z M3 16h5v5H3z M21 16h-3a2 2 0 0 0-2 2v3 M21 21v.01 M12 7v3a2 2 0 0 1-2 2H7 M3 12h.01 M12 3h.01 M12 16v.01 M16 12h1 M21 12v.01 M12 21v-1",
             "fill": false
         }
     })
