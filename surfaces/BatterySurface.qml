@@ -269,6 +269,65 @@ PillSurface {
                     }
                 }
             }
+
+            Item {
+                width: parent.width
+                height: 18 * root.s
+                visible: Battery.chargeLimitSupported
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Charge Limit"
+                    color: Theme.faint
+                    font.family: Theme.font
+                    font.pixelSize: 10 * root.s
+                    font.weight: Font.Medium
+                    font.capitalization: Font.AllUppercase
+                    font.letterSpacing: 0.8 * root.s
+                }
+
+                Text {
+                    anchors.right: limitSwitch.left
+                    anchors.rightMargin: 8 * root.s
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Battery.chargeLimitBusy ? "Applying…" : (Battery.chargeLimitEnabled ? "Capped" : "Full")
+                    color: Battery.chargeLimitEnabled ? Theme.flameGlow : Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 10 * root.s
+                    font.weight: Font.Medium
+                }
+
+                Rectangle {
+                    id: limitSwitch
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 30 * root.s
+                    height: 16 * root.s
+                    radius: height / 2
+                    color: Battery.chargeLimitEnabled ? Theme.vermLit : Theme.threadBg
+                    opacity: Battery.chargeLimitBusy ? 0.5 : 1
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: Battery.chargeLimitEnabled ? parent.width - width - 2 * root.s : 2 * root.s
+                        width: 12 * root.s
+                        height: 12 * root.s
+                        radius: height / 2
+                        color: Theme.cream
+                        Behavior on x { NumberAnimation { duration: Motion.fast } }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -6 * root.s
+                        enabled: !Battery.chargeLimitBusy
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Battery.setChargeLimit(!Battery.chargeLimitEnabled)
+                    }
+                }
+            }
         }
     }
 }

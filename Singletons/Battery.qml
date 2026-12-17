@@ -28,6 +28,32 @@ Singleton {
     property bool hasPerformance: true
     property bool _ppAttached: false
 
+    /**
+     * Hardware charge limit (UPower EnableChargeThreshold). Writes may pop a
+     * polkit prompt; the state re-reads after every attempt. The end threshold
+     * itself (usually 80%) comes from the firmware/hwdb, we only toggle it.
+     */
+    readonly property bool chargeLimitSupported: root._limitSupported
+    readonly property bool chargeLimitEnabled: root._limitEnabled
+    readonly property bool chargeLimitBusy: root._limitBusy
+    property bool _limitSupported: false
+    property bool _limitEnabled: false
+    property bool _limitBusy: false
+    property string _limitPath: ""
+
+    function refreshChargeLimit() {
+        limitProbe.running = true;
+    }
+
+    function setChargeLimit(on) {
+        if (!root._limitSupported || root._limitBusy || root._limitPath.length === 0)
+            return;
+        root._limitBusy = true;
+        limitApply.command = ["busctl", "call", "org.freedesktop.UPower", root._limitPath,
+            "org.freedesktop.UPower.Device", "EnableChargeThreshold", "b", on ? "true" : "false"];
+        limitApply.running = true;
+    }
+
     function _attachPP() {
         if (root._ppAttached)
             return;
@@ -94,6 +120,7 @@ Singleton {
     Component.onCompleted: {
         findProc.running = true;
         daemonProbe.running = true;
+        limitProbe.running = true;
     }
 
     Process {
@@ -145,6 +172,32 @@ Singleton {
                 if (root._daemonState === "active")
                     root._attachPP();
             }
+        }
+    }
+
+    Process {
+        id: limitProbe
+        command: ["sh", "-c",
+            "p=$(upower -e 2>/dev/null | grep -m1 '/battery_'); "
+            + "[ -n \"$p\" ] || exit 0; "
+            + "echo \"$p\"; "
+            + "busctl get-property org.freedesktop.UPower \"$p\" org.freedesktop.UPower.Device ChargeThresholdSupported 2>/dev/null; "
+            + "busctl get-property org.freedesktop.UPower \"$p\" org.freedesktop.UPower.Device ChargeThresholdEnabled 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var lines = this.text.trim().split("\n");
+                root._limitPath = (lines[0] || "").trim();
+                root._limitSupported = (lines[1] || "").indexOf("true") >= 0;
+                root._limitEnabled = (lines[2] || "").indexOf("true") >= 0;
+            }
+        }
+    }
+
+    Process {
+        id: limitApply
+        onExited: function (exitCode) {
+            root._limitBusy = false;
+            root.refreshChargeLimit();
         }
     }
 
