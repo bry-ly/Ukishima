@@ -14,6 +14,10 @@ ShellRoot {
     property string openSurface: ""
     property string peekMon: ""
 
+    //* Latest message OSD request (see the `osd` IPC below); the per-monitor
+    //* OsdPopup picks it up when its monitor matches.
+    property var osdRequest: null
+
     Binding {
         target: Sysmon
         property: "ambient"
@@ -244,6 +248,23 @@ ShellRoot {
         function aiUsage(mon: string): void {
             const m = (mon && mon.length > 0) ? mon : Wm.focusedScreenName();
             root.toggleSurface(m, "aiUsage");
+        }
+
+        /**
+         * Flash a message OSD: an icon name, one line of text and an optional
+         * 0-100 progress bar. Draws over any open surface, for scripts and
+         * keybinds: `qs ipc call ukishima osd "" wifi "Connected" 50`.
+         */
+        function osd(mon: string, icon: string, message: string, progress: string): void {
+            const m = (mon && mon.length > 0) ? mon : Wm.focusedScreenName();
+            const p = (progress === undefined || progress === "") ? -1 : parseFloat(progress);
+            root.osdRequest = {
+                mon: m,
+                icon: icon || "",
+                message: message || "",
+                progress: isNaN(p) ? -1 : Math.max(0, Math.min(1, p / 100)),
+                seq: (root.osdRequest ? root.osdRequest.seq : 0) + 1
+            };
         }
 
         function unloadAll(): void { Surfaces.unloadClosed(); }
@@ -633,7 +654,7 @@ ShellRoot {
                     surface: overlay.surface
                     forcePinned: root.peekMon === overlay.modelData.name
 
-                    opacity: (overlay.monFullscreen && !pill.transientLive) ? 0 : (osdPopup.active && !pill.waybar ? 0 : 1)
+                    opacity: (overlay.monFullscreen && !pill.transientLive) ? 0 : 1
                     Behavior on opacity {
                         NumberAnimation {
                             duration: Motion.pillMorph
@@ -658,23 +679,46 @@ ShellRoot {
 
                 OsdPopup {
                     id: osdPopup
-                    anchors.top: parent.top
-                    anchors.topMargin: (pill.stripBar || pill.mode === "game") ? 0
-                        : (pill.waybar ? (pill.hidden ? 12 * overlay.s : pill.restH + 8 * overlay.s) : overlay.topGap)
-                    Behavior on anchors.topMargin {
+
+                    /**
+                     * Where the capsule lives (Interface > OSD position). The
+                     * pill now stays visible while the OSD runs, so a top OSD
+                     * sits below it instead of taking its place - except while
+                     * the pill is retracted, when it slots into the gap.
+                     */
+                    readonly property string place: Flags.osdPosition || "top"
+                    readonly property bool atTop: place.indexOf("top") === 0
+                    readonly property bool atRight: place.indexOf("Right") > 0
+
+                    y: atTop
+                        ? ((pill.stripBar || pill.mode === "game") ? pill.restH + 8 * overlay.s
+                            : (pill.waybar ? (pill.hidden ? 12 * overlay.s : pill.restH + 8 * overlay.s)
+                                : overlay.topGap + (pill.hidden ? 0 : pill.restH + 8 * overlay.s)))
+                        : parent.height - height - 26 * overlay.s
+                    Behavior on y {
                         NumberAnimation {
                             duration: Motion.pillMorph
                             easing.type: Motion.pillEase
                             easing.bezierCurve: Motion.morphCurve
                         }
                     }
-                    x: (parent.width - width) / 2
+                    x: atRight ? parent.width - width - 26 * overlay.s : (parent.width - width) / 2
                     s: overlay.s
                     screenName: overlay.modelData.name
                     expanded: pill.expanded
                     workspaceFlash: !pill.waybar
                     suppressed: overlay.surfaceOpen || pill.held || pill.quickChoosing
                         || pill.quickCounting || pill.mode === "game" || (pill.toastActive && Notifs.toastCritical)
+                }
+
+                Connections {
+                    target: root
+                    function onOsdRequestChanged() {
+                        const r = root.osdRequest;
+                        if (!r || r.mon !== overlay.modelData.name)
+                            return;
+                        osdPopup.flashMessage(r.icon, r.message, r.progress);
+                    }
                 }
 
                 StopSelector {

@@ -15,6 +15,7 @@ SettingsSurface {
         { item: motionRow, kind: "toggle", get: function () { return Flags.reduceMotion; }, set: function (v) { Flags.reduceMotion = v; } },
         { item: autoHideRow, kind: "toggle", get: function () { return Flags.autoHide; }, set: function (v) { Flags.autoHide = v; } },
         { item: saverRow, kind: "toggle", get: function () { return Flags.memorySaver; }, set: function (v) { Flags.memorySaver = v; } },
+        { item: osdRow, kind: "seg", vals: ["top", "bottom", "topRight", "bottomRight"], get: function () { return Flags.osdPosition; }, set: function (v) { Flags.osdPosition = v; } },
         { item: clickRow, kind: "nav", surface: "rightclick" }
     ]
 
@@ -90,6 +91,22 @@ SettingsSurface {
             s: root.s
             on: Flags.memorySaver
             onToggled: Flags.memorySaver = !Flags.memorySaver
+        }
+    }
+
+    SettingsRow {
+        id: osdRow
+        surface: root
+        name: "OSD position"
+        icon: "scaling"
+
+        Dropdown {
+            id: osdDrop
+            s: root.s
+            options: [{ label: "Top", value: "top" }, { label: "Bottom", value: "bottom" }, { label: "Top right", value: "topRight" }, { label: "Bottom right", value: "bottomRight" }]
+            value: Flags.osdPosition
+            onChipClicked: osdDrop.open = !osdDrop.open
+            onPicked: (v) => Flags.osdPosition = v
         }
     }
 

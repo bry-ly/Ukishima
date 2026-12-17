@@ -26,6 +26,8 @@ Singleton {
     property alias reduceMotion: adapter.reduceMotion
     //* Workspace-switch OSD: "auto" hides the capsule while the Status pill face already shows the bars, "always" shows it on every switch, "off" never shows it.
     property alias workspaceOsd: adapter.workspaceOsd
+    //* Where the OSD capsule appears: "top", "bottom", "topRight" or "bottomRight".
+    property alias osdPosition: adapter.osdPosition
     property alias manualHue: adapter.manualHue
     property alias manualDark: adapter.manualDark
     property alias manualSat: adapter.manualSat
@@ -144,6 +146,7 @@ Singleton {
             property bool reduceMotion: false
             //* Workspace-switch OSD: "auto" hides the capsule while the Status pill face already shows the bars, "always" shows it on every switch, "off" never shows it.
             property string workspaceOsd: "auto"
+            property string osdPosition: "top"
             property int manualHue: 30
             property bool manualDark: true
             property real manualSat: 0.5

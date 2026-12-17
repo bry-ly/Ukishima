@@ -18,6 +18,12 @@ Item {
     readonly property real brightness: Backlight.brightness
     property bool recordStarted: false
 
+    //* Generic message payload (kind "message"): an icon name, a line of text
+    //* and an optional 0..1 progress bar along the bottom. -1 hides the bar.
+    property string messageIcon: ""
+    property string messageText: ""
+    property real messageProgress: -1
+
     readonly property var sink: Pipewire.defaultAudioSink
     readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
     readonly property real volume: sink && sink.audio ? Math.max(0, Math.min(1, sink.audio.volume)) : 0
@@ -76,6 +82,26 @@ Item {
         kind = which;
         flashing = true;
         hideTimer.interval = (which === "battery" || which === "record") ? 2000 : 1800;
+        hideTimer.restart();
+        return true;
+    }
+
+    /**
+     * Flash an arbitrary message. Used by the `osd` IPC, so scripts and
+     * keybinds can borrow the OSD instead of opening a surface. Deliberately
+     * ignores `suppressed`: an explicit message is meant to be seen even over
+     * an open surface.
+     */
+    function flashMessage(icon, text, progress) {
+        if (!armed)
+            return false;
+        root.messageIcon = icon || "";
+        root.messageText = text || "";
+        root.messageProgress = (progress === undefined || progress === null || isNaN(progress))
+            ? -1 : Math.max(0, Math.min(1, progress));
+        kind = "message";
+        flashing = true;
+        hideTimer.interval = 2200;
         hideTimer.restart();
         return true;
     }
@@ -141,7 +167,7 @@ Item {
     Item {
         id: hudFace
         anchors.fill: parent
-        visible: root.kind !== "workspace"
+        visible: root.kind !== "workspace" && root.kind !== "message"
 
         GlyphIcon {
             id: hudGlyph
@@ -222,6 +248,60 @@ Item {
             font.family: Theme.font
             font.pixelSize: 12 * root.s
             font.weight: Font.DemiBold
+        }
+    }
+
+    Item {
+        id: messageFace
+        anchors.fill: parent
+        visible: root.kind === "message"
+
+        GlyphIcon {
+            id: messageGlyph
+            anchors.left: parent.left
+            anchors.leftMargin: 14 * root.s
+            anchors.verticalCenter: parent.verticalCenter
+            width: 18 * root.s
+            height: 18 * root.s
+            visible: root.messageIcon.length > 0
+            name: root.messageIcon
+            color: Theme.cream
+            stroke: 1.7
+        }
+
+        Text {
+            anchors.left: messageGlyph.visible ? messageGlyph.right : parent.left
+            anchors.leftMargin: messageGlyph.visible ? 10 * root.s : 14 * root.s
+            anchors.right: parent.right
+            anchors.rightMargin: 14 * root.s
+            anchors.verticalCenter: parent.verticalCenter
+            text: root.messageText
+            color: Theme.cream
+            font.family: Theme.font
+            font.pixelSize: 11.5 * root.s
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+        }
+
+        Rectangle {
+            visible: root.messageProgress >= 0
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            anchors.leftMargin: 14 * root.s
+            anchors.rightMargin: 14 * root.s
+            anchors.bottomMargin: 6 * root.s
+            height: 3 * root.s
+            radius: height / 2
+            color: Theme.threadBg
+
+            Rectangle {
+                width: parent.width * Math.max(0, Math.min(1, root.messageProgress))
+                height: parent.height
+                radius: parent.radius
+                color: Theme.vermLit
+                Behavior on width { NumberAnimation { duration: Motion.fast } }
+            }
         }
     }
 

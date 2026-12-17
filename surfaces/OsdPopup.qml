@@ -16,6 +16,10 @@ Item {
 
     readonly property bool active: osd.flashing
 
+    function flashMessage(icon, text, progress) {
+        return osd.flashMessage(icon, text, progress);
+    }
+
     width: osd.desiredW
     height: osd.desiredH
     Behavior on width { NumberAnimation { duration: Motion.morph; easing.type: Motion.easeMorph; easing.bezierCurve: Motion.morphCurve } }
