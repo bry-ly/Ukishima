@@ -296,7 +296,7 @@ Item {
     readonly property real stripMaxTitle: 220 * s
 
     readonly property real stripVizW: (Cava.bars * 1.8 + (Cava.bars - 1) * 1.2) * s
-    readonly property real stripRecW: stripRec.dotSize + stripRec.spacing + stripRec.timeWidth
+    readonly property real stripRecW: stripRec.contentWidth
 
     readonly property int stripMediaGaps: 2 + (Cava.active ? 1 : 0) + (ScreenRec.recording ? 1 : 0)
 
@@ -2033,7 +2033,7 @@ Item {
                         z: 30
                         anchors.verticalCenter: parent.verticalCenter
                         visible: ScreenRec.recording
-                        width: recBadgeBar.implicitWidth + 16 * pill.s
+                        width: recBadgeBar.contentWidth + 16 * pill.s
                         height: 22 * pill.s
                         property string hoverElapsed: ""
 
@@ -3076,7 +3076,7 @@ Item {
                     id: recorderIcon
                     anchors.verticalCenter: parent.verticalCenter
                     visible: Flags.pillShowRecorder || ScreenRec.recording
-                    width: ScreenRec.recording ? hoverRec.implicitWidth : 17 * pill.s
+                    width: ScreenRec.recording ? Math.max(17 * pill.s, hoverRec.contentWidth) : 17 * pill.s
                     height: 17 * pill.s
 
                     GlyphIcon {

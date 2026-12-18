@@ -70,6 +70,8 @@ Item {
     }
     readonly property color levelColor: levelMuted ? Theme.vermDim
         : (kind === "brightness" || kind === "battery") ? Theme.flameGlow : Theme.vermLit
+    readonly property bool chargeSweepOn: root.visible && root.flashing && root.kind === "battery"
+        && Battery.charging && !Flags.reduceMotion
     readonly property string glyph: kind === "mic" ? (micMuted ? "mic-off" : "mic")
         : kind === "brightness" ? "sun"
         : kind === "battery" ? "bolt"
@@ -253,14 +255,38 @@ Item {
             color: Theme.threadBg
 
             Rectangle {
+                id: hudFill
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.bottom: parent.bottom
                 width: parent.width * Math.max(0, Math.min(1, root.level))
                 radius: parent.radius
                 color: root.levelColor
+                clip: true
                 Behavior on width { NumberAnimation { duration: Motion.fast } }
                 Behavior on color { ColorAnimation { duration: Motion.fast } }
+
+                //* Charging sweep, restored from the original battery OSD.
+                Rectangle {
+                    id: chargeSweep
+                    visible: root.chargeSweepOn
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: 34 * root.s
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: "#00ffffff" }
+                        GradientStop { position: 0.5; color: "#55ffe6d6" }
+                        GradientStop { position: 1.0; color: "#00ffffff" }
+                    }
+                    NumberAnimation on x {
+                        from: -chargeSweep.width
+                        to: hudFill.width
+                        duration: 1200
+                        loops: Animation.Infinite
+                        running: root.chargeSweepOn
+                    }
+                }
             }
         }
 

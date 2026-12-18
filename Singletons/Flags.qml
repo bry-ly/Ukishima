@@ -54,6 +54,8 @@ Singleton {
     property alias oled: adapter.oled
     property alias dockOled: adapter.dockOled
     property alias recordCountdown: adapter.recordCountdown
+    //* Recording status indicator: "timer" = pulsing dot + elapsed time, "dot" = dot only.
+    property alias recordStatus: adapter.recordStatus
     property alias recordDir: adapter.recordDir
     property alias shotDir: adapter.shotDir
     property alias recordFps: adapter.recordFps
@@ -173,6 +175,7 @@ Singleton {
             property bool oled: false
             property bool dockOled: false
             property int recordCountdown: 5
+            property string recordStatus: "timer"
             property string recordDir: ""
             property string shotDir: ""
             property int recordFps: 60

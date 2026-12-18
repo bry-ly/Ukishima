@@ -16,6 +16,7 @@ SettingsSurface {
         { item: autoHideRow, kind: "toggle", get: function () { return Flags.autoHide; }, set: function (v) { Flags.autoHide = v; } },
         { item: saverRow, kind: "toggle", get: function () { return Flags.memorySaver; }, set: function (v) { Flags.memorySaver = v; } },
         { item: osdRow, kind: "seg", vals: ["top", "bottom", "topRight", "bottomRight"], get: function () { return Flags.osdPosition; }, set: function (v) { Flags.osdPosition = v; } },
+        { item: recordStatusRow, kind: "seg", vals: ["timer", "dot"], get: function () { return Flags.recordStatus; }, set: function (v) { Flags.recordStatus = v; } },
         { item: clickRow, kind: "nav", surface: "rightclick" }
     ]
 
@@ -107,6 +108,23 @@ SettingsSurface {
             value: Flags.osdPosition
             onChipClicked: osdDrop.open = !osdDrop.open
             onPicked: (v) => Flags.osdPosition = v
+        }
+    }
+
+    SettingsRow {
+        id: recordStatusRow
+        surface: root
+        name: "Recording status"
+        sub: "Dot only, or dot with elapsed time"
+        icon: "video"
+
+        Dropdown {
+            id: recordStatusDrop
+            s: root.s
+            options: [{ label: "Dot + timer", value: "timer" }, { label: "Dot only", value: "dot" }]
+            value: Flags.recordStatus
+            onChipClicked: recordStatusDrop.open = !recordStatusDrop.open
+            onPicked: (v) => Flags.recordStatus = v
         }
     }
 
