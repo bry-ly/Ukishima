@@ -345,6 +345,7 @@ PillSurface {
                     }
 
                     Column {
+                        id: limitsCol
                         width: parent.width
                         spacing: 9 * root.s
 
@@ -354,7 +355,7 @@ PillSurface {
                             Column {
                                 id: limitItem
                                 required property var modelData
-                                width: parent.width
+                                width: parent ? parent.width : 0
                                 spacing: 4 * root.s
 
                                 Item {
