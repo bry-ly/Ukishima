@@ -78,15 +78,40 @@ PillSurface {
     }
 
     function actionLabel(b) {
-        if (b.description && b.description.length > 0)
-            return b.description;
-        var d = String(b.dispatcher || "");
-        var m = d.match(/^HL\.Dispatcher\((.*)\)$/);
-        if (m)
-            d = m[1];
-        else if (d === "__lua")
-            d = "lua";
-        var arg = String(b.arg === undefined || b.arg === null ? "" : b.arg);
+        var description = String(b.description || "").trim();
+        if (description.length > 0)
+            return description;
+        var raw = String(b.dispatcher || "");
+        var m = raw.match(/^HL\.Dispatcher\((.*)\)$/);
+        if (!m && (/^function:/.test(raw) || raw === "__lua"))
+            return "Lua action";
+        var d = m ? m[1] : raw;
+        //* Hyprland's Lua config serializes bind args as opaque numeric
+        //* registry indices, not the command/argument text. Never show those
+        //* as if they were names; descriptions come from the bind options.
+        var arg = String(b.arg === undefined || b.arg === null ? "" : b.arg).trim();
+        if (/^\d+$/.test(arg))
+            arg = "";
+        var labels = {
+            exec_cmd: "Run command",
+            resize: "Resize window",
+            focus: "Focus",
+            move: "Move window",
+            submap: "Submap",
+            layout: "Layout action",
+            fullscreen: "Fullscreen",
+            pin: "Pin window",
+            close: "Close window",
+            cycle_next: "Cycle window",
+            next: "Next",
+            prev: "Previous",
+            drag: "Drag window",
+            center: "Center window",
+            lock: "Lock group",
+            toggle: "Toggle",
+            dpms: "Display power"
+        };
+        d = labels[d] || d || "Action";
         return d + (arg.length > 0 ? "  " + arg : "");
     }
 
