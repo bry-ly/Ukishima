@@ -215,22 +215,10 @@ PillSurface {
             width: parent.width
             height: 30 * root.s
 
-            Text {
-                id: searchGlyph
-                anchors.left: parent.left
-                anchors.verticalCenter: parent.verticalCenter
-                width: Flags.showGlyphs ? implicitWidth : 0
-                text: "探"
-                color: Theme.dim
-                font.family: Theme.fontJp
-                font.weight: Theme.fontJpWeight
-                font.pixelSize: 15 * root.s
-            }
-
             TextField {
                 id: searchField
-                anchors.left: searchGlyph.right
-                anchors.leftMargin: Flags.showGlyphs ? 9 * root.s : 4 * root.s
+                anchors.left: parent.left
+                anchors.leftMargin: 4 * root.s
                 anchors.right: parent.right
                 anchors.rightMargin: 4 * root.s
                 anchors.verticalCenter: parent.verticalCenter
