@@ -46,15 +46,34 @@ Singleton {
         try {
             var data = JSON.parse(String(raw || "{}"));
             var list = data.providers;
-            root.providers = Array.isArray(list) ? list : [];
-            root.error = typeof data.error === "string" ? data.error : "";
-            root.fetchedAtMs = Date.now();
+            var msg = typeof data.error === "string" ? data.error : "";
+            var hasList = Array.isArray(list);
+            var good = hasList && (list.length > 0 || root.providers.length === 0);
+            if (good) {
+                root.providers = list;
+                root.error = msg;
+                root.fetchedAtMs = Date.now();
+            } else {
+                // Keep the last good records if a refresh fails or comes back
+                // empty while we still have data to show.
+                root.error = msg.length > 0 ? msg : "AI usage refresh returned no data.";
+                if (root.providers.length === 0)
+                    root.fetchedAtMs = Date.now();
+            }
         } catch (e) {
             root.error = "Could not read the AI usage report.";
         }
     }
 
-    Component.onCompleted: root.refresh(true)
+    Component.onCompleted: if (Flags.pillShowAi) root.refresh(true)
+
+    Connections {
+        target: Flags
+        function onPillShowAiChanged() {
+            if (Flags.pillShowAi)
+                root.refresh(false);
+        }
+    }
 
     Process {
         id: proc
@@ -78,7 +97,7 @@ Singleton {
     Timer {
         interval: 15 * 60 * 1000
         repeat: true
-        running: true
+        running: Flags.pillShowAi
         onTriggered: root.refresh(true)
     }
 }

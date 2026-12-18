@@ -25,6 +25,18 @@ PillSurface {
     property string query: ""
     property var binds: []
 
+    function focusField() {
+        searchField.forceActiveFocus();
+    }
+
+    readonly property string emptyText: {
+        if (root.query.length > 0)
+            return "No matching binds";
+        if (Wm.compositor !== "hyprland")
+            return "Keybindings are read from Hyprland";
+        return "No binds reported";
+    }
+
     //* hyprctl's modmask bits.
     readonly property var modNames: [
         { bit: 1, name: "SHIFT" },
@@ -136,10 +148,17 @@ PillSurface {
         }
     }
 
-    onOpenChanged: if (open) {
-        //* Re-read every open: binds change whenever the Hyprland config does.
-        bindsProc.running = false;
-        bindsProc.running = true;
+    onActiveChanged: {
+        if (active) {
+            root.query = "";
+            searchField.text = "";
+            bindsProc.running = false;
+            if (Wm.compositor === "hyprland")
+                bindsProc.running = true;
+            Qt.callLater(root.focusField);
+        } else {
+            bindsProc.running = false;
+        }
     }
 
     Column {
@@ -182,7 +201,7 @@ PillSurface {
             Text {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.binds.length + " binds"
+                text: Wm.compositor === "hyprland" ? (root.binds.length + " binds") : "HYPRLAND ONLY"
                 color: Theme.dim
                 font.family: Theme.font
                 font.pixelSize: 9.5 * root.s
@@ -236,18 +255,23 @@ PillSurface {
             height: 8 * root.s
         }
 
-        Flickable {
-            id: listFlick
+        Item {
+            id: listWrap
             width: parent.width
-            height: Math.min(listCol.implicitHeight, 360 * root.s)
-            contentHeight: listCol.implicitHeight
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            height: listFlick.height
 
-            Column {
-                id: listCol
+            Flickable {
+                id: listFlick
                 width: parent.width
-                spacing: 1 * root.s
+                height: Math.min(listCol.implicitHeight, 360 * root.s)
+                contentHeight: listCol.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                Column {
+                    id: listCol
+                    width: parent.width
+                    spacing: 1 * root.s
 
                 Repeater {
                     model: root.model
@@ -275,7 +299,7 @@ PillSurface {
                             visible: !entry.section
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 148 * root.s
+                            width: 176 * root.s
                             text: entry.section ? "" : (entry.modelData.key || "")
                             color: Theme.cream
                             font.family: Theme.fontMono
@@ -286,7 +310,7 @@ PillSurface {
                         Text {
                             visible: !entry.section
                             anchors.left: parent.left
-                            anchors.leftMargin: 156 * root.s
+                            anchors.leftMargin: 186 * root.s
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             text: entry.section ? "" : (entry.modelData.action || "")
@@ -305,12 +329,19 @@ PillSurface {
 
                     Text {
                         anchors.centerIn: parent
-                        text: root.query.length > 0 ? "No matching binds" : "No binds reported"
+                        text: root.emptyText
                         color: Theme.faint
                         font.family: Theme.font
                         font.pixelSize: 11 * root.s
                     }
                 }
+            }
+        }
+
+            WheelScroller {
+                anchors.fill: parent
+                s: root.s
+                flick: listFlick
             }
         }
     }

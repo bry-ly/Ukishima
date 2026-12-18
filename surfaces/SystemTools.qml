@@ -16,11 +16,36 @@ SettingsSurface {
     id: root
 
     backSurface: "appearance"
-    rows: []
+    rows: [
+        { item: browserRow, kind: "app", adjust: function (d) { browserRow.stepChoice(d); }, activate: function () { browserRow.openPicker(); } },
+        { item: editorRow, kind: "app", adjust: function (d) { editorRow.stepChoice(d); }, activate: function () { editorRow.openPicker(); } },
+        { item: fileManagerRow, kind: "app", adjust: function (d) { fileManagerRow.stepChoice(d); }, activate: function () { fileManagerRow.openPicker(); } },
+        { item: videoRow, kind: "app", adjust: function (d) { videoRow.stepChoice(d); }, activate: function () { videoRow.openPicker(); } },
+        { item: imageRow, kind: "app", adjust: function (d) { imageRow.stepChoice(d); }, activate: function () { imageRow.openPicker(); } },
+        { item: pdfRow, kind: "app", adjust: function (d) { pdfRow.stepChoice(d); }, activate: function () { pdfRow.openPicker(); } },
+        { item: cursorRow, kind: "app", adjust: function (d) { root.stepCursor(d); }, activate: function () { cursorDrop.open = !cursorDrop.open; } }
+    ]
 
     glyph: "設"
     title: "SYSTEM"
     showBack: true
+
+    function applyCursor(theme) {
+        if (!theme || theme.length === 0)
+            return;
+        cursorApply.command = ["bash", Config.hyprPath("scripts", "set-default-app.sh"), "cursor", theme];
+        cursorApply.running = true;
+        root.cursorTheme = theme;
+    }
+
+    function stepCursor(dir) {
+        if (root.cursorThemes.length === 0)
+            return;
+        var idx = root.cursorThemes.indexOf(root.cursorTheme);
+        if (idx < 0) idx = 0;
+        var next = root.cursorThemes[((idx + dir) % root.cursorThemes.length + root.cursorThemes.length) % root.cursorThemes.length];
+        root.applyCursor(next);
+    }
 
     //* Cursor theme, read from the compositor's variables.lua.
     property string cursorTheme: ""
@@ -87,6 +112,27 @@ SettingsSurface {
             }
         }
 
+        function openPicker() {
+            appDrop.open = !appDrop.open;
+        }
+
+        function stepChoice(dir) {
+            var ids = [];
+            if (appRow.currentId.length > 0)
+                ids.push(appRow.currentId);
+            for (var i = 0; i < appRow.candidates.length; i++) {
+                var id = appRow.candidates[i].id;
+                if (id.length > 0 && ids.indexOf(id) < 0)
+                    ids.push(id);
+            }
+            if (ids.length < 2)
+                return;
+            var idx = ids.indexOf(appRow.currentId);
+            if (idx < 0)
+                idx = dir > 0 ? -1 : 0;
+            appRow.pick(ids[((idx + dir) % ids.length + ids.length) % ids.length]);
+        }
+
         Process {
             id: probeProc
             command: ["bash", Config.hyprPath("scripts", "set-default-app.sh"),
@@ -143,36 +189,42 @@ SettingsSurface {
         spacing: 0
 
         AppRow {
+            id: browserRow
             mime: "x-scheme-handler/https"
             varKey: "browser"
             name: "Web browser"
         }
 
         AppRow {
+            id: editorRow
             mime: "text/plain"
             varKey: "editor"
             name: "Text editor"
         }
 
         AppRow {
+            id: fileManagerRow
             mime: "inode/directory"
             varKey: "fileExplorer"
             name: "File manager"
         }
 
         AppRow {
+            id: videoRow
             mime: "video/mp4"
             varKey: "videoPlayer"
             name: "Video player"
         }
 
         AppRow {
+            id: imageRow
             mime: "image/png"
             varKey: "imageViewer"
             name: "Image viewer"
         }
 
         AppRow {
+            id: pdfRow
             mime: "application/pdf"
             varKey: "pdfViewer"
             name: "PDF viewer"
@@ -191,11 +243,7 @@ SettingsSurface {
                 options: root.cursorThemes.map(function (t) { return { label: t, value: t }; })
                 value: root.cursorTheme
                 onChipClicked: cursorDrop.open = !cursorDrop.open
-                onPicked: (v) => {
-                    cursorApply.command = ["bash", Config.hyprPath("scripts", "set-default-app.sh"), "cursor", v];
-                    cursorApply.running = true;
-                    root.cursorTheme = v;
-                }
+                onPicked: (v) => root.applyCursor(v)
             }
         }
     }

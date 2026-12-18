@@ -9,15 +9,31 @@ SettingsSurface {
 
     backSurface: "appearance"
 
-    rows: [
+    readonly property var allRows: [
         { item: expandRow, kind: "seg", vals: ["media", "pill"], get: function () { return Flags.expandTo; }, set: function (v) { Flags.expandTo = v; } },
         { item: timeRow, kind: "seg", vals: [false, true], get: function () { return Flags.time12h; }, set: function (v) { Flags.time12h = v; } },
         { item: secRow, kind: "toggle", get: function () { return Flags.clockSeconds; }, set: function (v) { Flags.clockSeconds = v; } },
         { item: glyphRow, kind: "toggle", get: function () { return Flags.showGlyphs; }, set: function (v) { Flags.showGlyphs = v; } },
+        { item: clockIconRow, kind: "toggle", get: function () { return Flags.clockIcon; }, set: function (v) { Flags.clockIcon = v; } },
+        { item: batteryRow, kind: "toggle", get: function () { return Flags.batteryPercent; }, set: function (v) { Flags.batteryPercent = v; } },
         { item: vizRow, kind: "toggle", get: function () { return Flags.musicViz; }, set: function (v) { Flags.musicViz = v; } },
         { item: modulesTile, kind: "nav", surface: "modules" },
+        { item: pillGapRow, kind: "seg", vals: [0.25, 0.5, 1, 1.5], get: function () { return Flags.appGap; }, set: function (v) { Flags.appGap = v; } },
         { item: dockRow, kind: "toggle", get: function () { return Flags.dockEnabled; }, set: function (v) { Flags.dockEnabled = v; } }
     ]
+
+    readonly property var visibleRows: {
+        void Flags.showGlyphs;
+        void Flags.autoHide;
+        const out = [];
+        for (const r of root.allRows) {
+            if (r.item && r.item.visible !== false)
+                out.push(r);
+        }
+        return out;
+    }
+
+    rows: root.visibleRows
 
     glyph: "時"
     title: "DISPLAY"
@@ -94,6 +110,20 @@ SettingsSurface {
             s: root.s
             on: Flags.clockIcon
             onToggled: Flags.clockIcon = !Flags.clockIcon
+        }
+    }
+
+    SettingsRow {
+        id: batteryRow
+        surface: root
+        name: "Battery percentage"
+        icon: "bolt"
+        sub: "Draw the charge number inside the battery"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.batteryPercent
+            onToggled: Flags.batteryPercent = !Flags.batteryPercent
         }
     }
 

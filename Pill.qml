@@ -104,10 +104,11 @@ Item {
     readonly property bool updateOpen: surface === "update"
     readonly property bool profileOpen: surface === "profile"
     readonly property bool surfacestylesOpen: surface === "surfacestyles"
+    readonly property bool systemtoolsOpen: surface === "systemtools"
     readonly property var settingsSurfaces: [
         "appearance", "appcat", "surfacestyles", "display", "modules", "theme",
         "accent", "glass", "fontcolor", "interface", "rightclick", "fontpicker",
-        "locksettings", "update", "profile"
+        "locksettings", "update", "profile", "systemtools"
     ]
     readonly property bool settingsLike: settingsSurfaces.indexOf(surface) >= 0
     function isSettingsSurface(name) {
@@ -583,31 +584,13 @@ Item {
     }
 
     function rowNavSurface() {
-        if (pill.appearanceOpen)
-            return ldAppearance.item;
-        if (pill.appcatOpen)
-            return ldAppcat.item;
-        if (pill.displayOpen)
-            return ldDisplay.item;
-        if (pill.themeOpen)
-            return ldTheme.item;
-        if (pill.accentOpen)
-            return ldAccent.item;
-        if (pill.glassOpen)
-            return ldGlass.item;
-        if (pill.fontColorOpen)
-            return ldFontcolor.item;
-        if (pill.interfaceOpen)
-            return ldInterface.item;
-        if (pill.rightClickOpen)
-            return ldRightClick.item;
-        if (pill.fontpickerOpen)
-            return ldFontpicker.item;
-        if (pill.profileOpen)
-            return ldProfile.item;
-        if (pill.surfacestylesOpen)
-            return ldStyles.item;
-        return null;
+        if (!pill.isSettingsSurface(pill.surface))
+            return null;
+        const getLoader = pill.loaders[pill.surface];
+        if (!getLoader)
+            return null;
+        const ld = getLoader();
+        return ld ? ld.item : null;
     }
 
     function settingsMove(dir) {
@@ -655,6 +638,10 @@ Item {
     }
 
     function surfaceBack() {
+        if (pill.surface === "keybinds") {
+            pill.requestSurface("interface");
+            return;
+        }
         const nav = pill.rowNavSurface();
         if (nav && nav.backSurface && nav.backSurface.length > 0) {
             pill.requestSurface(nav.backSurface);
@@ -3877,9 +3864,11 @@ sourceComponent: Media {
         anchors.fill: parent
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: SystemTools {
-            s: pill.s
-            open: surface === "systemtools"
+            s: pill.s * pill.settingsScale
+            open: pill.systemtoolsOpen
             morphCloseness: pill.morphCloseness
+            onRequestClose: pill.requestClose()
+            onRequestSurface: (name) => pill.requestSurface(name)
         }
     }
 
@@ -3986,8 +3975,10 @@ sourceComponent: Media {
 
     Loader {
         id: ldAiUsage
+        parent: surfaceHost
         active: false
         anchors.fill: parent
+        opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
         sourceComponent: AiUsageSurface {
             s: pill.s
             open: pill.aiUsageOpen

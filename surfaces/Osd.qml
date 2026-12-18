@@ -38,7 +38,8 @@ Item {
     readonly property real micVolume: source && source.audio ? Math.max(0, Math.min(1, source.audio.volume)) : 0
 
     readonly property real desiredW: kind === "workspace" ? Math.max(120 * s, wsIndicator.implicitWidth + 40 * s)
-        : (kind === "track" ? 344 * s : (kind === "record" ? 256 * s : 248 * s))
+        : (kind === "track" ? 344 * s
+        : (kind === "record" ? (root.recordTimer ? 256 * s : 200 * s) : 248 * s))
     readonly property real desiredH: kind === "track" ? 64 * s : 44 * s
 
     /**
@@ -72,6 +73,7 @@ Item {
         : (kind === "brightness" || kind === "battery") ? Theme.flameGlow : Theme.vermLit
     readonly property bool chargeSweepOn: root.visible && root.flashing && root.kind === "battery"
         && Battery.charging && !Flags.reduceMotion
+    readonly property bool recordTimer: Flags.recordStatus !== "dot"
     readonly property string glyph: kind === "mic" ? (micMuted ? "mic-off" : "mic")
         : kind === "brightness" ? "sun"
         : kind === "battery" ? "bolt"
@@ -83,8 +85,8 @@ Item {
 
     Accessible.role: Accessible.StaticText
     Accessible.name: root.kind === "record"
-        ? (root.recordStarted ? "Recording, elapsed " + ScreenRec.elapsedLabel
-            : "Recording stopped, " + ScreenRec.elapsedLabel)
+        ? (root.recordStarted ? "Recording" : "Recording stopped")
+            + (root.recordTimer ? ", elapsed " + ScreenRec.elapsedLabel : "")
         : root.kind === "message" ? root.messageText
         : root.kind === "workspace" ? "Workspace " + root.activeWsName
         : root.kind === "volume" ? "Volume " + root.pctText
@@ -307,8 +309,8 @@ Item {
             Accessible.ignored: true
             anchors.left: parent.left
             anchors.leftMargin: 34 * root.s
-            anchors.right: recordElapsed.left
-            anchors.rightMargin: 10 * root.s
+            anchors.right: root.recordTimer ? recordElapsed.left : parent.right
+            anchors.rightMargin: root.recordTimer ? 10 * root.s : 14 * root.s
             anchors.verticalCenter: parent.verticalCenter
             text: root.recordStarted ? "Recording" : "Recording stopped"
             color: Theme.cream
@@ -320,7 +322,7 @@ Item {
 
         Text {
             id: recordElapsed
-            visible: root.kind === "record"
+            visible: root.kind === "record" && root.recordTimer
             Accessible.ignored: true
             anchors.right: parent.right
             anchors.rightMargin: 14 * root.s

@@ -22,7 +22,8 @@ PillSurface {
     mRight: 18
     mBottom: 16
 
-    implicitHeight: content.implicitHeight
+    readonly property real maxHeight: 620 * root.s
+    implicitHeight: Math.min(content.implicitHeight, root.maxHeight)
     property int tick: 0
 
     onActiveChanged: if (active) AiUsage.refresh(false)
@@ -33,8 +34,6 @@ PillSurface {
         running: root.active
         onTriggered: root.tick++
     }
-
-    readonly property var provider: AiUsage.providers.length > 0 ? AiUsage.providers[0] : null
 
     function providerMark(provider) {
         var id = String(provider && provider.id || "").toLowerCase();
@@ -125,11 +124,20 @@ PillSurface {
         return models.length > 0 ? models[0].tokens : 0;
     }
 
-    Column {
-        id: content
-
+    Flickable {
+        id: contentFlick
         width: parent.width
-        spacing: 0
+        height: root.implicitHeight
+        contentWidth: width
+        contentHeight: content.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        Column {
+            id: content
+
+            width: contentFlick.width
+            spacing: 0
 
         Item {
             width: parent.width
@@ -480,7 +488,7 @@ PillSurface {
                         Column {
                             spacing: 2 * root.s
                             Text {
-                                text: "SESSIONS"
+                                text: "ALL SESSIONS"
                                 color: Theme.faint
                                 font.family: Theme.font
                                 font.pixelSize: 8 * root.s
@@ -518,18 +526,20 @@ PillSurface {
 
                             readonly property real barMax: root.dayMax(providerCol.modelData)
 
+                            readonly property var chartDays: providerCol.modelData.recentDays || []
+
                             Row {
                                 anchors.fill: parent
                                 spacing: 6 * root.s
 
                                 Repeater {
-                                    model: providerCol.modelData.recentDays || []
+                                    model: chart.chartDays
 
                                     Item {
                                         id: dayItem
                                         required property int index
                                         required property var modelData
-                                        width: (parent.width - 6 * 6 * root.s) / 7
+                                        width: (parent.width - Math.max(0, chart.chartDays.length - 1) * 6 * root.s) / Math.max(1, chart.chartDays.length)
                                         height: parent.height
 
                                         Rectangle {
@@ -541,7 +551,7 @@ PillSurface {
                                                 ? Math.max(3 * root.s, 32 * root.s * Math.sqrt((Number(dayItem.modelData.tokens) || 0) / chart.barMax))
                                                 : 3 * root.s
                                             radius: width / 2
-                                            color: dayItem.index === 6 ? Theme.vermLit : Qt.alpha(Theme.vermLit, 0.42)
+                                            color: dayItem.index === chart.chartDays.length - 1 ? Theme.vermLit : Qt.alpha(Theme.vermLit, 0.42)
                                         }
 
                                         Text {
@@ -549,7 +559,7 @@ PillSurface {
                                             anchors.bottom: parent.bottom
                                             width: parent.width
                                             text: root.dayLabel(dayItem.modelData.date)
-                                            color: dayItem.index === 6 ? Theme.subtle : Theme.faint
+                                            color: dayItem.index === chart.chartDays.length - 1 ? Theme.subtle : Theme.faint
                                             font.family: Theme.font
                                             font.pixelSize: 8 * root.s
                                             horizontalAlignment: Text.AlignHCenter
@@ -643,5 +653,12 @@ PillSurface {
                 wrapMode: Text.WordWrap
             }
         }
+        }
+    }
+
+    WheelScroller {
+        anchors.fill: contentFlick
+        s: root.s
+        flick: contentFlick
     }
 }

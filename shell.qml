@@ -18,6 +18,21 @@ ShellRoot {
     //* OsdPopup picks it up when its monitor matches.
     property var osdRequest: null
 
+    /** Every surface registered by Pill's loader table. */
+    readonly property var surfaceNames: [
+        "calendar", "weather", "launcher", "clipboard", "filetray", "emoji",
+        "scratch", "wallpaper", "power", "media", "timer", "mixer", "sound",
+        "link", "wifi", "bt", "battery", "recorder", "sysmon", "aiUsage",
+        "utilities", "keybinds", "appearance", "appcat", "surfacestyles",
+        "display", "modules", "theme", "accent", "glass", "fontcolor",
+        "interface", "rightclick", "fontpicker", "update", "profile",
+        "locksettings", "systemtools"
+    ]
+
+    function surfaceExists(name) {
+        return !!name && root.surfaceNames.indexOf(name) >= 0;
+    }
+
     Binding {
         target: Sysmon
         property: "ambient"
@@ -148,6 +163,8 @@ ShellRoot {
     }
 
     function toggleSurface(mon, surface) {
+        if (!root.surfaceExists(surface))
+            return;
         if (!mon || mon.length === 0)
             mon = Wm.focusedScreenName();
         if (root.openMon === mon && root.openSurface === surface) {
@@ -164,7 +181,8 @@ ShellRoot {
     }
 
     function peek(mon) {
-        root.peekMon = root.peekMon === mon ? "" : mon;
+        const m = (mon && mon.length > 0) ? mon : Wm.focusedScreenName();
+        root.peekMon = root.peekMon === m ? "" : m;
     }
 
     function fullscreenOn(name) {
@@ -202,7 +220,7 @@ ShellRoot {
                 ScreenRec.quickChoosing = false;
                 ScreenRec.quickScreenChoosing = false;
             } else {
-                ScreenRec.quickMon = mon;
+                ScreenRec.quickMon = (mon && mon.length > 0) ? mon : Wm.focusedScreenName();
                 ScreenRec.quickScreenChoosing = false;
                 ScreenRec.quickChoosing = true;
             }
@@ -269,7 +287,11 @@ ShellRoot {
 
         function unloadAll(): void { Surfaces.unloadClosed(); }
 
-        function page(mon: string, name: string): void { root.toggleSurface(mon, name); }
+        function page(mon: string, name: string): void {
+            if (!root.surfaceExists(name))
+                return;
+            root.toggleSurface(mon, name);
+        }
 
         function minimizeWindow(addr: string): void {
             Wm.minimizeWindow(addr);

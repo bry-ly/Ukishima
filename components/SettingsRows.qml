@@ -44,29 +44,70 @@ QtObject {
         r.set(r.vals[(((i < 0 ? 0 : i) + dir) % n + n) % n]);
     }
 
+    function rowVisible(r) {
+        return !!r && r.item !== undefined && r.item !== null && r.item.visible !== false;
+    }
+
+    function firstVisibleIndex() {
+        for (var i = 0; i < root.rows.length; i++)
+            if (root.rowVisible(root.rows[i]))
+                return i;
+        return -1;
+    }
+
     function kbMove(dir) {
         if (!root.rows.length)
             return;
-        root.kbIndex = Math.max(0, Math.min(root.rows.length - 1, (root.kbIndex < 0 ? 0 : root.kbIndex + dir)));
-        root.focusRowItem = root.rows[root.kbIndex].item;
+        if (root.kbIndex < 0) {
+            var first = root.firstVisibleIndex();
+            if (first < 0)
+                return;
+            root.kbIndex = first;
+            root.focusRowItem = root.rows[first].item;
+            return;
+        }
+        var step = dir >= 0 ? 1 : -1;
+        var n = root.kbIndex + step;
+        while (n >= 0 && n < root.rows.length) {
+            if (root.rowVisible(root.rows[n])) {
+                root.kbIndex = n;
+                root.focusRowItem = root.rows[n].item;
+                return;
+            }
+            n += step;
+        }
+    }
+
+    function ensureVisibleFocus() {
+        if (root.kbIndex >= 0 && root.kbIndex < root.rows.length
+            && root.rowVisible(root.rows[root.kbIndex]))
+            return true;
+        var first = root.firstVisibleIndex();
+        if (first < 0)
+            return false;
+        root.kbIndex = first;
+        root.focusRowItem = root.rows[first].item;
+        return true;
     }
 
     function kbAdjust(dir) {
         if (!root.rows.length)
             return;
-        if (root.kbIndex < 0) {
-            root.kbIndex = 0;
-            root.focusRowItem = root.rows[0].item;
-        }
+        if (!root.ensureVisibleFocus())
+            return;
         var r = root.rows[root.kbIndex];
         if (r.kind === "seg")
             root.segCycle(r, dir);
         else if (r.kind === "toggle")
             r.set(dir > 0);
+        else if (r.adjust)
+            r.adjust(dir);
     }
 
     function kbActivate() {
-        if (root.kbIndex < 0)
+        if (root.kbIndex < 0 || !root.rows.length)
+            return;
+        if (!root.ensureVisibleFocus())
             return;
         var r = root.rows[root.kbIndex];
         if (r.activate)
@@ -77,6 +118,8 @@ QtObject {
             root.requestSurface(r.surface);
         else if (r.kind === "seg")
             root.segCycle(r, 1);
+        else if (r.adjust)
+            r.adjust(1);
     }
 
     function closeMenus(except) {
@@ -109,6 +152,8 @@ QtObject {
             root.requestSurface(r.surface);
         else if (r.kind === "seg")
             root.segCycle(r, 1);
+        else if (r.adjust)
+            r.adjust(1);
     }
 
     function reportRowHover(item, hovered) {

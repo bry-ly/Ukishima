@@ -78,7 +78,7 @@ SettingsSurface {
         surface: root
         glyph: "設"
         name: "System"
-        sub: "Font · icons · default apps"
+        sub: "Default apps · cursor"
 
         chevron: true
     }

@@ -82,19 +82,15 @@ Open the launcher on the focused monitor:
 qs -p ~/.local/share/quickshell/ukishima ipc call ukishima launcher ""
 ```
 
-Open the settings window on the focused monitor:
-
-```bash
-qs -p ~/.local/share/quickshell/ukishima ipc call ukishima settings ""
-```
-
-Calling a surface again toggles it closed. Most surface calls accept a monitor name; use `""` for the focused monitor.
+Calling a surface again toggles it closed. Most surface calls accept a monitor name; use `""` for the focused monitor (also the default for `quickRecord`, `peek`, `launcher`, `osd`, `wifiQr` and `aiUsage`).
 
 - `launcher` — app launcher
 - `wallpaper` — wallpaper strip and Wallhaven search
 - `clipboard` — clipboard history
 - `notifications` — notification history
 - `battery` — battery surface
+- `sound` — per-app volume and output device surface
+- `mixer` — audio mixer; `eq` toggles the equalizer and `eqMode <name>` picks an EQ profile
 - `sysmon` / `system` — system monitor
 - `recorder` / `record` / `screenrec` — screen recorder
 - `quickRecord` — start, stop, cancel or dismiss quick recording
@@ -102,20 +98,28 @@ Calling a surface again toggles it closed. Most surface calls accept a monitor n
 - `power` — power menu
 - `peek` — toggle the pill's peek view
 - `hide` — close the open surface
-- `page` — open a surface by name
+- `page` — open a surface by name (e.g. `page "" keybinds` or `page "" systemtools`); unknown names are ignored
 - `aiUsage` — open or close the AI subscription usage surface
 - `wifiQr` — open or close the Wi-Fi share QR card for the focused monitor's active Wi-Fi connection
+- `osd` — flash a generic message OSD: `mon icon message progress` (progress is 0–100, or `""` to omit the bar); `scripts/osd.sh` wraps this
 - `unloadAll` — free closed surfaces
 - `minimizeWindow` / `restoreWindow` — minimize or restore a Hyprland window
 - `emoji` — emoji picker
 - `calendar` — calendar
-- `mixer` — audio mixer
 - `media` — media surface, when a player is running
-- `appearance`, `appcat`, `display`, `modules`, `theme`, `accent`, `glass`, `fontcolor`, `interface`, `rightclick`, `fontpicker`, `profile`, `update`, `locksettings` — settings pages
-- `wifi`, `bt`, `weather` — regular surfaces
-- `timer` — countdown timer
 - `utilities` / `tools` — screenshots, colour picker and quick toggles
+- `scratch` — scratchpad
+- `fileTray` — file tray
 - `screenshot` — region screenshot (slurp) without opening a surface
 - `screenshotScreen` — capture the focused monitor without opening a surface
+- `page` also opens any settings/surface name: `appearance`, `appcat`, `surfacestyles` (Surface Styles), `display`, `modules`, `theme`, `accent`, `glass`, `fontcolor`, `interface`, `rightclick`, `fontpicker`, `profile`, `update`, `locksettings`, `systemtools`, plus `keybinds`, `wifi`, `bt`, and `weather`
+
+Send a message OSD from a script or keybind:
+
+```bash
+~/.local/share/quickshell/ukishima/scripts/osd.sh -i wifi -m "Connected" -p 100
+# or directly:
+qs -p ~/.local/share/quickshell/ukishima ipc call ukishima osd "" wifi "Connected" 100
+```
 
 Locking is started with `scripts/lock.sh`; it is not an IPC surface. `awww-daemon` can be started at login or left for the shell to start on demand.

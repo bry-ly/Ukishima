@@ -16,7 +16,9 @@ SettingsSurface {
         { item: autoHideRow, kind: "toggle", get: function () { return Flags.autoHide; }, set: function (v) { Flags.autoHide = v; } },
         { item: saverRow, kind: "toggle", get: function () { return Flags.memorySaver; }, set: function (v) { Flags.memorySaver = v; } },
         { item: osdRow, kind: "seg", vals: ["top", "bottom", "topRight", "bottomRight"], get: function () { return Flags.osdPosition; }, set: function (v) { Flags.osdPosition = v; } },
+        { item: workspaceOsdRow, kind: "seg", vals: ["auto", "always", "off"], get: function () { return Flags.workspaceOsd; }, set: function (v) { Flags.workspaceOsd = v; } },
         { item: recordStatusRow, kind: "seg", vals: ["timer", "dot"], get: function () { return Flags.recordStatus; }, set: function (v) { Flags.recordStatus = v; } },
+        { item: keybindsRow, kind: "nav", surface: "keybinds" },
         { item: clickRow, kind: "nav", surface: "rightclick" }
     ]
 
@@ -112,6 +114,27 @@ SettingsSurface {
     }
 
     SettingsRow {
+        id: workspaceOsdRow
+        surface: root
+        name: "Workspace OSD"
+        icon: "layers"
+        sub: "Flash the workspace capsule on switch"
+
+        Dropdown {
+            id: workspaceOsdDrop
+            s: root.s
+            options: [
+                { label: "Auto", value: "auto" },
+                { label: "Always", value: "always" },
+                { label: "Off", value: "off" }
+            ]
+            value: Flags.workspaceOsd
+            onChipClicked: workspaceOsdDrop.open = !workspaceOsdDrop.open
+            onPicked: (v) => Flags.workspaceOsd = v
+        }
+    }
+
+    SettingsRow {
         id: recordStatusRow
         surface: root
         name: "Recording status"
@@ -126,6 +149,15 @@ SettingsSurface {
             onChipClicked: recordStatusDrop.open = !recordStatusDrop.open
             onPicked: (v) => Flags.recordStatus = v
         }
+    }
+
+    SettingsRow {
+        id: keybindsRow
+        surface: root
+        name: "Keybindings"
+        sub: "Searchable cheatsheet of compositor shortcuts"
+        icon: "keyboard"
+        chevron: true
     }
 
     SettingsRow {

@@ -11,6 +11,7 @@ SettingsSurface {
 
     rows: [
         { item: glassRow, kind: "toggle", get: function () { return Flags.glass; }, set: function (v) { Flags.glass = v; } },
+        { item: opacityRow, kind: "seg", vals: [0.5, 0.75, 1], get: function () { return Flags.pillOpacity; }, set: function (v) { Flags.pillOpacity = v; } },
         { item: glassTextRow, kind: "seg", vals: [0, 0.5, 1], get: function () { return Flags.glassText; }, set: function (v) { Flags.glassText = v; } }
     ]
 
@@ -29,6 +30,27 @@ SettingsSurface {
             s: root.s
             on: Flags.glass
             onToggled: Flags.glass = !Flags.glass
+        }
+    }
+
+    SettingsRow {
+        id: opacityRow
+        surface: root
+        name: "Pill opacity"
+        icon: "layers"
+        sub: "Surface opacity of the pill material"
+
+        Dropdown {
+            id: opacityDrop
+            s: root.s
+            options: [
+                { label: "50%", value: 0.5 },
+                { label: "75%", value: 0.75 },
+                { label: "100%", value: 1 }
+            ]
+            value: Flags.pillOpacity
+            onChipClicked: opacityDrop.open = !opacityDrop.open
+            onPicked: (v) => Flags.pillOpacity = v
         }
     }
 

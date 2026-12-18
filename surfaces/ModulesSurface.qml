@@ -11,6 +11,7 @@ SettingsSurface {
 
     rows: [
         { item: sysmonRow, kind: "toggle", get: function () { return Flags.pillShowSysmon; }, set: function (v) { Flags.pillShowSysmon = v; } },
+        { item: aiRow, kind: "toggle", get: function () { return Flags.pillShowAi; }, set: function (v) { Flags.pillShowAi = v; } },
         { item: recRow, kind: "toggle", get: function () { return Flags.pillShowRecorder; }, set: function (v) { Flags.pillShowRecorder = v; } },
         { item: timerRow, kind: "toggle", get: function () { return Flags.pillShowTimer; }, set: function (v) { Flags.pillShowTimer = v; } },
         { item: wallRow, kind: "toggle", get: function () { return Flags.pillShowWallpaper; }, set: function (v) { Flags.pillShowWallpaper = v; } },
@@ -35,6 +36,19 @@ SettingsSurface {
             s: root.s
             on: Flags.pillShowSysmon
             onToggled: Flags.pillShowSysmon = !Flags.pillShowSysmon
+        }
+    }
+
+    SettingsRow {
+        id: aiRow
+        surface: root
+        name: "AI usage"
+        icon: "robot"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.pillShowAi
+            onToggled: Flags.pillShowAi = !Flags.pillShowAi
         }
     }
 
