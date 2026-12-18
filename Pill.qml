@@ -284,6 +284,21 @@ Item {
     readonly property bool quickHere: ScreenRec.quickMon === screenName
     readonly property bool quickChoosing: quickHere && ScreenRec.quickChoosing && !surfaceOpen
     readonly property bool quickCounting: quickHere && ScreenRec.counting && !recorderOpen
+    property int quickIndex: 0
+    property int quickScreenIndex: 0
+
+    onQuickChoosingChanged: if (quickChoosing) {
+        quickIndex = 0;
+        quickScreenIndex = 0;
+    }
+
+    Connections {
+        target: ScreenRec
+        function onQuickScreenChoosingChanged() {
+            if (ScreenRec.quickScreenChoosing)
+                pill.quickScreenIndex = 0;
+        }
+    }
 
     readonly property real restW: 160 * s
     readonly property real restH: 38 * s
@@ -615,6 +630,37 @@ Item {
             return false;
         nav.kbActivate();
         return true;
+    }
+
+    function quickMove(dir) {
+        if (ScreenRec.quickScreenChoosing) {
+            const n = ScreenRec.monitors.length;
+            if (n > 0)
+                pill.quickScreenIndex = ((pill.quickScreenIndex + dir) % n + n) % n;
+            return;
+        }
+        pill.quickIndex = (pill.quickIndex + dir + 2) % 2;
+    }
+
+    function quickActivate() {
+        if (ScreenRec.quickScreenChoosing) {
+            const mons = ScreenRec.monitors;
+            if (mons.length > 0) {
+                const idx = Math.max(0, Math.min(pill.quickScreenIndex, mons.length - 1));
+                pill.quickPickMonitor(mons[idx].name);
+            }
+            return;
+        }
+        pill.quickChooseSource(pill.quickIndex === 0 ? "screen" : "window");
+    }
+
+    function quickBack() {
+        if (ScreenRec.quickScreenChoosing) {
+            ScreenRec.quickScreenChoosing = false;
+            return;
+        }
+        ScreenRec.quickChoosing = false;
+        ScreenRec.quickScreenChoosing = false;
     }
 
     function quickChooseSource(kind) {
@@ -4322,13 +4368,17 @@ sourceComponent: Media {
 
                 Rectangle {
                     id: qSrcTile
+                    required property int index
                     required property var modelData
+                    readonly property bool selected: pill.quickChoosing && !ScreenRec.quickScreenChoosing
+                        && pill.quickIndex === qSrcTile.index
                     width: (quickSources.width - 6 * pill.s) / 2
                     height: parent.height
                     radius: 11 * pill.s
-                    color: qSrcArea.containsMouse ? Qt.alpha(Theme.vermLit, 0.16) : Theme.tileBg
+                    color: (qSrcArea.containsMouse || selected) ? Qt.alpha(Theme.vermLit, 0.16) : Theme.tileBg
                     border.width: 1
-                    border.color: qSrcArea.containsMouse ? Qt.alpha(Theme.vermLit, 0.5) : Theme.border
+                    border.color: (qSrcArea.containsMouse || selected)
+                        ? Qt.alpha(Theme.vermLit, selected ? 0.85 : 0.5) : Theme.border
                     Behavior on color { ColorAnimation { duration: Motion.pillFast } }
 
                     Row {
@@ -4339,14 +4389,14 @@ sourceComponent: Media {
                             width: 16 * pill.s
                             height: 16 * pill.s
                             name: qSrcTile.modelData.glyph
-                            color: qSrcArea.containsMouse ? Theme.vermLit : Theme.iconDim
+                            color: (qSrcArea.containsMouse || qSrcTile.selected) ? Theme.vermLit : Theme.iconDim
                             stroke: 1.7
                         }
                         Text {
                             height: 16 * pill.s
                             verticalAlignment: Text.AlignVCenter
                             text: qSrcTile.modelData.label
-                            color: qSrcArea.containsMouse ? Theme.cream : Theme.subtle
+                            color: (qSrcArea.containsMouse || qSrcTile.selected) ? Theme.cream : Theme.subtle
                             font.family: Theme.font
                             font.pixelSize: 11 * pill.s
                             font.weight: Font.Bold
@@ -4358,6 +4408,7 @@ sourceComponent: Media {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
+                        onContainsMouseChanged: if (containsMouse) pill.quickIndex = qSrcTile.index
                         onClicked: pill.quickChooseSource(qSrcTile.modelData.kind)
                     }
                 }
@@ -4377,13 +4428,17 @@ sourceComponent: Media {
 
             delegate: Rectangle {
                 id: qMonTile
+                required property int index
                 required property var modelData
+                readonly property bool selected: ScreenRec.quickScreenChoosing
+                    && pill.quickScreenIndex === qMonTile.index
                 width: 152 * pill.s
                 height: quickScreens.height
                 radius: 11 * pill.s
-                color: qMonArea.containsMouse ? Qt.alpha(Theme.vermLit, 0.16) : Theme.tileBg
+                color: (qMonArea.containsMouse || selected) ? Qt.alpha(Theme.vermLit, 0.16) : Theme.tileBg
                 border.width: 1
-                border.color: qMonArea.containsMouse ? Qt.alpha(Theme.vermLit, 0.5) : Theme.border
+                border.color: (qMonArea.containsMouse || selected)
+                    ? Qt.alpha(Theme.vermLit, selected ? 0.85 : 0.5) : Theme.border
                 Behavior on color { ColorAnimation { duration: Motion.pillFast } }
 
                 Column {
@@ -4413,6 +4468,8 @@ sourceComponent: Media {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
+                    onContainsMouseChanged: if (containsMouse)
+                        pill.quickScreenIndex = qMonTile.index
                     onClicked: pill.quickPickMonitor(qMonTile.modelData.name)
                 }
             }

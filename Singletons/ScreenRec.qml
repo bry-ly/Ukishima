@@ -201,7 +201,7 @@ Singleton {
     }
 
     function buildArgs(captureToken, file) {
-        var args = ["gpu-screen-recorder", "-w", captureToken,
+        var args = ["-w", captureToken,
                     "-f", String(fps), "-q", qualityPreset[quality] || "high",
                     "-cursor", captureCursor ? "yes" : "no"];
         var a = audioArg();
@@ -225,7 +225,7 @@ Singleton {
         if (!recording)
             return;
         lastStopMs = Date.now();
-        stopProc.command = ["pkill", "-SIGINT", "-f", "(^|/)gpu-screen-recorder"];
+        stopProc.command = ["bash", Config.hyprPath("scripts", "rec-stop.sh")];
         stopProc.running = true;
     }
 
@@ -302,7 +302,8 @@ Singleton {
         property string pendingFile: ""
         onExited: {
             root.currentFile = pendingFile;
-            recProc.command = root.buildArgs(pendingToken, pendingFile);
+            recProc.command = [Config.hyprPath("scripts", "rec-run.sh")]
+                .concat(root.buildArgs(pendingToken, pendingFile));
             recProc.running = true;
         }
     }
@@ -398,9 +399,7 @@ Singleton {
 
     Process {
         id: pollProc
-        command: ["sh", "-c",
-            "p=$(pgrep -f '(^|/)gpu-screen-recorder' | head -n 1); "
-            + "if [ -n \"$p\" ]; then ps -o etimes= -p \"$p\" 2>/dev/null | tr -d ' '; fi"]
+        command: ["bash", Config.hyprPath("scripts", "rec-poll.sh")]
         stdout: StdioCollector {
             onStreamFinished: {
                 var txt = this.text.trim();
@@ -410,7 +409,7 @@ Singleton {
                     // Our own start is still in flight or a poll launched just
                     // before stop() landed after the exit handler; ignore the
                     // stale sample rather than adopt/revive it.
-                    if (root.mkdirProc.running || root.recProc.running)
+                    if (mkdirProc.running || recProc.running)
                         return;
                     if (now - root.lastStopMs <= 1500)
                         return;
@@ -427,7 +426,7 @@ Singleton {
                 if (!running && root.recording) {
                     // Ignore a "not running" sample from just before our new
                     // process appeared; the Process signal owns that edge.
-                    if (root.recProc.running
+                    if (recProc.running
                         || (root.lastStartMs > 0 && now - root.lastStartMs <= 1500))
                         return;
                 }

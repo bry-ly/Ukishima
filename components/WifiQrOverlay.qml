@@ -15,6 +15,7 @@ Item {
     property bool active: false
 
     property string sharedIface: ""
+    property string sharedUuid: ""
     property string ssid: ""
     property string security: ""
     property bool secured: false
@@ -123,8 +124,9 @@ Item {
             if (line.indexOf("meta\t") === 0) {
                 var parts = line.split("\t");
                 root.sharedIface = parts[1] || "";
-                root.security = parts[2] || "";
-                root.ssid = parts.slice(3).join("\t");
+                root.sharedUuid = parts[2] || "";
+                root.security = parts[3] || "";
+                root.ssid = parts.slice(4).join("\t");
                 root.secured = root.security !== "" && root.security !== "nopass";
                 continue;
             }
@@ -169,8 +171,13 @@ Item {
             return;
         root.passwordError = "";
         root.pwExpectedStop = false;
-        pwProc.command = ["nmcli", "-s", "-g", "802-11-wireless-security.psk",
-            "connection", "show", "id", root.ssid];
+        // Query by connection UUID so duplicate SSIDs/profiles stay unambiguous.
+        if (root.sharedUuid.length > 0)
+            pwProc.command = ["nmcli", "-s", "-g", "802-11-wireless-security.psk",
+                "connection", "show", "uuid", root.sharedUuid];
+        else
+            pwProc.command = ["nmcli", "-s", "-g", "802-11-wireless-security.psk",
+                "connection", "show", "id", root.ssid];
         pwProc.running = true;
     }
 
@@ -346,6 +353,8 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
+                        Accessible.role: Accessible.Button
+                        Accessible.name: "Retry QR code"
                         onClicked: root.generate()
                     }
                 }
@@ -379,6 +388,8 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
+                        Accessible.role: Accessible.Button
+                        Accessible.name: root.passwordVisible ? "Hide Wi-Fi password" : "Show Wi-Fi password"
                         onClicked: root.togglePassword()
                     }
                 }
@@ -426,6 +437,8 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
+                Accessible.role: Accessible.Button
+                Accessible.name: "Close"
                 onClicked: root.dismiss()
             }
         }

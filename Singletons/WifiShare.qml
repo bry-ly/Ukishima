@@ -12,14 +12,22 @@ Singleton {
     property bool available: false
 
     Process {
+        id: probeProc
         command: ["sh", "-c", "command -v qrencode >/dev/null 2>&1"]
         running: true
         onExited: function(code) { root.available = (code === 0); }
     }
 
+    function probe() {
+        if (!probeProc.running)
+            probeProc.running = true;
+    }
+
     function show(mon, iface) {
         root.monitor = String(mon || "");
         root.iface = String(iface || "");
+        if (!root.available)
+            root.probe();
         root.open = true;
     }
 

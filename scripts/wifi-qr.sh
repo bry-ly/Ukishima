@@ -75,7 +75,7 @@ payload="WIFI:S:$(escape_wifi_qr "$ssid");T:$security;P:$(escape_wifi_qr "$passw
 [[ $hidden == "yes" ]] && payload+="H:true;"
 payload+=";"
 
-[[ $emit_meta == "true" ]] && printf 'meta\t%s\t%s\t%s\n' "$interface" "$security" "$ssid"
+[[ $emit_meta == "true" ]] && printf 'meta\t%s\t%s\t%s\t%s\n' "$interface" "$uuid" "$security" "$ssid"
 
 ascii=$(printf '%s' "$payload" | qrencode --type ASCII --margin 4 --output -)
 while IFS= read -r line; do

@@ -26,6 +26,8 @@ PillSurface {
     ameForm: "seam"
     amePoint: chargeHead
 
+    onActiveChanged: if (active) Battery.refreshChargeLimit()
+
     Column {
         id: content
         anchors.top: parent.top
@@ -327,6 +329,16 @@ PillSurface {
                         onClicked: Battery.setChargeLimit(!Battery.chargeLimitEnabled)
                     }
                 }
+            }
+
+            Text {
+                visible: Battery.chargeLimitSupported && Battery.chargeLimitError.length > 0
+                width: parent.width
+                text: Battery.chargeLimitError
+                color: Theme.vermLit
+                font.family: Theme.font
+                font.pixelSize: 9 * root.s
+                wrapMode: Text.WordWrap
             }
         }
     }

@@ -182,6 +182,8 @@ PillSurface {
 
     onActiveChanged: {
         if (active) {
+            if (!WifiShare.available)
+                WifiShare.probe();
             refresh();
             startScan();
         } else {

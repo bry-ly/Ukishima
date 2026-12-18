@@ -141,7 +141,7 @@ def probe_limits(credential):
     usage = payload.get("usage") if isinstance(payload, dict) else None
     if not isinstance(usage, dict):
         usage = payload if isinstance(payload, dict) else {}
-    limits = []
+    raw_limits = []
     for key, label in (("rolling", "5h"), ("weekly", "Weekly"), ("monthly", "Monthly")):
         window = usage.get(key)
         if not isinstance(window, dict):
@@ -151,13 +151,25 @@ def probe_limits(credential):
         percent = window.get("percent", window.get("usagePercent"))
         if not isinstance(percent, (int, float)) or isinstance(percent, bool):
             continue
-        percent = max(0.0, min(1.0, number(percent) / 100.0))
-        if str(window.get("status") or "") == "rate-limited":
+        raw_limits.append((
+            label,
+            max(0.0, number(percent)),
+            window.get("resetsAt") or "",
+            str(window.get("status") or "") == "rate-limited",
+        ))
+    # The endpoint has historically used 0-100 values, but some windows can
+    # be fractional 0-1 values. Detect the convention across all windows.
+    fractional = bool(raw_limits) and all(v <= 1.0000001 for _, v, _, _ in raw_limits)
+    limits = []
+    for label, raw_value, resets_at, rate_limited in raw_limits:
+        percent = raw_value if fractional else raw_value / 100.0
+        percent = max(0.0, min(1.0, percent))
+        if rate_limited:
             percent = 1.0
         limits.append({
             "label": label,
             "percent": percent,
-            "resetsAt": window.get("resetsAt") or "",
+            "resetsAt": resets_at,
         })
     return (limits, "Go" if limits else "", "")
 

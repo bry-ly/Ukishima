@@ -531,26 +531,28 @@ ShellRoot {
                     } else if (pill.wallpaperMenuOpen) {
                         pill.wallpaperMenuClose();
                     } else if (pill.quickChoosing) {
-                        ScreenRec.quickChoosing = false;
-                        ScreenRec.quickScreenChoosing = false;
+                        pill.quickBack();
                     } else {
                         root.close();
                     }
                 }
                 Keys.onUpPressed: (e) => {
                     if (Selector.open) { Selector.move(-1); e.accepted = true; }
+                    else if (pill.quickChoosing) { pill.quickMove(-1); e.accepted = true; }
                     else if (pill.wallpaperMenuOpen) { pill.wallpaperMenuMove(-1); e.accepted = true; }
                     else if (pill.fileTrayOpen) { pill.fileTrayMove(-1); e.accepted = true; }
                     else e.accepted = pill.mixerStep(1) || pill.recorderStep(5) || pill.settingsMove(-1);
                 }
                 Keys.onDownPressed: (e) => {
                     if (Selector.open) { Selector.move(1); e.accepted = true; }
+                    else if (pill.quickChoosing) { pill.quickMove(1); e.accepted = true; }
                     else if (pill.wallpaperMenuOpen) { pill.wallpaperMenuMove(1); e.accepted = true; }
                     else if (pill.fileTrayOpen) { pill.fileTrayMove(1); e.accepted = true; }
                     else e.accepted = pill.mixerStep(-1) || pill.recorderStep(-5) || pill.settingsMove(1);
                 }
                 Keys.onLeftPressed: (e) => {
                     if (Selector.open) { Selector.move(-1); e.accepted = true; }
+                    else if (pill.quickChoosing) { pill.quickMove(-1); e.accepted = true; }
                     else if (pill.wallpaperMenuOpen) { e.accepted = true; }
                     else if (pill.mixerOpen) { pill.mixerFocusMove(-1); e.accepted = true; }
                     else if (pill.wallpaperOpen) { pill.wallpaperMove(-1); e.accepted = true; }
@@ -561,6 +563,7 @@ ShellRoot {
                 }
                 Keys.onRightPressed: (e) => {
                     if (Selector.open) { Selector.move(1); e.accepted = true; }
+                    else if (pill.quickChoosing) { pill.quickMove(1); e.accepted = true; }
                     else if (pill.wallpaperMenuOpen) { e.accepted = true; }
                     else if (pill.mixerOpen) { pill.mixerFocusMove(1); e.accepted = true; }
                     else if (pill.wallpaperOpen) { pill.wallpaperMove(1); e.accepted = true; }
@@ -574,6 +577,13 @@ ShellRoot {
                     if (Selector.open) {
                         if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
                             if (!e.isAutoRepeat) Selector.activate();
+                            e.accepted = true;
+                        }
+                        return;
+                    }
+                    if (pill.quickChoosing) {
+                        if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter || e.key === Qt.Key_Space) {
+                            if (!e.isAutoRepeat) pill.quickActivate();
                             e.accepted = true;
                         }
                         return;

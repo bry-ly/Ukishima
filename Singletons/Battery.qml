@@ -36,10 +36,12 @@ Singleton {
     readonly property bool chargeLimitSupported: root._limitSupported
     readonly property bool chargeLimitEnabled: root._limitEnabled
     readonly property bool chargeLimitBusy: root._limitBusy
+    readonly property string chargeLimitError: root._limitError
     property bool _limitSupported: false
     property bool _limitEnabled: false
     property bool _limitBusy: false
     property string _limitPath: ""
+    property string _limitError: ""
 
     function refreshChargeLimit() {
         limitProbe.running = true;
@@ -49,6 +51,7 @@ Singleton {
         if (!root._limitSupported || root._limitBusy || root._limitPath.length === 0)
             return;
         root._limitBusy = true;
+        root._limitError = "";
         limitApply.command = ["busctl", "call", "org.freedesktop.UPower", root._limitPath,
             "org.freedesktop.UPower.Device", "EnableChargeThreshold", "b", on ? "true" : "false"];
         limitApply.running = true;
@@ -195,8 +198,13 @@ Singleton {
 
     Process {
         id: limitApply
+        stderr: StdioCollector { id: limitErr; waitForEnd: true }
         onExited: function (exitCode) {
             root._limitBusy = false;
+            if (exitCode !== 0) {
+                var msg = limitErr.text.trim();
+                root._limitError = msg.length > 0 ? msg : "Could not update the charge limit";
+            }
             root.refreshChargeLimit();
         }
     }

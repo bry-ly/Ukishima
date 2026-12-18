@@ -7,10 +7,11 @@ import "../Singletons"
 import "../components"
 
 /**
- * System tools: the default applications for the common file and link types.
- * The current handler and every installed candidate are read from the
- * .desktop entries live, and a pick is written through xdg-mime so it applies
- * to every app at once. Fonts live in their own surface (the font picker).
+ * System tools: default applications for the common file and link types plus
+ * the cursor theme. The current handler and every installed candidate are
+ * read live from .desktop entries; a pick is written atomically to
+ * ~/.config/hypr/variables.lua (and mirrored to xdg-mime for click handlers).
+ * Fonts live in their own surface (the font picker).
  */
 SettingsSurface {
     id: root
@@ -30,12 +31,32 @@ SettingsSurface {
     title: "SYSTEM"
     showBack: true
 
+    property string notice: ""
+    property bool noticeError: false
+    signal refreshRequested()
+
+    function setNotice(text, error) {
+        root.notice = text || "";
+        root.noticeError = !!error;
+    }
+
+    function refreshAll() {
+        cursorProbe.running = true;
+        root.refreshRequested();
+    }
+
+    onActiveChanged: if (active) {
+        root.setNotice("", false);
+        root.refreshAll();
+    }
+
     function applyCursor(theme) {
-        if (!theme || theme.length === 0)
+        if (!theme || theme.length === 0 || cursorApply.running)
             return;
+        cursorApply.pendingTheme = theme;
         cursorApply.command = ["bash", Config.hyprPath("scripts", "set-default-app.sh"), "cursor", theme];
         cursorApply.running = true;
-        root.cursorTheme = theme;
+        root.setNotice("Saving cursor…", false);
     }
 
     function stepCursor(dir) {
@@ -56,15 +77,35 @@ SettingsSurface {
         command: ["bash", Config.hyprPath("scripts", "set-default-app.sh"), "--cursors"]
         stdout: StdioCollector {
             onStreamFinished: {
-                var lines = this.text.trim().split("\n").filter(function (l) { return l.length > 0; });
-                root.cursorTheme = lines.length > 0 ? lines[0] : "";
-                root.cursorThemes = lines.slice(1);
+                // The first line is always the current cursorTheme (possibly
+                // empty); every following line is an installed theme.
+                var raw = String(this.text || "").split("\n");
+                var current = raw.length > 0 ? raw[0].trim() : "";
+                var themes = [];
+                for (var i = 1; i < raw.length; i++) {
+                    var line = raw[i].trim();
+                    if (line.length > 0)
+                        themes.push(line);
+                }
+                root.cursorTheme = current;
+                root.cursorThemes = themes;
             }
         }
     }
 
     Process {
         id: cursorApply
+        property string pendingTheme: ""
+        stderr: StdioCollector { id: cursorErr; waitForEnd: true }
+        onExited: function (code) {
+            if (code === 0) {
+                root.cursorTheme = cursorApply.pendingTheme;
+                root.setNotice("Cursor updated", false);
+            } else {
+                var msg = cursorErr.text.trim();
+                root.setNotice("Could not update cursor: " + (msg.length > 0 ? msg : "write failed"), true);
+            }
+        }
     }
 
     Component.onCompleted: cursorProbe.running = true
@@ -95,21 +136,26 @@ SettingsSurface {
             probeProc.running = true;
         }
 
+        property bool applying: false
+
         function pick(id) {
+            if (appRow.applying || id.length === 0 || id === appRow.currentId)
+                return;
             var found = null;
             for (var i = 0; i < appRow.candidates.length; i++)
                 if (appRow.candidates[i].id === id)
                     found = appRow.candidates[i];
-            var cmd = found ? found.cmd : appRow.currentCmd;
+            if (!found)
+                return;
+            applyProc.pendingId = found.id;
+            applyProc.pendingCmd = found.cmd;
+            applyProc.pendingLabel = found.label;
+            applyProc.pendingIcon = found.icon;
             applyProc.command = ["bash", Config.hyprPath("scripts", "set-default-app.sh"),
-                "apply", appRow.mime, id, appRow.varKey, cmd];
+                "apply", appRow.mime, found.id, appRow.varKey, found.cmd];
             applyProc.running = true;
-            appRow.currentId = id;
-            appRow.currentCmd = cmd;
-            if (found) {
-                appRow.currentLabel = found.label;
-                appRow.currentIcon = found.icon;
-            }
+            appRow.applying = true;
+            root.setNotice("Saving…", false);
         }
 
         function openPicker() {
@@ -164,6 +210,32 @@ SettingsSurface {
 
         Process {
             id: applyProc
+            property string pendingId: ""
+            property string pendingCmd: ""
+            property string pendingLabel: ""
+            property string pendingIcon: ""
+            stderr: StdioCollector { id: appErr; waitForEnd: true }
+            onExited: function (code) {
+                appRow.applying = false;
+                if (code === 0) {
+                    appRow.currentId = pendingId;
+                    appRow.currentCmd = pendingCmd;
+                    appRow.currentLabel = pendingLabel;
+                    appRow.currentIcon = pendingIcon;
+                    root.setNotice("Saved · reload Hyprland (hyprctl reload) to update keybinds", false);
+                } else {
+                    var msg = appErr.text.trim();
+                    root.setNotice("Could not save: " + (msg.length > 0 ? msg : "update failed"), true);
+                }
+            }
+        }
+
+        Connections {
+            target: root
+            function onRefreshRequested() {
+                if (!appRow.applying)
+                    appRow.probe();
+            }
         }
 
         Component.onCompleted: probe()
@@ -182,6 +254,36 @@ SettingsSurface {
             onChipClicked: appDrop.open = !appDrop.open
             onPicked: (v) => appRow.pick(v)
         }
+    }
+
+    Rectangle {
+        visible: root.notice.length > 0
+        width: parent.width
+        height: visible ? noticeText.implicitHeight + 16 * root.s : 0
+        radius: 9 * root.s
+        color: root.noticeError ? Qt.alpha(Theme.vermLit, 0.12) : Theme.frameBg
+        border.width: 1
+        border.color: root.noticeError ? Qt.alpha(Theme.vermLit, 0.45) : Theme.hairSoft
+
+        Text {
+            id: noticeText
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.leftMargin: 10 * root.s
+            anchors.rightMargin: 10 * root.s
+            text: root.notice
+            color: root.noticeError ? Theme.vermLit : Theme.subtle
+            font.family: Theme.font
+            font.pixelSize: 9.5 * root.s
+            wrapMode: Text.WordWrap
+            lineHeight: 1.15
+        }
+    }
+
+    Item {
+        width: 1
+        height: root.notice.length > 0 ? 8 * root.s : 0
     }
 
     Column {
@@ -236,6 +338,7 @@ SettingsSurface {
             name: "Cursor"
             icon: "cursor"
             last: true
+            visible: Wm.compositor === "hyprland"
 
             Dropdown {
                 id: cursorDrop

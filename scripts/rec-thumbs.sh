@@ -12,7 +12,8 @@ for f in "$cache"/*.jpg; do
     [ -e "$src" ] || rm -f "$f"
 done
 
-find "$recdir" -maxdepth 1 -type f -name 'recording_*.mp4' | while IFS= read -r src; do
+find "$recdir" -maxdepth 1 -type f -name 'recording_*.mp4' -printf '%T@\t%p\n' 2>/dev/null |
+    sort -rn | head -n 40 | cut -f2- | while IFS= read -r src; do
     thumb="$cache/$(basename "$src" .mp4).jpg"
     if [ ! -s "$thumb" ] || [ "$src" -nt "$thumb" ]; then
         ffmpeg -y -ss 1 -i "$src" -frames:v 1 -vf scale=200:-1 -q:v 4 "$thumb.tmp.jpg" >/dev/null 2>&1
