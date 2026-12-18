@@ -539,8 +539,8 @@ PillSurface {
                                         id: dayItem
                                         required property int index
                                         required property var modelData
-                                        width: (parent.width - Math.max(0, chart.chartDays.length - 1) * 6 * root.s) / Math.max(1, chart.chartDays.length)
-                                        height: parent.height
+                                        width: (chart.width - Math.max(0, chart.chartDays.length - 1) * 6 * root.s) / Math.max(1, chart.chartDays.length)
+                                        height: chart.height
 
                                         Rectangle {
                                             anchors.bottom: dayLabel.top

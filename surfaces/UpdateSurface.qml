@@ -15,7 +15,30 @@ SettingsSurface {
     property bool busy: false
     property bool checked: false
     property int pending: 0
-    readonly property bool updateAvailable: checked && !busy && pending > 0
+
+    //* Checkout identity and fork tracking state (read live from git).
+    property bool forkProbed: false
+    property bool forkMode: false
+    property string branch: ""
+    property string remoteName: ""
+    property string upstream: ""
+    property string remoteUrl: ""
+    property bool forkClean: false
+    property int forkAhead: 0
+    property int forkBehind: 0
+    readonly property bool updateAvailable: checked && !busy && pending > 0 && (!forkMode || forkClean)
+    readonly property string forkSummary: {
+        if (!root.forkProbed)
+            return "reading checkout…";
+        if (root.branch.length === 0)
+            return "detached HEAD";
+        var parts = [root.branch];
+        parts.push(root.upstream.length > 0 ? root.upstream : (root.remoteName.length > 0 ? root.remoteName : "no upstream"));
+        parts.push(root.forkClean ? "clean" : "dirty");
+        if (root.upstream.length > 0)
+            parts.push(root.forkAhead + " ahead", root.forkBehind + " behind");
+        return parts.join(" · ");
+    }
     readonly property string releaseGuard:
         "repo=$1\n" +
         "branch=$(git -C \"$repo\" branch --show-current 2>/dev/null) || exit 21\n" +
@@ -39,9 +62,92 @@ SettingsSurface {
     readonly property bool depCheckFailed: depStatus.startsWith("Could not")
     readonly property bool depReportUseful: depChecked && depList.length > 0 && !depCheckFailed
     rows: [
-        { item: updateRow, kind: "activate", activate: function () { root.updateAvailable ? root.doUpdate() : root.checkUpdates(); } },
+        { item: updateRow, kind: "activate", activate: function () { root.activateUpdate(); } },
         { item: depsRow, kind: "activate", activate: function () { root.checkDeps(); } }
     ]
+
+    onActiveChanged: if (active) root.probeRepo()
+
+    function exposeRepo(raw) {
+        var map = {};
+        var lines = String(raw || "").split("\n");
+        for (var i = 0; i < lines.length; i++) {
+            var tab = lines[i].indexOf("\t");
+            if (tab <= 0)
+                continue;
+            map[lines[i].slice(0, tab)] = lines[i].slice(tab + 1);
+        }
+        if (map.branch === undefined)
+            return false;
+        root.branch = map.branch || "";
+        root.remoteName = map.remote || "";
+        root.upstream = map.upstream || "";
+        root.remoteUrl = map.url || "";
+        root.forkClean = map.clean === "yes";
+        root.forkAhead = parseInt(map.ahead || "0", 10) || 0;
+        root.forkBehind = parseInt(map.behind || "0", 10) || 0;
+        root.forkMode = map.fork === "1";
+        root.forkProbed = true;
+        return true;
+    }
+
+    function probeRepo() {
+        if (repoProbeProc.running)
+            return;
+        repoProbeProc.running = true;
+    }
+
+    function activateUpdate() {
+        if (root.busy)
+            return;
+        if (!root.forkProbed) {
+            root.probeRepo();
+            return;
+        }
+        if (root.forkMode) {
+            if (root.updateAvailable)
+                root.doForkUpdate();
+            else
+                root.checkForkUpdates();
+        } else {
+            root.updateAvailable ? root.doUpdate() : root.checkUpdates();
+        }
+    }
+
+    function checkForkUpdates() {
+        if (root.busy)
+            return;
+        root.busy = true;
+        root.status = "Checking fork updates...";
+        forkCheckProc.running = true;
+    }
+
+    function doForkUpdate() {
+        if (root.busy || !root.updateAvailable)
+            return;
+        root.busy = true;
+        root.status = "Updating fork...";
+        forkUpdateProc.running = true;
+    }
+
+    function applyForkCheck(text) {
+        var cols = String(text || "").trim().split("\t");
+        if (cols.length < 3) {
+            root.busy = false;
+            return;
+        }
+        root.forkAhead = parseInt(cols[0], 10) || 0;
+        root.forkBehind = parseInt(cols[1], 10) || 0;
+        root.forkClean = cols[2] === "yes";
+        root.pending = root.forkBehind;
+        root.checked = true;
+        root.busy = false;
+        root.probeRepo();
+        if (root.forkBehind > 0)
+            root.status = root.forkClean ? "Update available." : "Local changes found. Save them before updating.";
+        else
+            root.status = "Fork is up to date.";
+    }
 
     function checkUpdates() {
         if (root.busy)
@@ -125,9 +231,21 @@ SettingsSurface {
     SettingsRow {
         id: updateRow
         surface: root
-        name: root.busy ? root.status : (root.updateAvailable ? "Update Ukishima" : (root.checked ? root.status : "Check for Updates"))
+        name: {
+            if (root.busy)
+                return root.status;
+            if (!root.forkProbed || !root.forkMode)
+                return root.updateAvailable ? "Update Ukishima" : (root.checked ? root.status : "Check for Updates");
+            if (root.updateAvailable)
+                return "Update fork (" + root.pending + " behind)";
+            if (root.checked)
+                return root.status;
+            return "Check fork updates";
+        }
         icon: "refresh"
         sub: {
+            if (root.forkProbed && root.forkMode)
+                return root.forkSummary;
             if (root.updateAvailable)
                 return root.pending + (root.pending === 1 ? " update available — select to install" : " updates available — select to install");
             return "";
@@ -311,6 +429,109 @@ SettingsSurface {
 
                 HoverHandler { id: depLinkHover }
             }
+        }
+    }
+
+    Process {
+        id: repoProbeProc
+        command: ["sh", "-c",
+            "repo=$1\n" +
+            "branch=$(git -C \"$repo\" branch --show-current 2>/dev/null) || exit 21\n" +
+            "remote=$(git -C \"$repo\" config --get \"branch.$branch.remote\" 2>/dev/null || true)\n" +
+            "upstream=$(git -C \"$repo\" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null || true)\n" +
+            "url=\"\"\n" +
+            "[ -n \"$remote\" ] && url=$(git -C \"$repo\" remote get-url \"$remote\" 2>/dev/null || true)\n" +
+            "origin_url=$(git -C \"$repo\" remote get-url origin 2>/dev/null || true)\n" +
+            "clean=no; [ -z \"$(git -C \"$repo\" status --porcelain 2>/dev/null)\" ] && clean=yes\n" +
+            "ahead=0; behind=0\n" +
+            "if [ -n \"$upstream\" ]; then\n" +
+            "  counts=$(git -C \"$repo\" rev-list --left-right --count \"HEAD...$upstream\" 2>/dev/null || echo '0 0')\n" +
+            "  ahead=$(printf '%s' \"$counts\" | awk '{print $1}')\n" +
+            "  behind=$(printf '%s' \"$counts\" | awk '{print $2}')\n" +
+            "fi\n" +
+            "fork=0\n" +
+            "[ \"$branch\" = master ] || fork=1\n" +
+            "[ \"$upstream\" = origin/master ] || fork=1\n" +
+            "case \"$origin_url\" in https://github.com/amanhex/Ukishima.git|https://github.com/amanhex/Ukishima|git@github.com:amanhex/Ukishima.git) ;; *) fork=1 ;; esac\n" +
+            "printf 'branch\\t%s\\nremote\\t%s\\nupstream\\t%s\\nurl\\t%s\\nclean\\t%s\\nahead\\t%s\\nbehind\\t%s\\nfork\\t%s\\n' \"$branch\" \"$remote\" \"$upstream\" \"$url\" \"$clean\" \"$ahead\" \"$behind\" \"$fork\"\n",
+            "ukishima-repo", Config.configDir]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: root.exposeRepo(text)
+        }
+        onExited: function (exitCode) {
+            if (exitCode !== 0) {
+                root.forkProbed = true;
+                root.forkMode = false;
+            }
+        }
+    }
+
+    Process {
+        id: forkCheckProc
+        command: ["sh", "-c",
+            "repo=$1\n" +
+            "branch=$(git -C \"$repo\" branch --show-current 2>/dev/null) || exit 21\n" +
+            "remote=$(git -C \"$repo\" config --get \"branch.$branch.remote\" 2>/dev/null) || exit 25\n" +
+            "upstream=$(git -C \"$repo\" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null) || exit 25\n" +
+            "clean=yes; [ -z \"$(git -C \"$repo\" status --porcelain 2>/dev/null)\" ] || clean=no\n" +
+            "git -C \"$repo\" fetch --quiet \"$remote\" 2>/dev/null || exit 23\n" +
+            "counts=$(git -C \"$repo\" rev-list --left-right --count \"HEAD...$upstream\" 2>/dev/null) || exit 21\n" +
+            "ahead=$(printf '%s' \"$counts\" | awk '{print $1}')\n" +
+            "behind=$(printf '%s' \"$counts\" | awk '{print $2}')\n" +
+            "printf '%s\\t%s\\t%s\\n' \"$ahead\" \"$behind\" \"$clean\"\n",
+            "ukishima-fork-check", Config.configDir]
+        stdout: StdioCollector {
+            id: forkCheckOutput
+            waitForEnd: true
+        }
+        onExited: function (exitCode) {
+            if (exitCode === 0) {
+                root.applyForkCheck(forkCheckOutput.text);
+                return;
+            }
+            root.busy = false;
+            if (exitCode === 25)
+                root.status = "No upstream branch configured for this fork.";
+            else if (exitCode === 23)
+                root.status = "Couldn't reach updates. Check your connection.";
+            else
+                root.status = "Couldn't check this fork.";
+        }
+    }
+
+    Process {
+        id: forkUpdateProc
+        command: ["sh", "-c",
+            "repo=$1\n" +
+            "branch=$(git -C \"$repo\" branch --show-current 2>/dev/null) || exit 21\n" +
+            "remote=$(git -C \"$repo\" config --get \"branch.$branch.remote\" 2>/dev/null) || exit 25\n" +
+            "upstream=$(git -C \"$repo\" rev-parse --abbrev-ref --symbolic-full-name '@{upstream}' 2>/dev/null) || exit 25\n" +
+            "changes=$(git -C \"$repo\" status --porcelain 2>/dev/null) || exit 21\n" +
+            "[ -z \"$changes\" ] || exit 22\n" +
+            "git -C \"$repo\" fetch --quiet \"$remote\" 2>/dev/null || exit 23\n" +
+            "git -C \"$repo\" merge --ff-only --quiet \"$upstream\" 2>/dev/null || exit 24\n",
+            "ukishima-fork-update", Config.configDir]
+        onExited: function (exitCode) {
+            if (exitCode !== 0) {
+                root.busy = false;
+                if (exitCode === 22)
+                    root.status = "Local changes found. Save them before updating.";
+                else if (exitCode === 23)
+                    root.status = "Couldn't reach updates. Check your connection.";
+                else if (exitCode === 25)
+                    root.status = "No upstream branch configured for this fork.";
+                else if (exitCode === 24)
+                    root.status = "Update couldn't be fast-forwarded. Review the branch checkout.";
+                else
+                    root.status = "Couldn't update this fork.";
+                return;
+            }
+            root.pending = 0;
+            root.checked = true;
+            root.status = "Successfully updated!";
+            root.busy = false;
+            postUpdateProc.running = true;
         }
     }
 

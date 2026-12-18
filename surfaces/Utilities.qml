@@ -17,6 +17,19 @@ PillSurface {
 
     property string screenName: ""
 
+    function wrapMin(v) {
+        var m = Math.round(v);
+        return ((m % 1440) + 1440) % 1440;
+    }
+
+    function stepNight(which, delta) {
+        if (which === "on")
+            Flags.nightLightOnMin = root.wrapMin(Flags.nightLightOnMin + delta);
+        else
+            Flags.nightLightOffMin = root.wrapMin(Flags.nightLightOffMin + delta);
+        NightLight.commit(true);
+    }
+
     component SectionLabel: Text {
         text: ""
         color: Theme.dim
@@ -428,6 +441,121 @@ PillSurface {
                 label: "Game mode"
                 on: Flags.gameMode
                 onToggled: Flags.gameMode = !Flags.gameMode
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: visible ? 14 * root.s : 0
+            visible: Wm.caps.nightLight
+        }
+
+        SectionLabel {
+            text: "NIGHT LIGHT"
+            visible: Wm.caps.nightLight
+        }
+
+        Item {
+            width: parent.width
+            height: visible ? 8 * root.s : 0
+            visible: Wm.caps.nightLight
+        }
+
+        Item {
+            width: parent.width
+            height: visible ? 28 * root.s : 0
+            visible: Wm.caps.nightLight
+
+            Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                text: "Mode"
+                color: Theme.subtle
+                font.family: Theme.font
+                font.pixelSize: 10 * root.s
+                font.weight: Font.DemiBold
+            }
+
+            SettingsSeg {
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                s: root.s
+                options: [
+                    { label: "Off", value: "off" },
+                    { label: "On", value: "on" },
+                    { label: "Scheduled", value: "scheduled" }
+                ]
+                value: Flags.nightLightMode
+                onPicked: (v) => NightLight.setMode(v)
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: visible ? 46 * root.s : 0
+            visible: Wm.caps.nightLight
+
+            Text {
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.topMargin: 8 * root.s
+                text: "Temperature"
+                color: Theme.subtle
+                font.family: Theme.font
+                font.pixelSize: 10 * root.s
+                font.weight: Font.DemiBold
+            }
+
+            HFader {
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                s: root.s
+                value: Math.max(0, Math.min(1, (Flags.nightLightTemp - 2200) / 3800))
+                readout: Math.round(Flags.nightLightTemp) + "K"
+                on: true
+                onMoved: (v) => {
+                    Flags.nightLightTemp = Math.round(2200 + Math.max(0, Math.min(1, v)) * 3800);
+                    NightLight.commit(false);
+                }
+            }
+        }
+
+        Row {
+            width: parent.width
+            height: visible ? 34 * root.s : 0
+            visible: Wm.caps.nightLight && Flags.nightLightMode === "scheduled"
+            spacing: 12 * root.s
+
+            NightStepper {
+                width: (parent.width - 12 * root.s) / 2
+                s: root.s
+                label: "Starts"
+                minutes: Flags.nightLightOnMin
+                onStepped: (delta) => root.stepNight("on", delta)
+            }
+
+            NightStepper {
+                width: (parent.width - 12 * root.s) / 2
+                s: root.s
+                label: "Ends"
+                minutes: Flags.nightLightOffMin
+                onStepped: (delta) => root.stepNight("off", delta)
+            }
+        }
+
+        Item {
+            width: parent.width
+            height: visible ? 18 * root.s : 0
+            visible: Wm.caps.nightLight && !NightLight.available
+
+            Text {
+                anchors.left: parent.left
+                anchors.verticalCenter: parent.verticalCenter
+                text: "hyprsunset is not available"
+                color: Theme.vermLit
+                font.family: Theme.font
+                font.pixelSize: 9 * root.s
             }
         }
     }

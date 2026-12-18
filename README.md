@@ -26,7 +26,7 @@ Explore the animated showcase, features and settings on the [Ukishima website](h
 - **AI usage** — a **智 AI USAGE** surface in the pill reads OpenCode's Go plan meters and local token totals, refreshed every 15 minutes.
 - **Wallpapers** — shuffled image wallpapers through `awww` with configurable transitions, video wallpapers through `mpvpaper`, a cover/contain/stretch/center fit, and a palette taken from the current wallpaper.
 - **Compositor-aware** — workspaces, window state, keyboard layout, lock backends and dependency checks follow Hyprland or niri. Hyprland-only features are hidden on niri.
-- **Extras** — night light (Hyprland), game mode, keep-awake and an in-app updater.
+- **Extras** — night light (Hyprland) with Off / On / Scheduled modes, temperature and start/end times in Utilities; game mode, keep-awake and a fork-aware updater (shows branch, tracking remote and ahead/behind status, and fast-forwards a clean fork branch safely).
 
 ## Requirements
 
@@ -96,7 +96,7 @@ Choose a backend under **Settings → Lock screen**, then bind `~/.local/share/q
 
 ## Update
 
-Open **Settings → Update** and choose **Check for Updates**. The updater only works on a clean official `master` checkout: uncommitted changes block it, and any other checkout is refused. When updates are available it fast-forwards and reloads the shell.
+Open **Settings → Update** and choose **Check for Updates** / **Check fork updates**. On a clean fork branch it shows the branch, tracking remote, and ahead/behind status, and fast-forwards the tracked branch when clean (uncommitted changes block it). On a clean official `master` checkout it keeps the upstream release updater. After updating it reloads the shell.
 
 You can also run the install command again. It asks before updating and, like the in-app updater, only touches a clean `master` checkout that tracks `origin/master`; local changes and development checkouts are left alone.
 
