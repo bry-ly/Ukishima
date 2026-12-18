@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../lib/format.js" as Fmt
 
 Singleton {
     id: root
@@ -29,6 +30,24 @@ Singleton {
     onDesktopOnChanged: Flags.recordDesktop = desktopOn
 
     property bool recording: false
+    /** Wall-clock anchor for the active recording, so stalls never drift the clock. */
+    property real elapsedAnchorMs: 0
+    /** Seconds since the active recording began; shared by every indicator. */
+    property int elapsed: 0
+    readonly property string elapsedLabel: Fmt.fmtRecDuration(elapsed)
+    /**
+     * True when the recorder exited with an error; suppresses the "stopped"
+     * OSD. Cleared whenever a new process starts or an existing one is adopted.
+     */
+    property bool lastExitFailed: false
+    /** True when the current recording was already running and picked up on reload. */
+    property bool adopted: false
+    /** Timestamps of the last start and stop/exit; guard stale in-flight polls. */
+    property real lastStartMs: 0
+    property real lastStopMs: 0
+    /** Single shared pulse (1 = full, 0.35 = dim), owned by the animation
+     *  below; every recording indicator binds to it read-only. */
+    property real pulse: 1
     property bool recorderOpen: false
     property string currentFile: ""
     property var recent: []
@@ -90,10 +109,50 @@ Singleton {
         }
     }
 
-    onRecordingChanged: if (recording) {
-        cancel();
-        quickChoosing = false;
-        quickScreenChoosing = false;
+    function syncElapsed() {
+        if (elapsedAnchorMs <= 0)
+            return;
+        elapsed = Math.max(0, Math.floor((Date.now() - elapsedAnchorMs) / 1000));
+    }
+
+    onRecordingChanged: {
+        if (recording) {
+            cancel();
+            quickChoosing = false;
+            quickScreenChoosing = false;
+        } else {
+            syncElapsed();
+            adopted = false;
+        }
+    }
+
+    SequentialAnimation {
+        running: root.recording && !Flags.reduceMotion
+        loops: Animation.Infinite
+        NumberAnimation {
+            target: root
+            property: "pulse"
+            from: 1.0
+            to: 0.35
+            duration: 550
+            easing.type: Easing.InOutSine
+        }
+        NumberAnimation {
+            target: root
+            property: "pulse"
+            from: 0.35
+            to: 1.0
+            duration: 550
+            easing.type: Easing.InOutSine
+        }
+    }
+
+    Timer {
+        id: elapsedTimer
+        interval: 1000
+        repeat: true
+        running: root.recording
+        onTriggered: root.syncElapsed()
     }
 
     readonly property var monitors: {
@@ -165,6 +224,7 @@ Singleton {
     function stop() {
         if (!recording)
             return;
+        lastStopMs = Date.now();
         stopProc.command = ["pkill", "-SIGINT", "-f", "(^|/)gpu-screen-recorder"];
         stopProc.running = true;
     }
@@ -251,9 +311,17 @@ Singleton {
         id: recProc
         stderr: StdioCollector { id: recErr }
         onStarted: {
+            root.lastExitFailed = false;
+            root.adopted = false;
+            root.elapsedAnchorMs = Date.now();
+            root.elapsed = 0;
+            root.lastStartMs = root.elapsedAnchorMs;
             root.recording = true;
         }
         onExited: function(exitCode) {
+            root.lastStopMs = Date.now();
+            if (exitCode !== 0)
+                root.lastExitFailed = true;
             root.recording = false;
             if (exitCode !== 0) {
                 var msg = recErr.text.trim();
@@ -330,10 +398,39 @@ Singleton {
 
     Process {
         id: pollProc
-        command: ["pgrep", "-f", "(^|/)gpu-screen-recorder"]
+        command: ["sh", "-c",
+            "p=$(pgrep -f '(^|/)gpu-screen-recorder' | head -n 1); "
+            + "if [ -n \"$p\" ]; then ps -o etimes= -p \"$p\" 2>/dev/null | tr -d ' '; fi"]
         stdout: StdioCollector {
             onStreamFinished: {
-                var running = this.text.trim().length > 0;
+                var txt = this.text.trim();
+                var running = txt.length > 0;
+                var now = Date.now();
+                if (running && !root.recording) {
+                    // Our own start is still in flight or a poll launched just
+                    // before stop() landed after the exit handler; ignore the
+                    // stale sample rather than adopt/revive it.
+                    if (root.mkdirProc.running || root.recProc.running)
+                        return;
+                    if (now - root.lastStopMs <= 1500)
+                        return;
+                    // Adopted an already-running recorder (e.g. after a shell
+                    // reload): anchor the shared timer to the process age.
+                    var secs = parseInt(txt, 10);
+                    if (isNaN(secs) || secs < 0)
+                        secs = 0;
+                    root.lastExitFailed = false;
+                    root.adopted = true;
+                    root.elapsedAnchorMs = now - secs * 1000;
+                    root.elapsed = secs;
+                }
+                if (!running && root.recording) {
+                    // Ignore a "not running" sample from just before our new
+                    // process appeared; the Process signal owns that edge.
+                    if (root.recProc.running
+                        || (root.lastStartMs > 0 && now - root.lastStartMs <= 1500))
+                        return;
+                }
                 if (running !== root.recording) {
                     root.recording = running;
                     if (!running)
@@ -343,6 +440,8 @@ Singleton {
         }
     }
 
+    // Polls while recording or while the Recorder surface is open; external
+    // starts made with neither active are picked up when either becomes true.
     Timer {
         interval: 1000
         running: root.recording || root.recorderOpen
@@ -350,5 +449,8 @@ Singleton {
         onTriggered: if (!pollProc.running) pollProc.running = true
     }
 
-    Component.onCompleted: refreshRecent()
+    Component.onCompleted: {
+        refreshRecent();
+        pollProc.running = true;
+    }
 }

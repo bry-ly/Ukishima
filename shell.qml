@@ -707,8 +707,8 @@ ShellRoot {
                     screenName: overlay.modelData.name
                     expanded: pill.expanded
                     workspaceFlash: !pill.waybar
-                    suppressed: overlay.surfaceOpen || pill.held || pill.quickChoosing
-                        || pill.quickCounting || pill.mode === "game" || (pill.toastActive && Notifs.toastCritical)
+                    suppressed: overlay.surfaceOpen || pill.held || pill.osdHardSuppressed
+                    hardSuppressed: pill.osdHardSuppressed
                 }
 
                 Connections {

@@ -9,6 +9,11 @@ Item {
     property real s: 1
     property string screenName: ""
     property bool suppressed: false
+    /** Hard blocks (critical toast, game mode, quick overlays) that the
+     *  recording state change must never override. */
+    property bool hardSuppressed: false
+    /** The hidden Pill instance only feeds game-mode volume feedback. */
+    property bool recordFeedback: true
     property bool expanded: false
     property bool flashing: false
     property string kind: "volume"
@@ -74,14 +79,28 @@ Item {
         : kind === "battery" ? Battery.pct + "%"
         : (muted ? "off" : Math.round(volume * 100) + "%")
 
-    function flash(which) {
-        if (!armed || suppressed)
+    Accessible.role: Accessible.StaticText
+    Accessible.name: root.kind === "record"
+        ? (root.recordStarted ? "Recording, elapsed " + ScreenRec.elapsedLabel
+            : "Recording stopped, " + ScreenRec.elapsedLabel)
+        : root.kind === "message" ? root.messageText
+        : root.kind === "workspace" ? "Workspace " + root.activeWsName
+        : root.kind === "volume" ? "Volume " + root.pctText
+        : root.kind === "mic" ? "Microphone " + root.pctText
+        : root.kind === "brightness" ? "Brightness " + root.pctText
+        : root.kind === "battery" ? "Battery " + root.pctText
+        : ""
+
+    function flash(which, force) {
+        if (!armed)
+            return false;
+        if (force ? hardSuppressed : suppressed)
             return false;
         if (which !== "workspace" && !onFocusedMonitor)
             return false;
         kind = which;
         flashing = true;
-        hideTimer.interval = (which === "battery" || which === "record") ? 2000 : 1800;
+        hideTimer.interval = which === "record" ? 2300 : (which === "battery" ? 2000 : 1800);
         hideTimer.restart();
         return true;
     }
@@ -108,6 +127,13 @@ Item {
 
     onSuppressedChanged: {
         if (suppressed) {
+            hideTimer.stop();
+            flashing = false;
+        }
+    }
+
+    onHardSuppressedChanged: {
+        if (hardSuppressed) {
             hideTimer.stop();
             flashing = false;
         }
@@ -153,9 +179,27 @@ Item {
         target: ScreenRec
         function onRecordingChanged() {
             root.recordStarted = ScreenRec.recording;
-            root.flash("record");
+            if (!root.recordFeedback)
+                return;
+            if (ScreenRec.recording && ScreenRec.adopted)
+                return;
+            if (!ScreenRec.recording && ScreenRec.lastExitFailed) {
+                // The recorder exited with an error (the notification covers
+                // it); don't leave a stale "Recording" OSD or flash stopped.
+                if (root.kind === "record") {
+                    hideTimer.stop();
+                    root.flashing = false;
+                }
+                return;
+            }
+            // Recording is usually started/stopped from the open Recorder
+            // surface, so force may override surface suppression. Harder
+            // blocks (critical toast, game mode, quick overlays) still win.
+            root.flash("record", true);
         }
     }
+
+    Component.onCompleted: root.recordStarted = ScreenRec.recording
 
     Connections {
         target: Backlight
@@ -229,25 +273,38 @@ Item {
             radius: width / 2
             color: root.recordStarted ? Theme.verm : Theme.dim
             visible: root.kind === "record"
-
-            SequentialAnimation on opacity {
-                running: root.kind === "record" && root.recordStarted
-                loops: Animation.Infinite
-                NumberAnimation { to: 0.4; duration: 500; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 1; duration: 500; easing.type: Easing.InOutSine }
-            }
+            opacity: (!root.recordStarted || Flags.reduceMotion) ? 1 : ScreenRec.pulse
         }
 
         Text {
             visible: root.kind === "record"
+            Accessible.ignored: true
             anchors.left: parent.left
             anchors.leftMargin: 34 * root.s
+            anchors.right: recordElapsed.left
+            anchors.rightMargin: 10 * root.s
             anchors.verticalCenter: parent.verticalCenter
-            text: root.recordStarted ? "Recording" : "Stopped"
+            text: root.recordStarted ? "Recording" : "Recording stopped"
             color: Theme.cream
             font.family: Theme.font
             font.pixelSize: 12 * root.s
             font.weight: Font.DemiBold
+            elide: Text.ElideRight
+        }
+
+        Text {
+            id: recordElapsed
+            visible: root.kind === "record"
+            Accessible.ignored: true
+            anchors.right: parent.right
+            anchors.rightMargin: 14 * root.s
+            anchors.verticalCenter: parent.verticalCenter
+            text: ScreenRec.elapsedLabel
+            color: root.recordStarted ? Theme.cream : Theme.dim
+            font.family: Theme.font
+            font.pixelSize: 10.5 * root.s
+            font.weight: Font.DemiBold
+            font.features: { "tnum": 1 }
         }
     }
 
@@ -275,6 +332,7 @@ Item {
             anchors.right: parent.right
             anchors.rightMargin: 14 * root.s
             anchors.verticalCenter: parent.verticalCenter
+            Accessible.ignored: true
             text: root.messageText
             color: Theme.cream
             font.family: Theme.font

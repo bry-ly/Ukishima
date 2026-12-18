@@ -269,6 +269,15 @@ Item {
     readonly property bool toastShown: waybar ? toastActive : mode === "toast"
     readonly property bool osdActive: osd.flashing
 
+    /**
+     * Hard suppression reasons the recording-state OSD must still respect.
+     * Surface/pin suppression is soft here: recording is normally started or
+     * stopped from the Recorder surface itself, so its state OSD may override
+     * an open surface or a pinned pill.
+     */
+    readonly property bool osdHardSuppressed: quickChoosing || quickCounting
+        || mode === "game" || (toastActive && Notifs.toastCritical)
+
     onOsdActiveChanged: if (osdActive && toastActive && !Notifs.toastCritical) Notifs.clearPopups()
 
     readonly property bool quickHere: ScreenRec.quickMon === screenName
@@ -287,9 +296,9 @@ Item {
     readonly property real stripMaxTitle: 220 * s
 
     readonly property real stripVizW: (Cava.bars * 1.8 + (Cava.bars - 1) * 1.2) * s
-    readonly property real stripRecW: 9 * s + 6 * s + stripRecTime.implicitWidth
+    readonly property real stripRecW: stripRec.dotSize + stripRec.spacing + stripRec.timeWidth
 
-    readonly property int stripMediaGaps: 1 + (Cava.active ? 1 : 0) + (ScreenRec.recording ? 1 : 0) + (Cava.active && ScreenRec.recording ? 1 : 0)
+    readonly property int stripMediaGaps: 2 + (Cava.active ? 1 : 0) + (ScreenRec.recording ? 1 : 0)
 
     readonly property bool stripMedia: Players.has && stripRoomForTitle >= stripMinTitle
     readonly property real stripRoomForTitle: stripCap - 2 * stripPad - stripArtW - stripFixedW
@@ -1494,6 +1503,15 @@ Item {
             font.features: ({ "tnum": 1 })
         }
 
+        RecBadge {
+            id: gameRec
+            anchors.right: exitChip.left
+            anchors.rightMargin: 9 * pill.s
+            anchors.verticalCenter: parent.verticalCenter
+            s: pill.s
+            dotSize: 9 * pill.s
+        }
+
         Rectangle {
             id: exitChip
             anchors.right: parent.right
@@ -1534,7 +1552,8 @@ Item {
         }
 
         Row {
-            anchors.right: exitChip.left
+            id: gameVol
+            anchors.right: gameRec.visible ? gameRec.left : exitChip.left
             anchors.rightMargin: 9 * pill.s
             anchors.verticalCenter: parent.verticalCenter
             spacing: 9 * pill.s
@@ -1599,23 +1618,6 @@ Item {
             anchors.centerIn: parent
             spacing: pill.stripGap
 
-            property int recSecs: 0
-            readonly property string recTime: {
-                const m = Math.floor(recSecs / 60);
-                const s = recSecs % 60;
-                return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
-            }
-            Timer {
-                interval: 1000
-                repeat: true
-                running: ScreenRec.recording
-                onTriggered: stripFace.recSecs += 1
-            }
-            Connections {
-                target: ScreenRec
-                function onRecordingChanged() { if (ScreenRec.recording) stripFace.recSecs = 0 }
-            }
-
             Rectangle {
                 id: stripArt
                 anchors.verticalCenter: parent.verticalCenter
@@ -1669,30 +1671,11 @@ Item {
                 span: 14
             }
 
-            Row {
+            RecBadge {
                 id: stripRec
                 anchors.verticalCenter: parent.verticalCenter
-                visible: ScreenRec.recording
-                spacing: 6 * pill.s
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 9 * pill.s
-                    height: 9 * pill.s
-                    radius: width / 2
-                    color: Theme.verm
-                }
-
-                Text {
-                    id: stripRecTime
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: stripFace.recTime
-                    color: Theme.cream
-                    font.family: Theme.font
-                    font.pixelSize: 11.5 * pill.s
-                    font.weight: Font.DemiBold
-                    font.features: ({ "tnum": 1 })
-                }
+                s: pill.s
+                dotSize: 9 * pill.s
             }
 
             Text {
@@ -1873,6 +1856,13 @@ Item {
                     color: pill.waybarPanel
                     border.width: 1
                     border.color: Theme.hairSoft
+                    Behavior on width {
+                        NumberAnimation {
+                            duration: Motion.pillGlide
+                            easing.type: Motion.pillEase
+                            easing.bezierCurve: Motion.morphCurve
+                        }
+                    }
                 }
 
                 Row {
@@ -2037,6 +2027,63 @@ Item {
                     anchors.rightMargin: (pill.waybarCapsule ? 22 : (pill.waybarIslands ? 16 : 10)) * pill.s
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: (pill.waybarCapsule ? 16 : 13) * pill.s
+
+                    Item {
+                        id: recModule
+                        z: 30
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: ScreenRec.recording
+                        width: recBadgeBar.implicitWidth + 16 * pill.s
+                        height: 22 * pill.s
+                        property string hoverElapsed: ""
+
+                        Rectangle {
+                            id: recChip
+                            anchors.fill: parent
+                            radius: height / 2
+                            color: Qt.alpha(Theme.verm, recArea.containsMouse ? 0.28 : 0.16)
+                            border.width: 1
+                            border.color: Qt.alpha(Theme.verm, recArea.containsMouse ? 0.62 : 0.36)
+                            Behavior on color { ColorAnimation { duration: Motion.pillFast } }
+                        }
+
+                        RecBadge {
+                            id: recBadgeBar
+                            anchors.centerIn: parent
+                            s: pill.s
+                            dotSize: 7 * pill.s
+                            spacing: 5 * pill.s
+                        }
+
+                        MouseArea {
+                            id: recArea
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            enabled: waybarFace.live
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            cursorShape: Qt.PointingHandCursor
+                            onContainsMouseChanged: recModule.hoverElapsed = containsMouse
+                                ? ScreenRec.elapsedLabel : ""
+                            onClicked: (e) => {
+                                if (e.button === Qt.RightButton) {
+                                    ScreenRec.stop();
+                                    return;
+                                }
+                                pill.requestWaybarSurface("recorder", recModule, "right");
+                            }
+                        }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: "Recording"
+                            desc: (recModule.hoverElapsed.length > 0
+                                ? recModule.hoverElapsed : ScreenRec.elapsedLabel)
+                                + " · Click to open · Right-click to stop"
+                            show: recArea.containsMouse
+                        }
+                    }
 
                     Item {
                         id: audioModule
@@ -2345,6 +2392,12 @@ Item {
             visible: !pill.stripBar && !pill.waybar
             anchors.centerIn: parent
             spacing: 9 * pill.s
+            RecBadge {
+                id: restRec
+                anchors.verticalCenter: parent.verticalCenter
+                visible: ScreenRec.recording && pill.specialView === ""
+                s: pill.s
+            }
             Item {
                 id: restKanji
                 readonly property bool slotUsed: barsOn || (Flags.showGlyphs ? true : Flags.clockIcon)
@@ -3022,8 +3075,8 @@ Item {
                 Item {
                     id: recorderIcon
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: Flags.pillShowRecorder
-                    width: 17 * pill.s
+                    visible: Flags.pillShowRecorder || ScreenRec.recording
+                    width: ScreenRec.recording ? hoverRec.implicitWidth : 17 * pill.s
                     height: 17 * pill.s
 
                     GlyphIcon {
@@ -3034,19 +3087,12 @@ Item {
                         stroke: 1.7
                     }
 
-                    Rectangle {
+                    RecBadge {
+                        id: hoverRec
                         anchors.centerIn: parent
-                        visible: ScreenRec.recording
-                        width: 12 * pill.s
-                        height: 12 * pill.s
-                        radius: width / 2
-                        color: Theme.verm
-                        SequentialAnimation on opacity {
-                            running: ScreenRec.recording
-                            loops: Animation.Infinite
-                            NumberAnimation { to: 0.4; duration: 500; easing.type: Easing.InOutSine }
-                            NumberAnimation { to: 1; duration: 500; easing.type: Easing.InOutSine }
-                        }
+                        s: pill.s
+                        dotSize: 10 * pill.s
+                        spacing: 5 * pill.s
                     }
 
                     MouseArea {
@@ -4180,6 +4226,7 @@ sourceComponent: Media {
         s: pill.s
         screenName: pill.screenName
         suppressed: pill.surfaceOpen || pill.held
+        recordFeedback: false
         expanded: pill.expanded
         workspaceFlash: !pill.waybar
         visible: false

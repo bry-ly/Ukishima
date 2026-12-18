@@ -11,6 +11,7 @@ Item {
     property real s: 1
     property string screenName: ""
     property bool suppressed: false
+    property bool hardSuppressed: false
     property bool expanded: false
     property bool workspaceFlash: true
 
@@ -63,6 +64,7 @@ Item {
         s: popup.s
         screenName: popup.screenName
         suppressed: popup.suppressed
+        hardSuppressed: popup.hardSuppressed
         expanded: popup.expanded
         workspaceFlash: popup.workspaceFlash
     }

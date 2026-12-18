@@ -7,7 +7,6 @@ import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 import "../Singletons"
 import "../components"
-import "../lib/format.js" as Fmt
 
 PillSurface {
     id: root
@@ -26,7 +25,6 @@ PillSurface {
 
     readonly property int countdown: ScreenRec.countdown
     readonly property bool counting: ScreenRec.counting
-    property int elapsed: 0
 
     property bool drawerOpen: false
     property bool chooserOpen: false
@@ -125,19 +123,10 @@ PillSurface {
         }
     }
 
-    Timer {
-        id: elapsedTimer
-        interval: 1000
-        repeat: true
-        running: ScreenRec.recording
-        onTriggered: root.elapsed += 1
-    }
-
     Connections {
         target: ScreenRec
         function onRecordingChanged() {
             if (ScreenRec.recording) {
-                root.elapsed = 0;
                 root.drawerOpen = false;
                 root.chooserOpen = false;
                 root.screenChooserOpen = false;
@@ -358,17 +347,12 @@ PillSurface {
                     height: 7 * root.s
                     radius: width / 2
                     color: Theme.verm
-                    SequentialAnimation on opacity {
-                        running: ScreenRec.recording
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.25; duration: 500 }
-                        NumberAnimation { to: 1; duration: 500 }
-                    }
+                    opacity: Flags.reduceMotion ? 1 : ScreenRec.pulse
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: ScreenRec.recording ? Fmt.fmtDuration(root.elapsed)
+                    text: ScreenRec.recording ? ScreenRec.elapsedLabel
                         : (root.counting ? "GET READY" : "IDLE")
                     color: ScreenRec.recording ? Theme.vermLit : Theme.dim
                     font.family: Theme.font
@@ -683,12 +667,8 @@ PillSurface {
                     height: 15 * root.s
                     radius: 4 * root.s
                     color: Theme.vermLit
-                    SequentialAnimation on scale {
-                        running: ScreenRec.recording
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 1.08; duration: 700; easing.type: Easing.InOutSine }
-                        NumberAnimation { to: 1; duration: 700; easing.type: Easing.InOutSine }
-                    }
+                    // Map the shared pulse's 1..0.35 dip to a 1..1.08 breath.
+                    scale: Flags.reduceMotion ? 1 : 1 + (1 - ScreenRec.pulse) * (0.08 / 0.65)
                 }
 
                 Text {
