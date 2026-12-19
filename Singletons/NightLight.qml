@@ -80,7 +80,7 @@ Singleton {
     }
 
     function notify(summary, body) {
-        notifyProc.command = ["notify-send", "-a", "Ukishima", summary, body];
+        notifyProc.command = ["notify-send", "-a", "Night Light", summary, body];
         notifyProc.running = true;
     }
 

@@ -277,7 +277,7 @@ Singleton {
         var body = kind === "start" ? "Starts · " + (e.time || "")
             : kind === "end" ? "Ends · " + (e.endTime || "")
             : "All day";
-        remProc.command = ["notify-send", "-a", "Ukishima",
+        remProc.command = ["notify-send", "-a", "Calendar",
                            e.text || "Event", body];
         remProc.running = true;
     }

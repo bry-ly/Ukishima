@@ -30,7 +30,7 @@ Singleton {
     }
 
     function notify(title, body) {
-        Quickshell.execDetached(["notify-send", "-a", "Ukishima", title, body]);
+        Quickshell.execDetached(["notify-send", "-a", "Screenshot", title, body]);
     }
 
     function startShot(kind, output) {

@@ -45,8 +45,8 @@ ShellRoot {
 
     function battNote(urgency, summary, body) {
         battNoteProc.command = urgency.length > 0
-            ? ["notify-send", "-a", "Ukishima", "-u", urgency, summary, body]
-            : ["notify-send", "-a", "Ukishima", summary, body];
+            ? ["notify-send", "-a", "Battery", "-u", urgency, summary, body]
+            : ["notify-send", "-a", "Battery", summary, body];
         battNoteProc.running = true;
     }
 
@@ -140,7 +140,7 @@ ShellRoot {
             + "gdbus call --session --dest org.freedesktop.Notifications "
             + "--object-path /org/freedesktop/Notifications "
             + "--method org.freedesktop.Notifications.Notify "
-            + "Pill 0 '' 'Pill updated' \"$b\" '[]' '{}' 5000 >/dev/null 2>&1"]
+            + "Update 0 '' 'Update installed' \"$b\" '[]' '{}' 5000 >/dev/null 2>&1"]
     }
 
     PanelWindow {

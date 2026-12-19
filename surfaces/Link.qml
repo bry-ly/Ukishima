@@ -19,6 +19,8 @@ PillSurface {
     function reportRowHover(item, hovered) {
         if (hovered)
             focusRowItem = item;
+        else if (focusRowItem === item)
+            focusRowItem = null;
     }
 
     readonly property bool rowFocused: focusRowItem !== null && active
@@ -40,18 +42,11 @@ PillSurface {
 
     onActiveChanged: {
         if (active) {
-            seenTimer.restart();
+            Notifs.tick++;
         } else {
-            seenTimer.stop();
+            Notifs.markAllSeen();
             focusRowItem = null;
         }
-    }
-
-    Timer {
-        id: seenTimer
-        interval: 600
-        repeat: false
-        onTriggered: Notifs.markAllSeen()
     }
 
     component Ember: Item {
@@ -86,16 +81,18 @@ PillSurface {
         property bool critical: false
         readonly property var n: entry.n
         readonly property var acts: {
-            var a = (nrow.n && nrow.n.actions) ? nrow.n.actions : [];
+            var a = (nrow.n && nrow.n.actions) ? nrow.n.actions.slice() : [];
+            a.sort(function(x, y) { return (y.identifier === "default") - (x.identifier === "default"); });
             var out = [];
             for (var i = 0; i < a.length && out.length < 2; i++)
                 if (a[i].text && a[i].text.length > 0)
                     out.push(a[i]);
             return out;
         }
+        readonly property bool unread: entry.live && !Notifs.seenIds[nrow.n.id]
 
         width: parent ? parent.width : 0
-        height: 26 * root.s
+        height: 30 * root.s
         radius: 7 * root.s
         color: nrowHover.hovered ? Theme.frameBg : "transparent"
 
@@ -129,8 +126,8 @@ PillSurface {
             anchors.left: parent.left
             anchors.leftMargin: 8 * root.s
             anchors.verticalCenter: parent.verticalCenter
-            width: 16 * root.s
-            height: 16 * root.s
+            width: 18 * root.s
+            height: 18 * root.s
             radius: 5 * root.s
             color: Theme.tileBg
             border.width: 1
@@ -155,7 +152,7 @@ PillSurface {
                 height: 5 * root.s
                 radius: 1.5 * root.s
                 rotation: 45
-                color: nrow.critical ? Theme.vermLit : Theme.verm
+                color: nrow.critical ? Theme.vermLit : Theme.iconDim
             }
         }
 
@@ -165,8 +162,10 @@ PillSurface {
             anchors.right: nrow.acts.length > 0 ? nrowActs.left : nrowRight.left
             anchors.rightMargin: 8 * root.s
             anchors.verticalCenter: parent.verticalCenter
-            text: nrow.n.body.length > 0 ? nrow.n.body : nrow.n.summary
-            color: nrow.critical ? Theme.cream : Theme.subtle
+            text: nrow.n.summary.length > 0
+                ? nrow.n.summary + (nrow.n.body.length > 0 ? " — " + nrow.n.body : "")
+                : nrow.n.body
+            color: (nrow.critical || nrow.unread) ? Theme.cream : Theme.subtle
             font.family: Theme.font
             font.pixelSize: 10.5 * root.s
             font.weight: nrow.critical ? Font.DemiBold : Font.Medium
@@ -189,6 +188,7 @@ PillSurface {
                 Rectangle {
                     id: actPill
                     required property var modelData
+                    required property int index
                     height: 17 * root.s
                     width: Math.min(actLabel.implicitWidth, 74 * root.s) + 12 * root.s
                     radius: 999
@@ -201,11 +201,12 @@ PillSurface {
                         anchors.centerIn: parent
                         width: Math.min(implicitWidth, 74 * root.s)
                         text: actPill.modelData.text
-                        color: Theme.vermLit
+                        color: actPill.index === 0 ? Theme.vermLit : Theme.dim
                         font.family: Theme.font
-                        font.pixelSize: 8.5 * root.s
+                        font.pixelSize: Math.max(9, 8.5 * root.s)
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
+                        textFormat: Text.PlainText
                     }
 
                     MouseArea {
@@ -247,9 +248,9 @@ PillSurface {
                     anchors.verticalCenter: parent.verticalCenter
                     opacity: nrowHover.hovered ? 0 : 1
                     text: Notifs.ageLabel(nrow.n)
-                    color: Theme.faint
+                    color: nrow.unread ? Theme.vermDim : Theme.dim
                     font.family: Theme.font
-                    font.pixelSize: 9 * root.s
+                    font.pixelSize: Math.max(9, 9.5 * root.s)
                     Behavior on opacity { NumberAnimation { duration: Motion.fast } }
                 }
 
@@ -333,10 +334,10 @@ PillSurface {
                         size: 6 * root.s
 
                         SequentialAnimation on opacity {
-                            running: headerEmber.visible
+                            running: headerEmber.visible && root.active && Notifs.unread > 0 && !Flags.reduceMotion
                             loops: Animation.Infinite
-                            NumberAnimation { from: 0.55; to: 1; duration: 1200; easing.type: Easing.InOutSine }
-                            NumberAnimation { from: 1; to: 0.55; duration: 1200; easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 0.55; to: 1; duration: Math.max(1, Motion.pulse * 3); easing.type: Easing.InOutSine }
+                            NumberAnimation { from: 1; to: 0.55; duration: Math.max(1, Motion.pulse * 3); easing.type: Easing.InOutSine }
                         }
                     }
 
@@ -365,7 +366,7 @@ PillSurface {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: Flags.showGlyphs
                             text: "払"
-                            color: clearArea.containsMouse ? Theme.vermLit : Theme.vermDim
+                            color: clearArea.containsMouse ? Theme.vermLit : Theme.dim
                             font.family: Theme.fontJp
                             font.pixelSize: 9 * root.s
                             font.weight: Theme.fontJpWeight
@@ -376,13 +377,13 @@ PillSurface {
                             width: 11 * root.s
                             height: 11 * root.s
                             name: "trash"
-                            color: clearArea.containsMouse ? Theme.vermLit : Theme.vermDim
+                            color: clearArea.containsMouse ? Theme.vermLit : Theme.dim
                             stroke: 1.8
                         }
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "CLEAR"
-                            color: clearArea.containsMouse ? Theme.vermLit : Theme.vermDim
+                            color: clearArea.containsMouse ? Theme.vermLit : Theme.dim
                             font.family: Theme.font
                             font.pixelSize: 9 * root.s
                             font.weight: Font.Bold
@@ -429,7 +430,10 @@ PillSurface {
                 contentHeight: notifCol.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                onContentHeightChanged: returnToBounds()
+                onContentHeightChanged: {
+                    var maxY = Math.max(0, contentHeight - height);
+                    if (contentY > maxY) contentY = maxY;
+                }
 
                 Column {
                     id: notifCol
@@ -442,24 +446,16 @@ PillSurface {
                         Column {
                             id: group
                             required property var modelData
-                            readonly property bool expanded: Notifs.expandedApps[modelData.app] === true
+                            readonly property bool expanded: Notifs.expandedApps[modelData.key] !== undefined
+                                ? Notifs.expandedApps[modelData.key] === true
+                                : modelData.count <= 3
                             width: notifCol.width
                             spacing: 2 * root.s
-
-                            Repeater {
-                                model: group.modelData.criticals
-
-                                NotifRow {
-                                    required property var modelData
-                                    entry: modelData
-                                    critical: true
-                                }
-                            }
 
                             Rectangle {
                                 id: groupHead
                                 width: parent.width
-                                height: 32 * root.s
+                                height: 30 * root.s
                                 radius: 8 * root.s
                                 color: headHover.hovered ? Theme.frameBg : "transparent"
 
@@ -471,7 +467,7 @@ PillSurface {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: Notifs.toggleExpanded(group.modelData.app)
+                                    onClicked: Notifs.toggleExpanded(group.modelData.key, group.expanded)
                                 }
 
                                 Rectangle {
@@ -505,7 +501,7 @@ PillSurface {
                                         height: 6 * root.s
                                         radius: 2 * root.s
                                         rotation: 45
-                                        color: Theme.verm
+                                        color: group.modelData.criticals.length > 0 ? Theme.vermLit : Theme.iconDim
                                     }
                                 }
 
@@ -514,37 +510,42 @@ PillSurface {
                                     anchors.left: headTile.right
                                     anchors.leftMargin: 8 * root.s
                                     anchors.verticalCenter: parent.verticalCenter
-                                    width: Math.min(implicitWidth, 110 * root.s)
+                                    width: Math.min(implicitWidth, (group.expanded ? 160 : 84) * root.s)
                                     text: group.modelData.app
                                     color: Theme.subtle
                                     font.family: Theme.font
-                                    font.pixelSize: 9 * root.s
+                                    font.pixelSize: Math.max(9, 9.5 * root.s)
                                     font.weight: Font.Bold
                                     font.capitalization: Font.AllUppercase
                                     font.letterSpacing: 1.2 * root.s
                                     elide: Text.ElideRight
+                                    textFormat: Text.PlainText
                                 }
 
                                 Text {
                                     id: headCount
+                                    visible: group.modelData.count > 1
                                     anchors.left: headName.right
                                     anchors.leftMargin: 5 * root.s
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: "· " + group.modelData.count
-                                    color: Theme.faint
+                                    color: Theme.dim
                                     font.family: Theme.font
                                     font.pixelSize: 9 * root.s
                                 }
 
                                 Text {
-                                    anchors.left: headCount.right
+                                    visible: !group.expanded && group.modelData.preview !== null
+                                    anchors.left: group.modelData.count > 1 ? headCount.right : headName.right
                                     anchors.leftMargin: 8 * root.s
                                     anchors.right: headX.left
                                     anchors.rightMargin: 8 * root.s
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: group.modelData.preview.body.length > 0
-                                        ? group.modelData.preview.body
-                                        : group.modelData.preview.summary
+                                    text: group.modelData.preview
+                                        ? (group.modelData.preview.summary.length > 0
+                                            ? group.modelData.preview.summary + (group.modelData.preview.body.length > 0 ? " — " + group.modelData.preview.body : "")
+                                            : group.modelData.preview.body)
+                                        : ""
                                     color: Theme.dim
                                     font.family: Theme.font
                                     font.pixelSize: 10 * root.s
@@ -585,8 +586,18 @@ PillSurface {
                                         enabled: headHover.hovered
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: Notifs.dismissApp(group.modelData.app)
+                                        onClicked: Notifs.dismissApp(group.modelData.key)
                                     }
+                                }
+                            }
+
+                            Repeater {
+                                model: group.modelData.criticals
+
+                                NotifRow {
+                                    required property var modelData
+                                    entry: modelData
+                                    critical: true
                                 }
                             }
 

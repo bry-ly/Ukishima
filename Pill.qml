@@ -510,7 +510,7 @@ Item {
         }
         return "";
     }
-    readonly property bool toastActive: Notifs.popups.length > 0
+    readonly property bool toastActive: Notifs.popups.length > 0 && Wm.screenFocused(pill.screenName)
     readonly property bool toastShown: waybar ? toastActive : mode === "toast"
     readonly property bool osdActive: osd.flashing
 
@@ -4788,12 +4788,13 @@ sourceComponent: Media {
                 anchors.top: parent.top
                 s: pill.s
                 live: pill.toastShown
-                notif: Notifs.popups.length > 0 ? Notifs.popups[Notifs.popups.length - 1] : null
+                notif: Notifs.shownPopup
             }
 
             Text {
+                anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.bottom: parent.bottom
+                anchors.rightMargin: 22 * pill.s
                 visible: Notifs.popups.length > 1
                 text: "+" + (Notifs.popups.length - 1)
                 color: Theme.dim

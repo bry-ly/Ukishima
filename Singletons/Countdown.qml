@@ -73,7 +73,7 @@ Singleton {
                         ? "Focus done — take a " + Math.round(phase.sec / 60) + " min break"
                         : "Break over — back to focus";
                 }
-                notifyProc.command = ["notify-send", "-a", "Ukishima", "Timer", message];
+                notifyProc.command = ["notify-send", "-a", "Timer", "Timer", message];
                 notifyProc.running = true;
             }
         }

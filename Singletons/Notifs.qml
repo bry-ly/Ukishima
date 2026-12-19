@@ -19,55 +19,113 @@ Singleton {
     readonly property var tracked: server.trackedNotifications.values
     readonly property int count: tracked.length + history.length
 
-    readonly property bool toastCritical: {
-        var p = popups;
-        return p.length > 0 && p[p.length - 1].urgency === NotificationUrgency.Critical;
+    readonly property bool toastCritical: popups.some(function(p) {
+        return p.urgency === NotificationUrgency.Critical;
+    })
+
+    readonly property var shownPopup: {
+        for (var i = 0; i < popups.length; i++)
+            if (popups[i].urgency === NotificationUrgency.Critical)
+                return popups[i];
+        return popups.length > 0 ? popups[popups.length - 1] : null;
+    }
+
+    //* Sender identity for display/grouping. Shell-internal senders used to
+    // stamp "Ukishima"/"Pill" as the app name; canonicalise those away so
+    // they never render as a brand label (new senders use functional names:
+    // Battery, Screenshot, Recording, ...).
+    function displayApp(n) {
+        if (!n) return "";
+        var a = (n.appName !== undefined && n.appName !== null) ? n.appName : (n.app || "");
+        var low = a.toLowerCase();
+        return (low === "ukishima" || low === "pill") ? "" : a;
+    }
+
+    function appKey(n) {
+        if (!n) return "app:system";
+        var d = n.desktopEntry || "";
+        if (d.length) return "de:" + d.toLowerCase();
+        return "app:" + ((displayApp(n) || "System").toLowerCase());
+    }
+
+    function armPopup(n) {
+        if (!n || n.urgency === NotificationUrgency.Critical)
+            return 0;
+        var now = Date.now();
+        var exp = expireAt[n.id] || 0;
+        var dl = exp > now ? exp : now + (n.urgency === NotificationUrgency.Low ? 4000 : 5000);
+        var e = Object.assign({}, expireAt);
+        e[n.id] = dl;
+        expireAt = e;
+        return dl;
+    }
+
+    function dismissNotif(n) {
+        if (n) dismissEntry({ items: [n] });
+    }
+
+    //* Set the user-dismissed flag without closing yet. Called before
+    //* invoking an action: invocation can let the sender exit and the
+    //* server close the notification (re-entrantly), and that close must
+    //* already see the flag or the entry lands in history.
+    function markDismissed(n) {
+        if (!n) return;
+        var d = Object.assign({}, userDismissed);
+        d[n.id] = true;
+        userDismissed = d;
     }
 
     readonly property int unread: {
         var u = 0;
         for (var i = 0; i < tracked.length; i++)
-            if (!seenIds[tracked[i].id]) u++;
+            if (!seenIds[tracked[i].id] && !userDismissed[tracked[i].id]) u++;
         return u;
     }
 
     readonly property var groups: {
         var map = {};
         var order = [];
+        function bucket(key) {
+            if (map[key] === undefined) { map[key] = { key: key, items: [] }; order.push(key); }
+            return map[key];
+        }
         for (var i = 0; i < tracked.length; i++) {
             var n = tracked[i];
-            var app = (n.appName && n.appName.length) ? n.appName : "System";
-            if (map[app] === undefined) { map[app] = []; order.push(app); }
-            map[app].push({ live: true, n: n, t: arrivalMs[n.id] || 0 });
+            if (userDismissed[n.id]) continue;
+            bucket(appKey(n)).items.push({ live: true, n: n, t: arrivalMs[n.id] || 0 });
         }
         for (var j = 0; j < history.length; j++) {
             var h = history[j];
-            if (map[h.app] === undefined) { map[h.app] = []; order.push(h.app); }
-            map[h.app].push({ live: false, n: h, t: h.ts || 0 });
+            bucket(h.key || appKey(h)).items.push({ live: false, n: h, t: h.ts || 0 });
         }
         function coalesce(list, it) {
-            var last = list.length > 0 ? list[list.length - 1] : null;
-            if (last && last.n.summary === it.n.summary && last.n.body === it.n.body) {
-                last.count++;
-                last.items.push(it.n);
-            } else {
-                list.push({ live: it.live, n: it.n, count: 1, items: [it.n] });
+            for (var k = list.length - 1; k >= 0; k--) {
+                var e = list[k];
+                if (e.n.summary === it.n.summary && e.n.body === it.n.body
+                    && Math.abs((e.t || 0) - (it.t || 0)) <= 600000) {
+                    e.count++;
+                    e.items.push(it.n);
+                    e.live = e.live || it.live;
+                    return;
+                }
             }
+            list.push({ live: it.live, n: it.n, count: 1, items: [it.n], t: it.t });
         }
-        var gs = order.map(function(app) {
-            var items = map[app];
+        var gs = order.map(function(key) {
+            var items = map[key].items;
             items.sort(function(a, b) { return b.t - a.t; });
             var criticals = [];
             var entries = [];
             for (var k = 0; k < items.length; k++)
                 coalesce(items[k].n.urgency === NotificationUrgency.Critical ? criticals : entries, items[k]);
-            var preview = items.find(function(it) { return it.n.urgency !== NotificationUrgency.Critical; });
+            var disp = displayApp(items[0].n);
             return {
-                app: app,
+                key: key,
+                app: disp.length ? disp : "System",
                 count: items.length,
                 t: items[0].t,
                 newest: items[0].n,
-                preview: preview ? preview.n : items[0].n,
+                preview: entries.length > 0 ? entries[0].n : null,
                 criticals: criticals,
                 entries: entries
             };
@@ -166,6 +224,7 @@ Singleton {
 
     function activateNotif(n) {
         if (!n) return;
+        root.markDismissed(n);
         var acts = n.actions || [];
         for (var i = 0; i < acts.length; i++) {
             if (acts[i].identifier === "default") {
@@ -176,29 +235,39 @@ Singleton {
         raiseWindow(n);
     }
 
+    //* Mark every live item of an entry handled before invoking anything:
+    //* invocation can re-entrantly close the sender's notifications, and
+    //* those closes must already see the flag (see markDismissed).
+    function markEntryDismissed(e) {
+        if (!e || !e.items) return;
+        for (var i = 0; i < e.items.length; i++)
+            if (typeof e.items[i].dismiss === "function")
+                markDismissed(e.items[i]);
+    }
+
     function activateEntry(e) {
         if (!e || !e.n) return;
+        root.markEntryDismissed(e);
         activateNotif(e.n);
         dismissEntry(e);
     }
 
     function invokeEntryAction(e, act) {
         if (!e || !act) return;
+        root.markEntryDismissed(e);
         act.invoke();
         if (act.identifier === "default")
             raiseWindow(e.n);
         dismissEntry(e);
     }
 
-    function dismissApp(app) {
-        var doomed = tracked.filter(function(n) {
-            return ((n.appName && n.appName.length) ? n.appName : "System") === app;
-        });
+    function dismissApp(key) {
+        var doomed = tracked.filter(function(n) { return appKey(n) === key; });
         var d = Object.assign({}, userDismissed);
         for (var i = 0; i < doomed.length; i++) d[doomed[i].id] = true;
         root.userDismissed = d;
         for (var j = 0; j < doomed.length; j++) doomed[j].dismiss();
-        root.history = root.history.filter(function(h) { return h.app !== app; });
+        root.history = root.history.filter(function(h) { return (h.key || appKey(h)) !== key; });
     }
 
     function markAllSeen() {
@@ -219,15 +288,20 @@ Singleton {
 
     function removePopup(n) {
         root.popups = root.popups.filter(function(p) { return p !== n; });
+        if (n && expireAt[n.id] !== undefined) {
+            var e = Object.assign({}, expireAt);
+            delete e[n.id];
+            expireAt = e;
+        }
     }
 
     function clearPopups() {
         root.popups = [];
     }
 
-    function toggleExpanded(app) {
+    function toggleExpanded(key, currently) {
         var e = Object.assign({}, expandedApps);
-        e[app] = e[app] !== true;
+        e[key] = !currently;
         root.expandedApps = e;
     }
 
@@ -238,9 +312,14 @@ Singleton {
         hooked[n.id] = true;
         root.hookedIds = hooked;
         n.closed.connect(function(reason) {
+            // Archive everything not dismissed by the user in our UI,
+            // including sender-withdrawn closes: the server rarely
+            // auto-expires default-timeout notifications, so gating on
+            // Expired alone would starve history.
             if (!root.userDismissed[n.id])
                 root.history = [{
-                    app: (n.appName && n.appName.length) ? n.appName : "System",
+                    app: root.displayApp(n),
+                    key: root.appKey(n),
                     summary: n.summary,
                     body: n.body,
                     appIcon: n.appIcon,
@@ -259,6 +338,9 @@ Singleton {
             var b = Object.assign({}, root.arrivalMs);
             delete b[n.id];
             root.arrivalMs = b;
+            var sm = Object.assign({}, root.seenIds);
+            delete sm[n.id];
+            root.seenIds = sm;
             var c = Object.assign({}, root.expireAt);
             delete c[n.id];
             root.expireAt = c;
@@ -275,12 +357,14 @@ Singleton {
         var m = Math.floor((Date.now() - t) / 60000);
         if (m < 1) return "now";
         if (m < 60) return m + "m";
-        return Math.floor(m / 60) + "h";
+        var h = Math.floor(m / 60);
+        if (h < 24) return h + "h";
+        return Math.floor(h / 24) + "d";
     }
 
     Timer {
         interval: 30000
-        running: root.count > 0
+        running: root.tracked.length > 0
         repeat: true
         onTriggered: root.tick++
     }
@@ -307,14 +391,27 @@ Singleton {
             var a = Object.assign({}, root.arrivalMs);
             a[n.id] = Date.now();
             root.arrivalMs = a;
+            var critical = n.urgency === NotificationUrgency.Critical;
             var e = Object.assign({}, root.expireAt);
-            e[n.id] = Date.now() + (n.urgency === NotificationUrgency.Low ? 2500 : 3000);
+            e[n.id] = critical ? 0 : Date.now() + (n.urgency === NotificationUrgency.Low ? 4000 : 5000);
             root.expireAt = e;
             n.tracked = true;
             root.hookClosed(n);
-            var critical = n.urgency === NotificationUrgency.Critical;
-            if (!Flags.dnd || critical)
-                root.popups = root.popups.concat([n]).slice(-3);
+            if (!Flags.dnd || critical) {
+                var next = root.popups.concat([n]);
+                while (next.length > 3) {
+                    var idx = -1;
+                    for (var i = 0; i < next.length; i++)
+                        if (next[i].urgency !== NotificationUrgency.Critical) { idx = i; break; }
+                    if (idx >= 0)
+                        next.splice(idx, 1);
+                    else if (next.length > 5)
+                        next.splice(1, 1); // keep the shown (first) critical
+                    else
+                        break;
+                }
+                root.popups = next;
+            }
         }
     }
 }
