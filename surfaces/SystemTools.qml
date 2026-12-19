@@ -28,7 +28,7 @@ SettingsSurface {
     ]
 
     glyph: "設"
-    title: "SYSTEM"
+    title: "SYSTEM TOOLS"
     showBack: true
 
     property string notice: ""
@@ -290,6 +290,12 @@ SettingsSurface {
         width: parent.width
         spacing: 0
 
+        SettingsSection {
+            s: root.s
+            text: "Default applications"
+            topPad: 2
+        }
+
         AppRow {
             id: browserRow
             mime: "x-scheme-handler/https"
@@ -332,10 +338,16 @@ SettingsSurface {
             name: "PDF viewer"
         }
 
+        SettingsSection {
+            s: root.s
+            text: "Pointer"
+            visible: Wm.compositor === "hyprland"
+        }
+
         SettingsRow {
             id: cursorRow
             surface: root
-            name: "Cursor"
+            name: "Cursor theme"
             icon: "cursor"
             last: true
             visible: Wm.compositor === "hyprland"

@@ -10,7 +10,7 @@ import "../components"
 SettingsSurface {
     id: root
 
-    backSurface: ""
+    backSurface: "appearance"
 
     rows: []
 
@@ -167,7 +167,7 @@ SettingsSurface {
     }
 
     glyph: "我"
-    title: "PROFILE"
+    title: "SYSTEM INFO"
     showBack: true
     headerGap: 8 * root.s
 

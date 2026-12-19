@@ -118,6 +118,7 @@ SettingsSurface {
 
     readonly property var allRows: [
         { item: methodRow, kind: "seg", vals: root.methodValues, get: function () { return Flags.lockMethod; }, set: function (v) { Flags.lockMethod = v; } },
+        { item: styleRow, kind: "seg", vals: ["default", "relay", "folio", "editorial", "phase", "spine", "reactive"], get: function () { return Flags.styleLock; }, set: function (v) { Flags.styleLock = v; } },
         { item: bgRow, kind: "seg", vals: ["capture", "wallpaper", "solid"], get: function () { return Flags.lockBackground; }, set: function (v) { Flags.lockBackground = v; } },
         { item: blurRow, kind: "seg", vals: [0, 32, 64, 96], get: function () { return Flags.lockBlur; }, set: function (v) { Flags.lockBlur = v; } },
         { item: avatarRow, kind: "toggle", get: function () { return Flags.lockShowAvatar; }, set: function (v) { Flags.lockShowAvatar = v; } },
@@ -129,6 +130,7 @@ SettingsSurface {
 
     readonly property var visibleRows: {
         void Flags.lockShowAvatar;
+        void Flags.lockBackground;
         void root.quickshellLock;
         const out = [];
         for (const r of root.allRows) {
@@ -141,8 +143,14 @@ SettingsSurface {
     rows: root.visibleRows
 
     glyph: "錠"
-    title: "LOCK"
+    title: "LOCK SCREEN"
     showBack: true
+
+    SettingsSection {
+        s: root.s
+        text: "Locker"
+        topPad: 4
+    }
 
     SettingsRow {
         id: methodRow
@@ -167,6 +175,39 @@ SettingsSurface {
             onChipClicked: methodDrop.open = !methodDrop.open
             onPicked: (v) => Flags.lockMethod = v
         }
+    }
+
+    SettingsRow {
+        id: styleRow
+        surface: root
+        name: "Visual style"
+        icon: "palette"
+        sub: "Layout for the Quickshell lockscreen"
+        visible: root.quickshellLock
+        last: true
+
+        Dropdown {
+            id: styleDrop
+            s: root.s
+            options: [
+                { label: "Default", value: "default" },
+                { label: "Relay", value: "relay" },
+                { label: "Folio", value: "folio" },
+                { label: "Editorial", value: "editorial" },
+                { label: "Phase", value: "phase" },
+                { label: "Spine", value: "spine" },
+                { label: "Reactive", value: "reactive" }
+            ]
+            value: Flags.styleLock
+            onChipClicked: styleDrop.open = !styleDrop.open
+            onPicked: (v) => Flags.styleLock = v
+        }
+    }
+
+    SettingsSection {
+        s: root.s
+        text: "Backdrop"
+        visible: root.quickshellLock
     }
 
     SettingsRow {
@@ -211,6 +252,12 @@ SettingsSurface {
             onChipClicked: blurDrop.open = !blurDrop.open
             onPicked: (v) => Flags.lockBlur = v
         }
+    }
+
+    SettingsSection {
+        s: root.s
+        text: "Avatar"
+        visible: root.quickshellLock
     }
 
     SettingsRow {
@@ -291,6 +338,12 @@ SettingsSurface {
         }
     }
 
+    SettingsSection {
+        s: root.s
+        text: "Indicators"
+        visible: root.quickshellLock
+    }
+
     SettingsRow {
         id: wifiRow
         surface: root
@@ -325,6 +378,7 @@ SettingsSurface {
         name: "Media player"
         icon: "music"
         visible: root.quickshellLock
+        last: true
 
         LinkToggle {
             s: root.s

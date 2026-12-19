@@ -17,8 +17,7 @@ DockPanel {
     rows: [
         { item: behaviorTile, kind: "nav", surface: "dockBehavior" },
         { item: appearanceTile, kind: "nav", surface: "dockAppearance" },
-        { item: appsTile, kind: "nav", surface: "dockApps" },
-        { item: motionTile, kind: "nav", surface: "dockMotion" }
+        { item: appsTile, kind: "nav", surface: "dockApps" }
     ]
 
     Column {
@@ -42,8 +41,8 @@ DockPanel {
             id: behaviorTile
             surface: root
             glyph: "制"
-            name: "Behavior"
-            sub: "Auto-hide, UI scale, window gap, minimal"
+            name: "Behavior & motion"
+            sub: "Auto-hide, scale, gap, minimal dock, app launcher, motion"
 
             chevron: true
             chevronIdle: root.dim
@@ -54,7 +53,7 @@ DockPanel {
             surface: root
             glyph: "相"
             name: "Appearance"
-            sub: "Theme, OLED, glass, manual hue"
+            sub: "Theme, OLED, material and manual palette"
 
             chevron: true
             chevronIdle: root.dim
@@ -66,17 +65,6 @@ DockPanel {
             glyph: "品"
             name: "Apps"
             sub: root.pinSummary
-
-            chevron: true
-            chevronIdle: root.dim
-        }
-
-        SettingsRow {
-            id: motionTile
-            surface: root
-            glyph: "動"
-            name: "Motion"
-            sub: "Standard, snap, float, bounce"
             last: true
 
             chevron: true

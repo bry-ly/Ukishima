@@ -15,7 +15,8 @@ DockPanel {
         { item: scaleRow, kind: "seg", vals: [0.9, 1.0, 1.1, 1.25], get: function () { return Flags.dockUiScale; }, set: function (v) { Flags.dockUiScale = v; } },
         { item: gapRow, kind: "seg", vals: [0.25, 0.5, 1.0, 1.5], get: function () { return Flags.dockGap; }, set: function (v) { Flags.dockGap = v; } },
         { item: minimalRow, kind: "toggle", get: function () { return Flags.dockMinimal; }, set: function (v) { Flags.dockMinimal = v; } },
-        { item: positionRow, kind: "seg", vals: ["center", "aboveDock", "topLeft", "topRight", "bottomLeft", "bottomRight"], get: function () { return Flags.dockLauncherPosition; }, set: function (v) { Flags.dockLauncherPosition = v; } }
+        { item: positionRow, kind: "seg", vals: ["center", "aboveDock", "topLeft", "topRight", "bottomLeft", "bottomRight"], get: function () { return Flags.dockLauncherPosition; }, set: function (v) { Flags.dockLauncherPosition = v; } },
+        { item: motionRow, kind: "seg", vals: ["standard", "snap", "float", "bounce"], get: function () { return Flags.dockMotionStyle; }, set: function (v) { Flags.dockMotionStyle = v; } }
     ]
 
     Column {
@@ -29,7 +30,7 @@ DockPanel {
             s: root.s
             pal: root.pal
             glyph: "制"
-            title: "BEHAVIOR"
+            title: "BEHAVIOR & MOTION"
             showBack: true
         }
 
@@ -104,7 +105,6 @@ DockPanel {
             name: "App launcher"
             sub: "Where the dock Apps panel opens"
             icon: "monitor"
-            last: true
 
             Dropdown {
                 id: positionDrop
@@ -121,6 +121,30 @@ DockPanel {
                 value: Flags.dockLauncherPosition
                 onChipClicked: positionDrop.open = !positionDrop.open
                 onPicked: (v) => Flags.dockLauncherPosition = v
+            }
+        }
+
+        SettingsSection {
+            s: root.s
+            text: "Motion"
+            color: root.pal ? root.pal.faint : Theme.faint
+        }
+
+        SettingsRow {
+            id: motionRow
+            surface: root
+            name: "Motion"
+            icon: "bolt"
+            last: true
+
+            Dropdown {
+                id: motionDrop
+                s: root.s
+                pal: root.pal
+                options: [{ label: "Standard", value: "standard" }, { label: "Snap", value: "snap" }, { label: "Float", value: "float" }, { label: "Bounce", value: "bounce" }]
+                value: Flags.dockMotionStyle
+                onChipClicked: motionDrop.open = !motionDrop.open
+                onPicked: (v) => Flags.dockMotionStyle = v
             }
         }
     }

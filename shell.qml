@@ -26,8 +26,8 @@ ShellRoot {
         "link", "wifi", "bt", "battery", "recorder", "sysmon", "aiUsage",
         "utilities", "keybinds", "appearance", "appcat", "surfacestyles",
         "display", "modules", "theme", "accent", "glass", "fontcolor",
-        "interface", "rightclick", "fontpicker", "update", "profile",
-        "locksettings", "systemtools"
+        "typography", "interface", "rightclick", "fontpicker", "update", "profile",
+        "locksettings", "systemtools", "wallpapersettings"
     ]
 
     function surfaceExists(name) {
@@ -164,6 +164,11 @@ ShellRoot {
     }
 
     function toggleSurface(mon, surface) {
+        if (surface === "dock") {
+            root.close();
+            DockState.requestSettings();
+            return;
+        }
         if (!root.surfaceExists(surface))
             return;
         if (!mon || mon.length === 0)
@@ -328,6 +333,10 @@ ShellRoot {
         function unloadAll(): void { Surfaces.unloadClosed(); }
 
         function page(mon: string, name: string): void {
+            if (name === "dock") {
+                root.toggleSurface(mon, name);
+                return;
+            }
             if (!root.surfaceExists(name))
                 return;
             root.toggleSurface(mon, name);

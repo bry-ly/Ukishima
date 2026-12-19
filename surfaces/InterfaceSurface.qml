@@ -13,24 +13,30 @@ SettingsSurface {
         { item: scaleRow, kind: "seg", vals: [0.9, 1.0, 1.1, 1.25], get: function () { return Flags.uiScale; }, set: function (v) { Flags.uiScale = v; } },
         { item: motionStyleRow, kind: "seg", vals: ["standard", "snap", "float", "bounce"], get: function () { return Flags.motionStyle; }, set: function (v) { Flags.motionStyle = v; } },
         { item: motionRow, kind: "toggle", get: function () { return Flags.reduceMotion; }, set: function (v) { Flags.reduceMotion = v; } },
-        { item: autoHideRow, kind: "toggle", get: function () { return Flags.autoHide; }, set: function (v) { Flags.autoHide = v; } },
+        { item: dockRow, kind: "toggle", get: function () { return Flags.dockEnabled; }, set: function (v) { Flags.dockEnabled = v; } },
         { item: saverRow, kind: "toggle", get: function () { return Flags.memorySaver; }, set: function (v) { Flags.memorySaver = v; } },
         { item: osdRow, kind: "seg", vals: ["top", "bottom", "topRight", "bottomRight"], get: function () { return Flags.osdPosition; }, set: function (v) { Flags.osdPosition = v; } },
         { item: workspaceOsdRow, kind: "seg", vals: ["auto", "always", "off"], get: function () { return Flags.workspaceOsd; }, set: function (v) { Flags.workspaceOsd = v; } },
-        { item: recordStatusRow, kind: "seg", vals: ["timer", "dot"], get: function () { return Flags.recordStatus; }, set: function (v) { Flags.recordStatus = v; } },
-        { item: keybindsRow, kind: "nav", surface: "keybinds" },
-        { item: clickRow, kind: "nav", surface: "rightclick" }
+        { item: clickRow, kind: "nav", surface: "rightclick" },
+        { item: keybindsRow, kind: "nav", surface: "keybinds" }
     ]
 
     glyph: "面"
     title: "INTERFACE"
     showBack: true
 
+    SettingsSection {
+        s: root.s
+        text: "Size & motion"
+        topPad: 4
+    }
+
     SettingsRow {
         id: scaleRow
         surface: root
         name: "UI scale"
         icon: "scaling"
+        sub: "Global scale for the pill and surfaces"
 
         Dropdown {
             id: scaleDrop
@@ -71,17 +77,29 @@ SettingsSurface {
         }
     }
 
+    SettingsSection {
+        s: root.s
+        text: "Layout"
+    }
+
     SettingsRow {
-        id: autoHideRow
+        id: dockRow
         surface: root
-        name: "Auto hide"
-        icon: "eye-off"
+        name: "Show dock"
+        icon: "dock"
+        sub: "Display the bottom application dock"
+        last: true
 
         LinkToggle {
             s: root.s
-            on: Flags.autoHide
-            onToggled: Flags.autoHide = !Flags.autoHide
+            on: Flags.dockEnabled
+            onToggled: Flags.dockEnabled = !Flags.dockEnabled
         }
+    }
+
+    SettingsSection {
+        s: root.s
+        text: "Behavior"
     }
 
     SettingsRow {
@@ -89,12 +107,19 @@ SettingsSurface {
         surface: root
         name: "Memory saver"
         icon: "stopwatch"
+        sub: "Unload closed surfaces after a delay"
+        last: true
 
         LinkToggle {
             s: root.s
             on: Flags.memorySaver
             onToggled: Flags.memorySaver = !Flags.memorySaver
         }
+    }
+
+    SettingsSection {
+        s: root.s
+        text: "Feedback"
     }
 
     SettingsRow {
@@ -134,30 +159,9 @@ SettingsSurface {
         }
     }
 
-    SettingsRow {
-        id: recordStatusRow
-        surface: root
-        name: "Recording status"
-        sub: "Dot only, or dot with elapsed time"
-        icon: "video"
-
-        Dropdown {
-            id: recordStatusDrop
-            s: root.s
-            options: [{ label: "Dot + timer", value: "timer" }, { label: "Dot only", value: "dot" }]
-            value: Flags.recordStatus
-            onChipClicked: recordStatusDrop.open = !recordStatusDrop.open
-            onPicked: (v) => Flags.recordStatus = v
-        }
-    }
-
-    SettingsRow {
-        id: keybindsRow
-        surface: root
-        name: "Keybindings"
-        sub: "Searchable cheatsheet of compositor shortcuts"
-        icon: "keyboard"
-        chevron: true
+    SettingsSection {
+        s: root.s
+        text: "Controls"
     }
 
     SettingsRow {
@@ -166,6 +170,16 @@ SettingsSurface {
         name: "Right-click"
         sub: "Pill · media · timer · two more"
         icon: "cursor"
+
+        chevron: true
+    }
+
+    SettingsRow {
+        id: keybindsRow
+        surface: root
+        name: "Keybindings"
+        sub: "Searchable cheatsheet of compositor shortcuts"
+        icon: "keyboard"
         last: true
 
         chevron: true

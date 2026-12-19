@@ -1203,4 +1203,12 @@ Item {
     signal requestDockLauncher()
 
     signal requestLauncherDismiss()
+
+    Connections {
+        target: DockState
+        function onOpenSettingsRequested() {
+            if (root.screenName === Wm.focusedScreenName())
+                root.openSettings();
+        }
+    }
 }

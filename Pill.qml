@@ -164,6 +164,7 @@ Item {
     readonly property bool accentOpen: surface === "accent"
     readonly property bool glassOpen: surface === "glass"
     readonly property bool fontColorOpen: surface === "fontcolor"
+    readonly property bool typographyOpen: surface === "typography"
     readonly property bool interfaceOpen: surface === "interface"
     readonly property bool rightClickOpen: surface === "rightclick"
     readonly property bool fontpickerOpen: surface === "fontpicker"
@@ -172,10 +173,12 @@ Item {
     readonly property bool profileOpen: surface === "profile"
     readonly property bool surfacestylesOpen: surface === "surfacestyles"
     readonly property bool systemtoolsOpen: surface === "systemtools"
+    readonly property bool wallpaperSettingsOpen: surface === "wallpapersettings"
     readonly property var settingsSurfaces: [
         "appearance", "appcat", "surfacestyles", "display", "modules", "theme",
-        "accent", "glass", "fontcolor", "interface", "rightclick", "fontpicker",
-        "locksettings", "update", "profile", "systemtools"
+        "accent", "glass", "fontcolor", "typography", "interface", "rightclick",
+        "fontpicker", "locksettings", "update", "profile", "systemtools",
+        "wallpapersettings"
     ]
     readonly property bool settingsLike: settingsSurfaces.indexOf(surface) >= 0
     function isSettingsSurface(name) {
@@ -595,7 +598,6 @@ Item {
     readonly property real settingsScale: 0.9
     readonly property real settingsW: 392 * s * settingsScale
     readonly property real profileW: 620 * s * settingsScale
-    readonly property real fontpickerW: 360 * s * settingsScale
     readonly property real toastW: 342 * s
     readonly property real hiddenOffset: height + (barWindow ? barWindow.topGap : 0)
     readonly property real toastX: waybar ? Math.max(8 * s, (width - toastW) / 2) : 0
@@ -733,9 +735,11 @@ Item {
         accent:     { size: (peek) => Qt.size(settingsW, surfaceItem("accent", peek).implicitHeight + 29 * s), ame: () => surfaceItem("accent") },
         glass:      { size: (peek) => Qt.size(settingsW, surfaceItem("glass", peek).implicitHeight + 29 * s), ame: () => surfaceItem("glass") },
         fontcolor:  { size: (peek) => Qt.size(settingsW, surfaceItem("fontcolor", peek).implicitHeight + 29 * s), ame: () => surfaceItem("fontcolor") },
+        typography: { size: (peek) => Qt.size(settingsW, surfaceItem("typography", peek).implicitHeight + 29 * s), ame: () => surfaceItem("typography") },
         interface:  { size: (peek) => Qt.size(settingsW, surfaceItem("interface", peek).implicitHeight + 29 * s), ame: () => surfaceItem("interface") },
         rightclick: { size: (peek) => Qt.size(settingsW, surfaceItem("rightclick", peek).implicitHeight + 29 * s), ame: () => surfaceItem("rightclick") },
-        fontpicker: { size: (peek) => Qt.size(fontpickerW, surfaceItem("fontpicker", peek).implicitHeight + 29 * s), ame: () => surfaceItem("fontpicker") },
+        fontpicker: { size: (peek) => Qt.size(settingsW, surfaceItem("fontpicker", peek).implicitHeight + 29 * s), ame: () => surfaceItem("fontpicker") },
+        wallpapersettings: { size: (peek) => Qt.size(settingsW, surfaceItem("wallpapersettings", peek).implicitHeight + 29 * s), ame: () => surfaceItem("wallpapersettings") },
         update:     { size: (peek) => Qt.size(settingsW, surfaceItem("update", peek).implicitHeight + 29 * s), ame: () => surfaceItem("update") },
         profile:   { size: (peek) => Qt.size(profileW, surfaceItem("profile", peek).implicitHeight + 29 * s), ame: () => surfaceItem("profile") },
         locksettings: { size: (peek) => Qt.size(settingsW, surfaceItem("locksettings", peek).implicitHeight + 29 * s), ame: () => surfaceItem("locksettings") },
@@ -772,10 +776,12 @@ Item {
         theme:      () => ldTheme,
         accent:     () => ldAccent,
         glass:      () => ldGlass,
-        fontcolor:  () => ldFontcolor,
+        fontcolor:  () => ldTypography,
+        typography: () => ldTypography,
         interface:  () => ldInterface,
         rightclick: () => ldRightClick,
-        fontpicker: () => ldFontpicker,
+        fontpicker: () => ldTypography,
+        wallpapersettings: () => ldWallpaperSettings,
         update:     () => ldUpdate,
         profile:   () => ldProfile,
         locksettings: () => ldLock,
@@ -4577,14 +4583,14 @@ sourceComponent: Media {
     }
 
     Loader {
-        id: ldFontcolor
+        id: ldTypography
         parent: surfaceHost
         active: false
         anchors.fill: parent
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
-        sourceComponent: FontColorSurface {
+        sourceComponent: Typography {
             s: pill.s * pill.settingsScale
-            open: pill.fontColorOpen
+            open: pill.typographyOpen || pill.fontpickerOpen || pill.fontColorOpen
             morphCloseness: pill.morphCloseness
             onRequestClose: pill.requestClose()
             onRequestSurface: (name) => pill.requestSurface(name)
@@ -4622,14 +4628,14 @@ sourceComponent: Media {
     }
 
     Loader {
-        id: ldFontpicker
+        id: ldWallpaperSettings
         parent: surfaceHost
         active: false
         anchors.fill: parent
         opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
-        sourceComponent: FontPicker {
+        sourceComponent: WallpaperSettings {
             s: pill.s * pill.settingsScale
-            open: pill.fontpickerOpen
+            open: pill.wallpaperSettingsOpen
             morphCloseness: pill.morphCloseness
             onRequestClose: pill.requestClose()
             onRequestSurface: (name) => pill.requestSurface(name)

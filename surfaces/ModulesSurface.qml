@@ -21,6 +21,7 @@ SettingsSurface {
         { item: launchRow, kind: "toggle", get: function () { return Flags.pillShowLauncher; }, set: function (v) { Flags.pillShowLauncher = v; } },
         { item: emojiRow, kind: "toggle", get: function () { return Flags.pillShowEmoji; }, set: function (v) { Flags.pillShowEmoji = v; } },
         { item: fileTrayRow, kind: "toggle", get: function () { return Flags.pillShowFileTray; }, set: function (v) { Flags.pillShowFileTray = v; } },
+        { item: powerRow, kind: "toggle", get: function () { return Flags.pillShowPower; }, set: function (v) { Flags.pillShowPower = v; } },
         { item: waybarLoadRow, kind: "toggle", get: function () { return Flags.waybarShowLoad; }, set: function (v) { Flags.waybarShowLoad = v; } },
         { item: waybarAudioRow, kind: "toggle", get: function () { return Flags.waybarShowAudio; }, set: function (v) { Flags.waybarShowAudio = v; } },
         { item: waybarBatteryRow, kind: "toggle", get: function () { return Flags.waybarShowBattery; }, set: function (v) { Flags.waybarShowBattery = v; } },
@@ -28,8 +29,7 @@ SettingsSurface {
         { item: waybarBluetoothRow, kind: "toggle", get: function () { return Flags.waybarShowBluetooth; }, set: function (v) { Flags.waybarShowBluetooth = v; } },
         { item: waybarInboxRow, kind: "toggle", get: function () { return Flags.waybarShowInbox; }, set: function (v) { Flags.waybarShowInbox = v; } },
         { item: waybarAwakeRow, kind: "toggle", get: function () { return Flags.waybarShowAwake; }, set: function (v) { Flags.waybarShowAwake = v; } },
-        { item: waybarMediaRow, kind: "toggle", get: function () { return Flags.waybarShowMedia; }, set: function (v) { Flags.waybarShowMedia = v; } },
-        { item: powerRow, kind: "toggle", get: function () { return Flags.pillShowPower; }, set: function (v) { Flags.pillShowPower = v; } }
+        { item: waybarMediaRow, kind: "toggle", get: function () { return Flags.waybarShowMedia; }, set: function (v) { Flags.waybarShowMedia = v; } }
     ]
 
     readonly property var visibleRows: {
@@ -43,8 +43,15 @@ SettingsSurface {
     }
 
     glyph: "器"
-    title: "TOGGLE MODULES"
+    title: "MODULES"
     showBack: true
+
+    SettingsSection {
+        s: root.s
+        text: "Pill hover row"
+        hint: "Modules shown when the pill expands under the pointer."
+        topPad: 4
+    }
 
     SettingsRow {
         id: sysmonRow
@@ -164,6 +171,27 @@ SettingsSurface {
     }
 
     SettingsRow {
+        id: powerRow
+        surface: root
+        name: "Power"
+        icon: "shutdown"
+        last: true
+
+        LinkToggle {
+            s: root.s
+            on: Flags.pillShowPower
+            onToggled: Flags.pillShowPower = !Flags.pillShowPower
+        }
+    }
+
+    SettingsSection {
+        s: root.s
+        text: "Waybar"
+        hint: "Workspaces, clock, recording chip and drawer chevron are always shown."
+        visible: Flags.mainDisplay === "waybar"
+    }
+
+    SettingsRow {
         id: waybarLoadRow
         surface: root
         name: "Waybar load"
@@ -267,25 +295,12 @@ SettingsSurface {
         name: "Waybar media"
         icon: "play"
         visible: Flags.mainDisplay === "waybar"
+        last: true
 
         LinkToggle {
             s: root.s
             on: Flags.waybarShowMedia
             onToggled: Flags.waybarShowMedia = !Flags.waybarShowMedia
-        }
-    }
-
-    SettingsRow {
-        id: powerRow
-        surface: root
-        name: "Power"
-        icon: "shutdown"
-        last: true
-
-        LinkToggle {
-            s: root.s
-            on: Flags.pillShowPower
-            onToggled: Flags.pillShowPower = !Flags.pillShowPower
         }
     }
 

@@ -98,8 +98,9 @@ DockPanel {
         SettingsRow {
             id: glassRow
             surface: root
-            name: "Dock glass"
+            name: "Material"
             icon: "droplet"
+            sub: "Transparent glass or opaque solid surface"
 
             Dropdown {
                 id: glassDrop

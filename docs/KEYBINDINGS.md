@@ -112,7 +112,7 @@ Calling a surface again toggles it closed. Most surface calls accept a monitor n
 - `fileTray` — file tray
 - `screenshot` — region screenshot (slurp) without opening a surface
 - `screenshotScreen` — capture the focused monitor without opening a surface
-- `page` also opens any settings/surface name: `appearance`, `appcat`, `surfacestyles` (Surface Styles), `display`, `modules`, `theme`, `accent`, `glass`, `fontcolor`, `interface`, `rightclick`, `fontpicker`, `profile`, `update`, `locksettings`, `systemtools`, plus `keybinds`, `wifi`, `bt`, and `weather`
+- `page` also opens any settings/surface name: `appearance` (Settings root), `appcat` (Appearance), `display` (Bar & Pill), `modules`, `surfacestyles` (Surface styles), `theme`, `accent`, `glass`, `typography` (with `fontpicker` and `fontcolor` kept as aliases), `wallpapersettings` (Wallpaper), `interface`, `rightclick`, `locksettings`, `systemtools`, `profile` (System info), `update` (Updates & dependencies), and `dock` (opens the Dock settings panel), plus `keybinds`, `wifi`, `bt`, and `weather`
 
 Send a message OSD from a script or keybind:
 
@@ -126,6 +126,6 @@ Locking is started with `scripts/lock.sh`; it is not an IPC surface. `awww-daemo
 
 ## Waybar display
 
-Choose **Waybar** as the pill display under **Settings → Appearance → Surface Styles**. The same page selects the chrome style (Flat, Rail, Islands, Capsule or Minimal), bar height (Compact, Standard or Tall), module density, workspace labels (Auto, Numbers or Kanji), and the Minimal scrim. Toggle individual Waybar modules under **Settings → Modules** — workspaces, clock, recording chip and drawer chevron stay visible. Glass material, opacity and contrast under **Settings → Glass** apply to Waybar as well.
+Choose **Waybar** as the pill display under **Settings → Bar & Pill → Pill display**. The same page selects the chrome style (Flat, Rail, Islands, Capsule or Minimal), bar height (Compact, Standard or Tall), module density, workspace labels (Auto, Numbers or Kanji), the Minimal scrim, auto-hide and the window gap. Toggle individual pill and Waybar modules under **Settings → Bar & Pill → Modules** — workspaces, clock, recording chip and drawer chevron stay visible. Glass material, opacity and contrast under **Settings → Appearance → Glass** apply to Waybar as well; launcher, media and panel variants live under **Settings → Appearance → Surface styles**, and the lockscreen style under **Settings → Lock screen → Visual style**.
 
-Clicking the bar or its chevron toggles the drawer; module clicks and IPC surface calls open surfaces in popups anchored under the bar, clamped to the screen edges. While the bar is retracted by auto-hide, workspace switches can still show the workspace OSD according to **Interface → Workspace OSD**; `hide` closes the open surface or drawer.
+Clicking the bar or its chevron toggles the drawer; module clicks and IPC surface calls open surfaces in popups anchored under the bar, clamped to the screen edges. While the bar is retracted by auto-hide, workspace switches can still show the workspace OSD according to **Settings → Interface → Feedback → Workspace OSD**; `hide` closes the open surface or drawer.

@@ -10,6 +10,12 @@ Singleton {
     property var sessionOrder: ({})
     property int sessionCounter: 0
 
+    signal openSettingsRequested()
+
+    function requestSettings() {
+        root.openSettingsRequested();
+    }
+
     function ordinalOf(key) {
         if (!key)
             return 2147483647;

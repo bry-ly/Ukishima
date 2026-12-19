@@ -73,21 +73,18 @@ SettingsSurface {
         ];
         if (root.themeMode === "dark")
             base.push({ item: oledRow, kind: "toggle", get: function () { return Flags.oled; }, set: function (v) { Flags.oled = v; } });
-        base.push(
-            { item: wpDirRow, kind: "text", activate: function () {
-                wpDirRow.editing = !wpDirRow.editing;
-                if (wpDirRow.editing) {
-                    wpDirField.text = Flags.wallpaperDir;
-                    Qt.callLater(wpDirField.forceActiveFocus);
-                }
-            } }
-        );
         return base;
     }
 
     glyph: "色"
     title: "THEME"
     showBack: true
+
+    SettingsSection {
+        s: root.s
+        text: "Palette"
+        topPad: 4
+    }
 
     SettingsRow {
         id: paletteRow
@@ -110,6 +107,7 @@ SettingsSurface {
         surface: root
         name: "OLED"
         icon: "moon"
+        sub: "True black surfaces in dark theme"
         visible: root.themeMode === "dark"
 
         LinkToggle {
@@ -215,74 +213,6 @@ SettingsSurface {
                     }
                     root.applyManual();
                 }
-            }
-        }
-    }
-
-    SettingsRow {
-        id: wpDirRow
-        surface: root
-        name: "Wallpaper folder"
-        icon: "wallpaper"
-        sub: wpDirRow.editing ? "" : Walls.wpDir
-        captionOnFocus: true
-        last: true
-
-        property bool editing: false
-
-        Item {
-            width: wpDirRow.editing ? wpDirRow.width - 58 * root.s : 26 * root.s
-            height: 26 * root.s
-
-            TextInput {
-                id: wpDirField
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.rightMargin: 12 * root.s
-                anchors.verticalCenter: parent.verticalCenter
-                visible: wpDirRow.editing
-                enabled: wpDirRow.editing
-                clip: true
-                color: Theme.cream
-                font.family: Theme.font
-                font.pixelSize: 11 * root.s
-                selectByMouse: true
-                selectionColor: Theme.verm
-
-                Keys.onPressed: (e) => {
-                    if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
-                        Flags.wallpaperDir = text.trim();
-                        Walls.refresh();
-                        wpDirRow.editing = false;
-                        focus = false;
-                        e.accepted = true;
-                    } else if (e.key === Qt.Key_Escape) {
-                        wpDirRow.editing = false;
-                        focus = false;
-                        e.accepted = true;
-                    }
-                }
-
-                Text {
-                    anchors.fill: parent
-                    verticalAlignment: Text.AlignVCenter
-                    visible: wpDirField.text.length === 0
-                    text: Walls.wpDir
-                    elide: Text.ElideMiddle
-                    color: Theme.faint
-                    font.family: Theme.font
-                    font.pixelSize: 11 * root.s
-                }
-            }
-
-            GlyphIcon {
-                anchors.centerIn: parent
-                visible: !wpDirRow.editing
-                width: 15 * root.s
-                height: 15 * root.s
-                name: "wallpaper"
-                color: wpDirRow.focused ? Theme.cream : Theme.iconDim
-                stroke: 1.7
             }
         }
     }

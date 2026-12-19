@@ -225,8 +225,14 @@ SettingsSurface {
     }
 
     glyph: "更"
-    title: "UPDATE"
+    title: "UPDATES & DEPENDENCIES"
     showBack: true
+
+    SettingsSection {
+        s: root.s
+        text: "Application update"
+        topPad: 4
+    }
 
     SettingsRow {
         id: updateRow
@@ -287,6 +293,11 @@ SettingsSurface {
         }
     }
 
+
+    SettingsSection {
+        s: root.s
+        text: "System dependencies"
+    }
 
     SettingsRow {
         id: depsRow

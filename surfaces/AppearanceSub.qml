@@ -13,7 +13,8 @@ SettingsSurface {
         { item: themeTile, kind: "nav", surface: "theme" },
         { item: accentTile, kind: "nav", surface: "accent" },
         { item: glassTile, kind: "nav", surface: "glass" },
-        { item: fontColorTile, kind: "nav", surface: "fontcolor" },
+        { item: fontTile, kind: "nav", surface: "typography" },
+        { item: wallpaperTile, kind: "nav", surface: "wallpapersettings" },
         { item: stylesTile, kind: "nav", surface: "surfacestyles" }
     ]
 
@@ -21,12 +22,18 @@ SettingsSurface {
     title: "APPEARANCE"
     showBack: true
 
+    SettingsSection {
+        s: root.s
+        text: "Color & material"
+        topPad: 4
+    }
+
     SettingsRow {
         id: themeTile
         surface: root
         glyph: "色"
         name: "Theme"
-        sub: "Light, dark, dynamic or manual"
+        sub: "Light, dark, dynamic or manual palette · OLED"
 
         chevron: true
     }
@@ -46,27 +53,55 @@ SettingsSurface {
         surface: root
         glyph: "玻"
         name: "Glass"
-        sub: "Pill material and copy contrast"
+        sub: "Pill and Waybar material, opacity and contrast"
+        last: true
 
         chevron: true
     }
 
+    SettingsSection {
+        s: root.s
+        text: "Typography"
+    }
+
     SettingsRow {
-        id: fontColorTile
+        id: fontTile
         surface: root
         glyph: "字"
-        name: "Font colour"
-        sub: "Recolour the text family"
+        name: "Typography"
+        sub: "UI font family, text colour and Japanese glyphs"
+        last: true
 
         chevron: true
+    }
+
+    SettingsSection {
+        s: root.s
+        text: "Background"
+    }
+
+    SettingsRow {
+        id: wallpaperTile
+        surface: root
+        glyph: "壁"
+        name: "Wallpaper"
+        sub: "Library folder, fit, transition and live playback FPS"
+        last: true
+
+        chevron: true
+    }
+
+    SettingsSection {
+        s: root.s
+        text: "Surfaces"
     }
 
     SettingsRow {
         id: stylesTile
         surface: root
         glyph: "枠"
-        name: "Surface Styles"
-        sub: "Pill face, players, lock layout"
+        name: "Surface styles"
+        sub: "Launcher layout, media action and panel variants"
         last: true
 
         chevron: true
