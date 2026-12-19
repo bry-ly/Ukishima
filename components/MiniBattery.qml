@@ -147,13 +147,22 @@ Item {
             }
         }
 
+        FontMetrics {
+            id: pctMetrics
+            font: pctText.font
+        }
+
         Text {
+            id: pctText
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: 0.8 * root.s
+            readonly property string label: root.pct + ""
+            readonly property rect inkBounds: pctMetrics.tightBoundingRect(label)
+            readonly property real inkCenterFromTop: baselineOffset
+                + inkBounds.y + inkBounds.height / 2 - 1 * root.s
+            y: body.height / 2 - inkCenterFromTop
             visible: !root.charging && root.showPercent
             z: 2
-            text: root.pct + ""
+            text: label
             color: root.inkColor
             font.family: Theme.font
             font.pixelSize: 13 * root.s
