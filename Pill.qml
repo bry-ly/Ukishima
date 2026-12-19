@@ -1196,12 +1196,7 @@ Item {
 
     onHoveredChanged: {
         if (hovered && pill.mode !== "game") {
-            if (!Flags.autoHide && Flags.expandTo === "media" && pill.hasMedia
-                && !pill.surfaceOpen && !pill.dragActive && !pill.waybar
-                && !quickChoosing && !quickCounting
-                && bootSettled && !toastActive) {
-                pill.requestSurface("media");
-            } else if (Flags.autoHide && !revealSession && !expanded && !surfaceOpen
+            if (Flags.autoHide && !revealSession && !expanded && !surfaceOpen
                 && !quickChoosing && !quickCounting) {
                 revealSession = true;
                 revealTimer.stop();

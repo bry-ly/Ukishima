@@ -140,7 +140,7 @@ Singleton {
             property string mainDisplay: "minimal"
             //* Status face: draw the charge number inside the battery. Off leaves the fill and charging bolt.
             property bool batteryPercent: true
-            //* What the media card's Expand control opens: "media" keeps the surface as the main screen, "pill" swaps to the expanded pill. With auto-hide off, "media" also makes hovering the resting pill grow into the player.
+            //* What the media card's Expand control and a pill click open: "media" opens the media surface, "pill" swaps to the expanded pill with media controls.
             property string expandTo: "pill"
             property bool showGlyphs: true
             property bool clockIcon: true
