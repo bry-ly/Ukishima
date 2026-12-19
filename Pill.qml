@@ -11,6 +11,7 @@ import "Singletons"
 import "components"
 import "surfaces"
 import "lib/cycle.js" as Cycle
+import "lib/waybar.js" as Waybar
 
 Item {
     id: pill
@@ -59,8 +60,13 @@ Item {
             pill.expandLatch = false;
         }
         pill.waybarAnchorPending = false;
-        if (pill.surface.length > 0)
+        if (pill.surface.length > 0) {
             pill.waybarPopupName = pill.surface;
+        } else {
+            pill.waybarPopupName = "";
+            pill.waybarPopupAnchor = null;
+            pill.waybarPopupAlign = "right";
+        }
     }
 
     Component.onCompleted: Surfaces.register(pill)
@@ -107,9 +113,21 @@ Item {
             launcherFloatCloseTimer.stop();
             launcherFloatLatch = false;
             launcherFloatClosing = false;
-        } else if (launcherOpen && launcherPlace !== "auto") {
-            launcherFloatClosing = false;
-            launcherFloatLatch = true;
+            if (pill.surface.length > 0) {
+                pill.waybarPopupAnchor = null;
+                pill.waybarPopupAlign = "center";
+                pill.waybarPopupName = pill.surface;
+                pill.surfaceItem(pill.surface);
+            }
+        } else {
+            pill.waybarPopupName = "";
+            pill.waybarPopupAnchor = null;
+            pill.waybarPopupAlign = "right";
+            pill.waybarAnchorPending = false;
+            if (launcherOpen && launcherPlace !== "auto") {
+                launcherFloatClosing = false;
+                launcherFloatLatch = true;
+            }
         }
     }
     Timer {
@@ -201,13 +219,19 @@ Item {
 
     readonly property bool waybar: Flags.mainDisplay === "waybar"
 
-    readonly property string waybarStyle: Flags.styleWaybar || "flat"
+    readonly property string waybarStyle: Waybar.style(Flags.styleWaybar)
     readonly property bool waybarRail: waybarStyle === "rail"
     readonly property bool waybarIslands: waybarStyle === "islands"
     readonly property bool waybarCapsule: waybarStyle === "capsule"
     readonly property bool waybarBare: waybarStyle === "minimal"
+    readonly property real waybarDens: Waybar.density(Flags.waybarDensity)
+    readonly property string waybarWsStyle: Waybar.workspaceStyle(Flags.waybarWorkspaceStyle)
 
-    readonly property real waybarCapsuleH: 34 * s
+    readonly property bool waybarCardMode: waybar && (mode === "quickChoose"
+        || mode === "quickCount" || mode === "dragOver" || dragActive)
+    readonly property bool waybarBarMode: waybar && !waybarCardMode && mode !== "game"
+
+    readonly property real waybarCapsuleH: restH - 4 * s
     readonly property real waybarCapsuleTop: (restH - waybarCapsuleH) / 2
     readonly property real waybarCapsuleMinShare: 0.62
 
@@ -232,13 +256,51 @@ Item {
 
     readonly property var waybarPopupSize: (waybar && waybarPopupName && surfaces[waybarPopupName]
             && surfaceLoaderActive(waybarPopupName))
-        ? surfaces[waybarPopupName].size()
+        ? surfaces[waybarPopupName].size(true)
         : Qt.size(0, 0)
-    readonly property real waybarPopupW: Math.min(waybarPopupSize.width, barWidth - 16 * s)
+    readonly property real waybarPopupW: {
+        const avail = Math.max(0, barWidth - 16 * s);
+        return Math.max(0, Math.min(waybarPopupSize.width, avail));
+    }
+    readonly property real waybarScreenMargin: 8 * s
+    readonly property real waybarPanelBottom: (waybarCapsule && capsulePanel.visible)
+        ? capsulePanel.mapToItem(pill, 0, capsulePanel.height).y
+        : restH
+    readonly property real waybarPanelGap: (waybarCapsule && capsulePanel.visible) ? 6 * s : 8 * s
+    readonly property real waybarPopupYBase: waybarPanelBottom + waybarPanelGap
+    readonly property real waybarDrawerW: 296 * s
+    readonly property real waybarDrawerH: drawerBody.implicitHeight + 28 * s
+    readonly property real waybarDrawerX: {
+        if (!waybar)
+            return 0;
+        const raw = waybarCapsule
+            ? capsulePanel.mapToItem(pill, capsulePanel.width, 0).x - waybarDrawerW
+            : width - waybarDrawerW - 10 * s;
+        const maxX = Math.max(8 * s, width - waybarDrawerW - 8 * s);
+        return Math.max(8 * s, Math.min(raw, maxX));
+    }
+    readonly property real waybarDrawerY: {
+        if (!waybar)
+            return 0;
+        const maxY = Math.max(8 * s, overlayScreenH - waybarDrawerH - 8 * s);
+        return Math.max(8 * s, Math.min(waybarPopupYBase, maxY));
+    }
     readonly property real waybarPopupH: {
-        if (waybar && waybarPopupName === "launcher" && launcherPlace !== "auto")
-            return Math.min(waybarPopupSize.height, Math.max(140 * s, overlayScreenH - 32 * s));
-        return waybarPopupSize.height;
+        if (!waybar || !waybarPopupName)
+            return waybarPopupSize.height;
+        const raw = waybarPopupSize.height;
+        if (waybarPopupName === "launcher" && launcherPlace !== "auto") {
+            if (launcherPlace === "center")
+                return Math.min(raw, Math.max(140 * s, overlayScreenH - 16 * s));
+            if (launcherPlace === "bottomLeft" || launcherPlace === "bottomCenter"
+                || launcherPlace === "bottomRight")
+                return Math.min(raw, Math.max(140 * s,
+                    overlayScreenH - waybarBottomClear - waybarScreenMargin));
+            return Math.min(raw, Math.max(140 * s,
+                overlayScreenH - waybarPopupYBase - waybarScreenMargin));
+        }
+        return Math.min(raw, Math.max(120 * s,
+            overlayScreenH - waybarPopupYBase - waybarScreenMargin));
     }
     readonly property real waybarBottomClear: ((Flags.dockEnabled && !Flags.gameMode)
         ? dockReserveScaled() + 10 * s : 16 * s)
@@ -250,7 +312,7 @@ Item {
             x = margin;
         else if (launcherPlace === "topRight" || launcherPlace === "bottomRight")
             x = pill.width - w - margin;
-        return Math.max(8 * s, Math.min(x, pill.width - w - 8 * s));
+        return Math.max(8 * s, Math.min(x, Math.max(8 * s, pill.width - w - 8 * s)));
     }
 
     function launcherWaybarY(h) {
@@ -258,18 +320,16 @@ Item {
             return Math.max(8 * s, (overlayScreenH - h) / 2);
         if (launcherPlace === "bottomLeft" || launcherPlace === "bottomCenter" || launcherPlace === "bottomRight")
             return Math.max(8 * s, overlayScreenH - h - waybarBottomClear);
-        const topY = waybarCapsule
-            ? capsulePanel.mapToItem(pill, 0, capsulePanel.height).y + 6 * s
-            : restH + 8 * s;
-        return Math.max(8 * s, topY);
+        return Math.max(8 * s, waybarPopupYBase);
     }
 
     readonly property real waybarPopupY: {
-        if (waybar && waybarPopupName === "launcher" && launcherPlace !== "auto")
+        if (!waybar || !waybarPopupName)
+            return waybarPopupYBase;
+        if (waybarPopupName === "launcher" && launcherPlace !== "auto")
             return launcherWaybarY(waybarPopupH);
-        if (waybar && waybarCapsule && !waybarPopupAnchor)
-            return capsulePanel.mapToItem(pill, 0, capsulePanel.height).y + 6 * s;
-        return restH + 8 * s;
+        const maxY = Math.max(8 * s, overlayScreenH - waybarPopupH - waybarScreenMargin);
+        return Math.max(8 * s, Math.min(waybarPopupYBase, maxY));
     }
     readonly property real waybarPopupX: {
         if (!waybar || !waybarPopupName)
@@ -298,11 +358,98 @@ Item {
         } else if (pill.waybarPopupAlign === "center") {
             x = (pill.width - w) / 2;
         }
-        return Math.max(8 * s, Math.min(x, pill.width - w - 8 * s));
+        const maxX = Math.max(8 * s, pill.width - w - 8 * s);
+        return Math.max(8 * s, Math.min(x, maxX));
     }
 
-    readonly property color waybarPanel: Qt.alpha(Theme.tileBg,
-        Flags.glass ? Math.min(0.95, 0.8 * Flags.pillOpacity) : Flags.pillOpacity)
+    readonly property var zeroHit: ({ x: 0, y: 0, w: 0, h: 0 })
+    readonly property var hitRects: {
+        if (!waybar) {
+            const baseW = Math.max(width, targetW);
+            return [{
+                x: (width - baseW) / 2,
+                y: 0,
+                w: baseW + inputPadRight,
+                h: Math.max(height, targetH)
+            }];
+        }
+        if (mode === "game" || mode === "quickChoose" || mode === "quickCount"
+            || mode === "dragOver" || dragActive)
+            return [{ x: 0, y: 0, w: width, h: height }];
+        if (waybarCapsule) {
+            void capsulePanel.x;
+            void capsulePanel.y;
+            void capsulePanel.width;
+            void capsulePanel.height;
+            const p = capsulePanel.mapToItem(pill, 0, 0);
+            return [{ x: p.x, y: p.y, w: capsulePanel.width, h: capsulePanel.height }];
+        }
+        if (waybarIslands) {
+            const out = [];
+            const plates = [leftIsland, clockIsland, rightIsland];
+            for (let i = 0; i < plates.length; i++) {
+                const it = plates[i];
+                void it.x;
+                void it.y;
+                void it.width;
+                void it.height;
+                const p = it.mapToItem(pill, 0, 0);
+                out.push({ x: p.x, y: p.y, w: it.width, h: it.height });
+            }
+            return out;
+        }
+        if (waybarBare) {
+            void barLeft.x;
+            void barLeft.y;
+            void barLeft.width;
+            void barRight.x;
+            void barRight.y;
+            void barRight.width;
+            const l = barLeft.mapToItem(pill, 0, 0);
+            const r = barRight.mapToItem(pill, 0, 0);
+            const pad = 8 * s;
+            const x0 = Math.max(0, l.x - pad);
+            const x1 = Math.min(width, r.x + barRight.width + pad);
+            return [{ x: x0, y: 0, w: Math.max(0, x1 - x0), h: restH }];
+        }
+        return [{ x: 0, y: 0, w: width, h: restH }];
+    }
+    readonly property var hitA: hitRects.length > 0 ? hitRects[0] : zeroHit
+    readonly property var hitB: hitRects.length > 1 ? hitRects[1] : zeroHit
+    readonly property var hitC: hitRects.length > 2 ? hitRects[2] : zeroHit
+    readonly property var hitDrawer: pill.waybarDrawer
+        ? ({ x: waybarDrawerX, y: waybarDrawerY, w: waybarDrawerW, h: waybarDrawerH })
+        : zeroHit
+
+    function hitAt(lx, ly) {
+        const rects = [hitA, hitB, hitC, hitDrawer];
+        for (let i = 0; i < rects.length; i++) {
+            const r = rects[i];
+            if (r && r.w > 0 && r.h > 0
+                && lx >= r.x && lx <= r.x + r.w
+                && ly >= r.y && ly <= r.y + r.h)
+                return true;
+        }
+        return false;
+    }
+
+    readonly property bool waybarGlassy: Flags.glass && !Theme.oled
+    readonly property real waybarPanelAlpha: {
+        if (!waybarGlassy)
+            return Math.max(0, Math.min(1, Flags.pillOpacity));
+        return Math.max(0.35, Math.min(0.95, 0.78 * Flags.pillOpacity));
+    }
+    readonly property real waybarVeil: waybarGlassy
+        ? Math.min(0.3, 0.06 + 0.12 * (Flags.glassText || 0))
+        : 0
+    readonly property color waybarPanel: Qt.alpha(Theme.tileBg, waybarPanelAlpha)
+    readonly property color waybarBorder: (Flags.glassText || 0) > 0
+        ? Qt.alpha(Theme.cream, Math.min(0.28, 0.08 + 0.1 * (Flags.glassText || 0)))
+        : Theme.hairSoft
+    readonly property real waybarShadowOpacity: Theme.shadowOpacity
+    readonly property color waybarScrimTop: Qt.alpha(Theme.oled ? "#000000" : Theme.tileBg, 0.7)
+    readonly property color waybarScrimMid: Qt.alpha(Theme.oled ? "#000000" : Theme.tileBg, 0.32)
+    readonly property color waybarScrimBottom: Qt.alpha(Theme.oled ? "#000000" : Theme.tileBg, 0)
 
     readonly property color waybarChipBg: Qt.alpha(Theme.cream, 0.08)
 
@@ -382,7 +529,9 @@ Item {
     }
 
     readonly property real restW: 160 * s
-    readonly property real restH: 38 * s
+    readonly property real restH: waybar
+        ? Waybar.heightPx(Flags.waybarHeight) * s
+        : 38 * s
 
     readonly property real stripPad: 20 * s
     readonly property real stripGap: 16 * s
@@ -450,19 +599,40 @@ Item {
     readonly property real toastW: 342 * s
     readonly property real hiddenOffset: height + (barWindow ? barWindow.topGap : 0)
     readonly property real toastX: waybar ? Math.max(8 * s, (width - toastW) / 2) : 0
-    readonly property real toastScreenY: waybar ? (hidden ? 12 * s : restH + 8 * s) : 0
-    readonly property real toastY: waybar ? toastScreenY + (hidden ? hiddenOffset : 0) : 0
     readonly property real toastCardW: waybar ? toastW : width
     readonly property real toastCardH: waybar
         ? (toastLoader.item ? toastLoader.item.implicitHeight + 24 * s : restH)
         : height
+    readonly property real toastScreenY: {
+        if (!waybar)
+            return 0;
+        if (hidden)
+            return 12 * s;
+        let base = waybarPopupYBase;
+        const tx0 = toastX;
+        const tx1 = tx0 + toastW;
+        if (surfaceOpen && waybarPopupName) {
+            const px0 = waybarPopupX;
+            const px1 = px0 + waybarPopupW;
+            if (tx0 < px1 && tx1 > px0)
+                base = waybarPopupY + waybarPopupH + 8 * s;
+        } else if (pill.waybarDrawer) {
+            const dx0 = waybarDrawerX;
+            const dx1 = dx0 + waybarDrawerW;
+            if (tx0 < dx1 && tx1 > dx0)
+                base = waybarDrawerY + waybarDrawerH + 8 * s;
+        }
+        const maxY = Math.max(8 * s, overlayScreenH - toastCardH - 8 * s);
+        return Math.max(8 * s, Math.min(base, maxY));
+    }
+    readonly property real toastY: waybar ? toastScreenY + (hidden ? hiddenOffset : 0) : 0
     readonly property real quickChooseW: 344 * s
     readonly property real quickChooseH: 76 * s
     readonly property real quickCountW: 150 * s
     readonly property real quickCountH: 64 * s
     readonly property real dragOverW: 300 * s
     readonly property real dragOverH: 126 * s
-    readonly property real gameH: 34 * s
+    readonly property real gameH: waybar ? restH : 34 * s
     readonly property real gameW: barWindow ? barWindow.width : 1920
     readonly property real restCorner: 18 * s
     readonly property real openCorner: 22 * s
@@ -518,56 +688,58 @@ Item {
         return Math.max(8 * s, Math.min(y, overlayScreenH - launcherCardH - 8 * s));
     }
 
-    function surfaceItem(name) {
+    function surfaceItem(name, peek) {
         if (!pill.loaders[name])
             return null;
         const ld = pill.loaders[name]();
         if (!ld)
             return null;
+        if (peek)
+            return ld.active ? ld.item : null;
         ld.active = true;
         pill.cancelUnload(name);
         return ld.item;
     }
 
     readonly property var surfaces: ({
-        calendar:  { size: () => { const it = surfaceItem("calendar"); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("calendar") },
-        weather:   { size: () => { const it = surfaceItem("weather"); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("weather") },
-        launcher:  { size: () => { surfaceItem("launcher"); return pill.launcherSize; }, ame: () => surfaceItem("launcher") },
-        clipboard: { size: () => { surfaceItem("clipboard"); return Qt.size(clipboardW, clipboardH); }, ame: () => surfaceItem("clipboard") },
-        filetray:  { size: () => { surfaceItem("filetray"); return Qt.size(fileTrayW, fileTrayH); }, ame: () => surfaceItem("filetray") },
-        emoji:     { size: () => { surfaceItem("emoji"); return Qt.size(clipboardW, clipboardH); }, ame: () => surfaceItem("emoji") },
-        scratch:   { size: () => { surfaceItem("scratch"); return Qt.size(scratchW, scratchH); }, ame: () => surfaceItem("scratch") },
-        wallpaper: { size: () => { surfaceItem("wallpaper"); return Qt.size(wallpaperW, wallpaperH); }, ame: () => null },
-        power:     { size: () => { surfaceItem("power"); return Qt.size(powerW, powerH); }, ame: () => surfaceItem("power") },
-        media:     { size: () => { surfaceItem("media"); return Qt.size(mediaW, mediaH); }, ame: () => surfaceItem("media") },
-        timer:     { size: () => { const it = surfaceItem("timer"); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("timer") },
-        mixer:     { size: () => Qt.size(93 * Math.max(4, surfaceItem("mixer").faderCount) * s, mixerH), ame: () => surfaceItem("mixer") },
-        sound:     { size: () => Qt.size(soundW, surfaceItem("sound").implicitHeight + 28 * s), ame: () => surfaceItem("sound") },
-        link:      { size: () => { const it = surfaceItem("link"); return Qt.size(it.desiredW, it.implicitHeight + 26 * s); }, ame: () => surfaceItem("link") },
-        wifi:      { size: () => Qt.size(wifiW, surfaceItem("wifi").implicitHeight + 26 * s), ame: () => surfaceItem("wifi") },
-        bt:        { size: () => Qt.size(btW, surfaceItem("bt").implicitHeight + 26 * s), ame: () => surfaceItem("bt") },
-        battery:   { size: () => Qt.size(batteryW, surfaceItem("battery").implicitHeight + 26 * s), ame: () => surfaceItem("battery") },
-        recorder:  { size: () => Qt.size(recorderW, surfaceItem("recorder").implicitHeight + 33 * s), ame: () => surfaceItem("recorder") },
-        sysmon:    { size: () => Qt.size(sysmonW, surfaceItem("sysmon").implicitHeight + 33 * s), ame: () => surfaceItem("sysmon") },
-        aiUsage:   { size: () => Qt.size(aiUsageW, surfaceItem("aiUsage").implicitHeight + 33 * s), ame: () => surfaceItem("aiUsage") },
-        utilities: { size: () => Qt.size(utilitiesW, surfaceItem("utilities").implicitHeight + 28 * s), ame: () => surfaceItem("utilities") },
-        keybinds:  { size: () => Qt.size(keybindsW, surfaceItem("keybinds").implicitHeight + 28 * s), ame: () => surfaceItem("keybinds") },
-        appearance: { size: () => Qt.size(settingsW, surfaceItem("appearance").implicitHeight + 29 * s), ame: () => surfaceItem("appearance") },
-        appcat:     { size: () => Qt.size(settingsW, surfaceItem("appcat").implicitHeight + 29 * s), ame: () => surfaceItem("appcat") },
-        surfacestyles: { size: () => Qt.size(settingsW, surfaceItem("surfacestyles").implicitHeight + 29 * s), ame: () => surfaceItem("surfacestyles") },
-        display:    { size: () => Qt.size(settingsW, surfaceItem("display").implicitHeight + 29 * s), ame: () => surfaceItem("display") },
-        modules:    { size: () => Qt.size(settingsW, surfaceItem("modules").implicitHeight + 29 * s), ame: () => surfaceItem("modules") },
-        theme:      { size: () => Qt.size(settingsW, surfaceItem("theme").implicitHeight + 29 * s), ame: () => surfaceItem("theme") },
-        accent:     { size: () => Qt.size(settingsW, surfaceItem("accent").implicitHeight + 29 * s), ame: () => surfaceItem("accent") },
-        glass:      { size: () => Qt.size(settingsW, surfaceItem("glass").implicitHeight + 29 * s), ame: () => surfaceItem("glass") },
-        fontcolor:  { size: () => Qt.size(settingsW, surfaceItem("fontcolor").implicitHeight + 29 * s), ame: () => surfaceItem("fontcolor") },
-        interface:  { size: () => Qt.size(settingsW, surfaceItem("interface").implicitHeight + 29 * s), ame: () => surfaceItem("interface") },
-        rightclick: { size: () => Qt.size(settingsW, surfaceItem("rightclick").implicitHeight + 29 * s), ame: () => surfaceItem("rightclick") },
-        fontpicker: { size: () => Qt.size(fontpickerW, surfaceItem("fontpicker").implicitHeight + 29 * s), ame: () => surfaceItem("fontpicker") },
-        update:     { size: () => Qt.size(settingsW, surfaceItem("update").implicitHeight + 29 * s), ame: () => surfaceItem("update") },
-        profile:   { size: () => Qt.size(profileW, surfaceItem("profile").implicitHeight + 29 * s), ame: () => surfaceItem("profile") },
-        locksettings: { size: () => Qt.size(settingsW, surfaceItem("locksettings").implicitHeight + 29 * s), ame: () => surfaceItem("locksettings") },
-        systemtools: { size: () => Qt.size(settingsW, surfaceItem("systemtools").implicitHeight + 29 * s), ame: () => surfaceItem("systemtools") }
+        calendar:  { size: (peek) => { const it = surfaceItem("calendar", peek); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("calendar") },
+        weather:   { size: (peek) => { const it = surfaceItem("weather", peek); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("weather") },
+        launcher:  { size: (peek) => { surfaceItem("launcher", peek); return pill.launcherSize; }, ame: () => surfaceItem("launcher") },
+        clipboard: { size: (peek) => { surfaceItem("clipboard", peek); return Qt.size(clipboardW, clipboardH); }, ame: () => surfaceItem("clipboard") },
+        filetray:  { size: (peek) => { surfaceItem("filetray", peek); return Qt.size(fileTrayW, fileTrayH); }, ame: () => surfaceItem("filetray") },
+        emoji:     { size: (peek) => { surfaceItem("emoji", peek); return Qt.size(clipboardW, clipboardH); }, ame: () => surfaceItem("emoji") },
+        scratch:   { size: (peek) => { surfaceItem("scratch", peek); return Qt.size(scratchW, scratchH); }, ame: () => surfaceItem("scratch") },
+        wallpaper: { size: (peek) => { surfaceItem("wallpaper", peek); return Qt.size(wallpaperW, wallpaperH); }, ame: () => null },
+        power:     { size: (peek) => { surfaceItem("power", peek); return Qt.size(powerW, powerH); }, ame: () => surfaceItem("power") },
+        media:     { size: (peek) => { surfaceItem("media", peek); return Qt.size(mediaW, mediaH); }, ame: () => surfaceItem("media") },
+        timer:     { size: (peek) => { const it = surfaceItem("timer", peek); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("timer") },
+        mixer:     { size: (peek) => Qt.size(93 * Math.max(4, surfaceItem("mixer", peek).faderCount) * s, mixerH), ame: () => surfaceItem("mixer") },
+        sound:     { size: (peek) => Qt.size(soundW, surfaceItem("sound", peek).implicitHeight + 28 * s), ame: () => surfaceItem("sound") },
+        link:      { size: (peek) => { const it = surfaceItem("link", peek); return Qt.size(it.desiredW, it.implicitHeight + 26 * s); }, ame: () => surfaceItem("link") },
+        wifi:      { size: (peek) => Qt.size(wifiW, surfaceItem("wifi", peek).implicitHeight + 26 * s), ame: () => surfaceItem("wifi") },
+        bt:        { size: (peek) => Qt.size(btW, surfaceItem("bt", peek).implicitHeight + 26 * s), ame: () => surfaceItem("bt") },
+        battery:   { size: (peek) => Qt.size(batteryW, surfaceItem("battery", peek).implicitHeight + 26 * s), ame: () => surfaceItem("battery") },
+        recorder:  { size: (peek) => Qt.size(recorderW, surfaceItem("recorder", peek).implicitHeight + 33 * s), ame: () => surfaceItem("recorder") },
+        sysmon:    { size: (peek) => Qt.size(sysmonW, surfaceItem("sysmon", peek).implicitHeight + 33 * s), ame: () => surfaceItem("sysmon") },
+        aiUsage:   { size: (peek) => Qt.size(aiUsageW, surfaceItem("aiUsage", peek).implicitHeight + 33 * s), ame: () => surfaceItem("aiUsage") },
+        utilities: { size: (peek) => Qt.size(utilitiesW, surfaceItem("utilities", peek).implicitHeight + 28 * s), ame: () => surfaceItem("utilities") },
+        keybinds:  { size: (peek) => Qt.size(keybindsW, surfaceItem("keybinds", peek).implicitHeight + 28 * s), ame: () => surfaceItem("keybinds") },
+        appearance: { size: (peek) => Qt.size(settingsW, surfaceItem("appearance", peek).implicitHeight + 29 * s), ame: () => surfaceItem("appearance") },
+        appcat:     { size: (peek) => Qt.size(settingsW, surfaceItem("appcat", peek).implicitHeight + 29 * s), ame: () => surfaceItem("appcat") },
+        surfacestyles: { size: (peek) => Qt.size(settingsW, surfaceItem("surfacestyles", peek).implicitHeight + 29 * s), ame: () => surfaceItem("surfacestyles") },
+        display:    { size: (peek) => Qt.size(settingsW, surfaceItem("display", peek).implicitHeight + 29 * s), ame: () => surfaceItem("display") },
+        modules:    { size: (peek) => Qt.size(settingsW, surfaceItem("modules", peek).implicitHeight + 29 * s), ame: () => surfaceItem("modules") },
+        theme:      { size: (peek) => Qt.size(settingsW, surfaceItem("theme", peek).implicitHeight + 29 * s), ame: () => surfaceItem("theme") },
+        accent:     { size: (peek) => Qt.size(settingsW, surfaceItem("accent", peek).implicitHeight + 29 * s), ame: () => surfaceItem("accent") },
+        glass:      { size: (peek) => Qt.size(settingsW, surfaceItem("glass", peek).implicitHeight + 29 * s), ame: () => surfaceItem("glass") },
+        fontcolor:  { size: (peek) => Qt.size(settingsW, surfaceItem("fontcolor", peek).implicitHeight + 29 * s), ame: () => surfaceItem("fontcolor") },
+        interface:  { size: (peek) => Qt.size(settingsW, surfaceItem("interface", peek).implicitHeight + 29 * s), ame: () => surfaceItem("interface") },
+        rightclick: { size: (peek) => Qt.size(settingsW, surfaceItem("rightclick", peek).implicitHeight + 29 * s), ame: () => surfaceItem("rightclick") },
+        fontpicker: { size: (peek) => Qt.size(fontpickerW, surfaceItem("fontpicker", peek).implicitHeight + 29 * s), ame: () => surfaceItem("fontpicker") },
+        update:     { size: (peek) => Qt.size(settingsW, surfaceItem("update", peek).implicitHeight + 29 * s), ame: () => surfaceItem("update") },
+        profile:   { size: (peek) => Qt.size(profileW, surfaceItem("profile", peek).implicitHeight + 29 * s), ame: () => surfaceItem("profile") },
+        locksettings: { size: (peek) => Qt.size(settingsW, surfaceItem("locksettings", peek).implicitHeight + 29 * s), ame: () => surfaceItem("locksettings") },
+        systemtools: { size: (peek) => Qt.size(settingsW, surfaceItem("systemtools", peek).implicitHeight + 29 * s), ame: () => surfaceItem("systemtools") }
     })
 
     readonly property var loaders: ({
@@ -1069,13 +1241,45 @@ Item {
         }
     }
 
-    Rectangle {
+    WaybarPanel {
         id: waybarBg
-        visible: pill.waybar && pill.mode !== "game"
-            && !pill.waybarBare && !pill.waybarIslands && !pill.waybarCapsule
-            && !pill.waybarRail
+        visible: pill.waybarBarMode && pill.waybarStyle === "flat"
         anchors.fill: parent
+        radius: 0
+        hairline: false
+        shadowed: false
         color: pill.waybarPanel
+        veilAlpha: pill.waybarVeil
+    }
+
+    WaybarPanel {
+        id: waybarGameBg
+        visible: pill.waybar && pill.mode === "game"
+        anchors.fill: parent
+        radius: 0
+        hairline: true
+        shadowed: true
+        shadowBlur: 0.7
+        shadowVertical: 3 * pill.s
+        shadowOpacity: pill.waybarShadowOpacity
+        color: pill.waybarPanel
+        edgeColor: pill.waybarBorder
+        veilAlpha: pill.waybarVeil
+    }
+
+    WaybarPanel {
+        id: waybarCardBg
+        visible: pill.waybarCardMode
+        anchors.fill: parent
+        radius: 18 * pill.s
+        hairline: true
+        shadowed: true
+        shadowBlur: 0.85
+        shadowVertical: 8 * pill.s
+        shadowOpacity: pill.waybarShadowOpacity
+        color: pill.waybarPanel
+        edgeColor: pill.waybarBorder
+        veilAlpha: pill.waybarVeil
     }
 
     LiquidGlass {
@@ -1234,17 +1438,21 @@ Item {
     }
 
     TapHandler {
-        enabled: !pill.surfaceOpen && pill.mode !== "game" && (!pill.waybar || Flags.autoHide)
+        enabled: !pill.surfaceOpen && pill.mode !== "game"
         gesturePolicy: TapHandler.WithinBounds
         onTapped: {
+            if (pill.waybar) {
+                if (pill.expandLatch || pill.hoverLatch) {
+                    pill.closeWaybarDrawer();
+                    return;
+                }
+                pill.hoverLatch = true;
+                pill.expandLatch = true;
+                return;
+            }
             if (pill.expandLatch) {
                 pill.expandLatch = false;
                 pill.hoverLatch = false;
-                return;
-            }
-            if (pill.waybar) {
-                pill.hoverLatch = true;
-                pill.expandLatch = true;
                 return;
             }
             if (Flags.expandTo === "media" && pill.hasMedia) {
@@ -1911,7 +2119,7 @@ Item {
 
         Item {
             id: waybarFace
-            visible: pill.specialView === "" && pill.waybar
+            visible: pill.waybar
             anchors.fill: parent
 
             readonly property bool live: pill.waybar ? pill.mode !== "game"
@@ -1922,24 +2130,29 @@ Item {
             readonly property int vol: sink && sink.audio
                 ? Math.round(Math.max(0, Math.min(1, sink.audio.volume)) * 100) : 0
 
-            function wsLabel(name) {
-                const t = String(name);
-                return t.indexOf("special:") === 0 ? t.slice(8, 10).toUpperCase() : t;
+            function wsText(name) {
+                return Waybar.workspaceText(name, pill.waybarStyle, pill.waybarWsStyle);
             }
 
-            function wsKanji(name) {
-                const t = String(name);
-                if (t.indexOf("special:") === 0)
-                    return "特";
-                const n = parseInt(t, 10);
-                if (!isFinite(n) || n <= 0 || n > 99)
-                    return t;
-                const d = ["", "壱", "弐", "参", "肆", "伍", "陸", "柒", "捌", "玖"];
-                if (n < 10)
-                    return d[n];
-                const tens = Math.floor(n / 10);
-                const ones = n % 10;
-                return (tens === 1 ? "拾" : d[tens] + "拾") + (ones ? d[ones] : "");
+            Rectangle {
+                id: minimalScrim
+                visible: pill.waybarBare && Flags.waybarScrim
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: pill.restH + 14 * pill.s
+                gradient: Gradient {
+                    GradientStop { position: 0.0; color: pill.waybarScrimTop }
+                    GradientStop { position: 0.68; color: pill.waybarScrimMid }
+                    GradientStop { position: 1.0; color: pill.waybarScrimBottom }
+                }
+                layer.enabled: visible
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowColor: Qt.rgba(0, 0, 0, Theme.shadowOpacity * 0.55)
+                    shadowBlur: 0.55
+                    shadowVerticalOffset: 2 * pill.s
+                }
             }
 
             Item {
@@ -1948,7 +2161,8 @@ Item {
                 width: parent.width
                 height: pill.restH
 
-                Rectangle {
+                WaybarPanel {
+                    id: leftIsland
                     visible: pill.waybarIslands
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.left: barLeft.left
@@ -1957,11 +2171,16 @@ Item {
                     height: 28 * pill.s
                     radius: 9 * pill.s
                     color: pill.waybarPanel
-                    border.width: 1
-                    border.color: Theme.hairSoft
+                    edgeColor: pill.waybarBorder
+                    veilAlpha: pill.waybarVeil
+                    shadowed: true
+                    shadowBlur: 0.7
+                    shadowVertical: 3 * pill.s
+                    shadowOpacity: pill.waybarShadowOpacity
                 }
 
-                Rectangle {
+                WaybarPanel {
+                    id: clockIsland
                     visible: pill.waybarIslands
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -1969,11 +2188,16 @@ Item {
                     height: 28 * pill.s
                     radius: 9 * pill.s
                     color: pill.waybarPanel
-                    border.width: 1
-                    border.color: Theme.hairSoft
+                    edgeColor: pill.waybarBorder
+                    veilAlpha: pill.waybarVeil
+                    shadowed: true
+                    shadowBlur: 0.7
+                    shadowVertical: 3 * pill.s
+                    shadowOpacity: pill.waybarShadowOpacity
                 }
 
-                Rectangle {
+                WaybarPanel {
+                    id: rightIsland
                     visible: pill.waybarIslands
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.right: barRight.right
@@ -1982,8 +2206,12 @@ Item {
                     height: 28 * pill.s
                     radius: 9 * pill.s
                     color: pill.waybarPanel
-                    border.width: 1
-                    border.color: Theme.hairSoft
+                    edgeColor: pill.waybarBorder
+                    veilAlpha: pill.waybarVeil
+                    shadowed: true
+                    shadowBlur: 0.7
+                    shadowVertical: 3 * pill.s
+                    shadowOpacity: pill.waybarShadowOpacity
                 }
 
                 SeamlessBar {
@@ -1994,9 +2222,16 @@ Item {
                     radius: 14 * pill.s
                     swoosh: 28 * pill.s
                     color: pill.waybarPanel
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: Qt.rgba(0, 0, 0, pill.waybarShadowOpacity)
+                        shadowBlur: 0.7
+                        shadowVerticalOffset: 3 * pill.s
+                    }
                 }
 
-                Rectangle {
+                WaybarPanel {
                     id: clockPlate
                     visible: pill.waybarRail
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -2006,9 +2241,15 @@ Item {
                     height: pill.restH - 8 * pill.s
                     radius: height / 2
                     color: pill.waybarPanel
+                    edgeColor: pill.waybarBorder
+                    veilAlpha: pill.waybarVeil
+                    shadowed: true
+                    shadowBlur: 0.7
+                    shadowVertical: 3 * pill.s
+                    shadowOpacity: pill.waybarShadowOpacity
                 }
 
-                Rectangle {
+                WaybarPanel {
                     id: capsulePanel
                     visible: pill.waybarCapsule
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -2017,12 +2258,16 @@ Item {
                     width: Math.min(parent.width - 24 * pill.s,
                         Math.max(pill.waybarCapsuleMinShare * parent.width,
                             barLeft.implicitWidth + clockItem.width
-                            + barRight.implicitWidth + 80 * pill.s))
+                            + barRight.implicitWidth + (44 + 36 * pill.waybarDens) * pill.s))
                     height: pill.waybarCapsuleH
                     radius: height / 2
                     color: pill.waybarPanel
-                    border.width: 1
-                    border.color: Theme.hairSoft
+                    edgeColor: pill.waybarBorder
+                    veilAlpha: pill.waybarVeil
+                    shadowed: true
+                    shadowBlur: 0.7
+                    shadowVertical: 3 * pill.s
+                    shadowOpacity: pill.waybarShadowOpacity
                     Behavior on width {
                         NumberAnimation {
                             duration: Motion.pillGlide
@@ -2035,19 +2280,55 @@ Item {
                 Row {
                     id: barLeft
                     anchors.left: pill.waybarCapsule ? capsulePanel.left : parent.left
-                    anchors.leftMargin: (pill.waybarCapsule ? 22 : (pill.waybarIslands ? 16 : 10)) * pill.s
+                    anchors.leftMargin: (pill.waybarCapsule ? 22 : (pill.waybarIslands ? 16 : 10)) * pill.s * pill.waybarDens
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: (pill.waybarCapsule ? 16 : 13) * pill.s
+                    spacing: (pill.waybarCapsule ? 16 : 13) * pill.s * pill.waybarDens
 
                     Item {
+                        id: wsBlock
                         anchors.verticalCenter: parent.verticalCenter
-                        width: wsRow.implicitWidth
-                        height: wsRow.implicitHeight
+                        width: pill.specialView !== "" ? wsSpecialChip.width : wsRow.implicitWidth
+                        height: pill.specialView !== "" ? wsSpecialChip.height : wsRow.implicitHeight
+
+                        Rectangle {
+                            id: wsSpecialChip
+                            visible: pill.specialView !== ""
+                            width: wsSpecialRow.implicitWidth + 16 * pill.s
+                            height: 22 * pill.s
+                            radius: 6 * pill.s
+                            color: Qt.alpha(Theme.vermLit, 0.16)
+                            border.width: 1
+                            border.color: Qt.alpha(Theme.vermLit, 0.42)
+
+                            Row {
+                                id: wsSpecialRow
+                                anchors.centerIn: parent
+                                spacing: 5 * pill.s
+
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: "特"
+                                    color: Theme.vermLit
+                                    font.family: Theme.fontJp
+                                    font.pixelSize: 11 * pill.s
+                                    font.weight: Theme.fontJpWeight
+                                }
+                                Text {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: pill.specialView
+                                    color: Theme.cream
+                                    font.family: Theme.font
+                                    font.pixelSize: 11.5 * pill.s
+                                    font.weight: Font.DemiBold
+                                }
+                            }
+                        }
 
                         Row {
                             id: wsRow
+                            visible: pill.specialView === ""
                             anchors.centerIn: parent
-                            spacing: (pill.waybarRail ? 4 : 1) * pill.s
+                            spacing: (pill.waybarRail ? 4 : 1) * pill.s * pill.waybarDens
 
                             Repeater {
                                 model: Wm.workspacesFor(pill.screenName)
@@ -2057,6 +2338,7 @@ Item {
                                     required property var modelData
 
                                     readonly property bool isActive: String(modelData.name) === Wm.activeWorkspaceName(pill.screenName)
+                                    readonly property bool kanji: Waybar.useKanji(pill.waybarStyle, pill.waybarWsStyle)
                                     readonly property bool occupied: {
                                         const wins = Wm.windows;
                                         for (let i = 0; i < wins.length; i++) {
@@ -2081,14 +2363,12 @@ Item {
                                     Text {
                                         id: wsNum
                                         anchors.centerIn: parent
-                                        text: pill.waybarRail
-                                            ? waybarFace.wsKanji(modelData.name)
-                                            : waybarFace.wsLabel(modelData.name)
+                                        text: waybarFace.wsText(modelData.name)
                                         color: (wsBtn.isActive && pill.waybarRail) ? Theme.tileBg
                                             : (wsBtn.isActive ? Theme.accent
                                                 : Qt.alpha(Theme.accent, wsBtn.occupied ? 0.65 : 0.4))
-                                        font.family: pill.waybarRail ? Theme.font : Theme.fontMono
-                                        font.pixelSize: (pill.waybarRail ? 13 : 12.5) * pill.s
+                                        font.family: wsBtn.kanji ? Theme.font : Theme.fontMono
+                                        font.pixelSize: (wsBtn.kanji ? 13 : 12.5) * pill.s
                                         font.weight: wsBtn.isActive ? Font.Bold : Font.Medium
                                     }
                                     MouseArea {
@@ -2107,12 +2387,13 @@ Item {
                     Item {
                         id: loadModule
                         anchors.verticalCenter: parent.verticalCenter
+                        visible: Flags.waybarShowLoad
                         width: loadRow.implicitWidth
                         height: loadRow.implicitHeight
 
                         Row {
                             id: loadRow
-                            spacing: 11 * pill.s
+                            spacing: 11 * pill.s * pill.waybarDens
 
                             Text {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -2191,9 +2472,9 @@ Item {
                 Row {
                     id: barRight
                     anchors.right: pill.waybarCapsule ? capsulePanel.right : parent.right
-                    anchors.rightMargin: (pill.waybarCapsule ? 22 : (pill.waybarIslands ? 16 : 10)) * pill.s
+                    anchors.rightMargin: (pill.waybarCapsule ? 22 : (pill.waybarIslands ? 16 : 10)) * pill.s * pill.waybarDens
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: (pill.waybarCapsule ? 16 : 13) * pill.s
+                    spacing: (pill.waybarCapsule ? 16 : 13) * pill.s * pill.waybarDens
 
                     Item {
                         id: recModule
@@ -2255,13 +2536,14 @@ Item {
                     Item {
                         id: audioModule
                         anchors.verticalCenter: parent.verticalCenter
+                        visible: Flags.waybarShowAudio
                         width: barAudioRow.implicitWidth
                         height: 16 * pill.s
 
                         Row {
                             id: barAudioRow
                             anchors.centerIn: parent
-                            spacing: 3 * pill.s
+                            spacing: 3 * pill.s * pill.waybarDens
 
                             GlyphIcon {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -2310,14 +2592,14 @@ Item {
                     Item {
                         id: battModule
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: Battery.present
+                        visible: Battery.present && Flags.waybarShowBattery
                         width: barBattRow.implicitWidth
                         height: 16 * pill.s
 
                         Row {
                             id: barBattRow
                             anchors.centerIn: parent
-                            spacing: 3 * pill.s
+                            spacing: 3 * pill.s * pill.waybarDens
 
                             BatteryGlyph {
                                 anchors.verticalCenter: parent.verticalCenter
@@ -2352,7 +2634,9 @@ Item {
                     }
 
                     Item {
+                        id: awakeModule
                         anchors.verticalCenter: parent.verticalCenter
+                        visible: Flags.waybarShowAwake
                         width: 15 * pill.s
                         height: 15 * pill.s
 
@@ -2378,7 +2662,7 @@ Item {
                     Item {
                         id: wifiModule
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: pill.wifiDev !== null
+                        visible: pill.wifiDev !== null && Flags.waybarShowWifi
                         width: 15 * pill.s
                         height: 15 * pill.s
 
@@ -2411,7 +2695,7 @@ Item {
                     Item {
                         id: btModule
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: pill.btAdapter !== null
+                        visible: pill.btAdapter !== null && Flags.waybarShowBluetooth
                         width: 15 * pill.s
                         height: 15 * pill.s
 
@@ -2445,6 +2729,7 @@ Item {
                     Item {
                         id: inboxModule
                         anchors.verticalCenter: parent.verticalCenter
+                        visible: Flags.waybarShowInbox
                         width: 16 * pill.s
                         height: 16 * pill.s
 
@@ -2488,7 +2773,7 @@ Item {
                     Item {
                         id: mediaModule
                         anchors.verticalCenter: parent.verticalCenter
-                        visible: pill.hasMedia
+                        visible: pill.hasMedia && Flags.waybarShowMedia
                         width: 16 * pill.s
                         height: 16 * pill.s
 
@@ -3538,18 +3823,17 @@ Item {
             { name: "scratch", glyph: "type", label: "Scratch", on: Flags.pillShowScratch },
             { name: "wallpaper", glyph: "wallpaper", label: "Wall", on: Flags.pillShowWallpaper },
             { name: "sysmon", glyph: "monitor", label: "System", on: Flags.pillShowSysmon },
+            { name: "aiUsage", glyph: "robot", label: "AI", on: Flags.pillShowAi },
             { name: "recorder", glyph: "video", label: "Record", on: Flags.pillShowRecorder },
             { name: "timer", glyph: "stopwatch", label: "Timer", on: Flags.pillShowTimer },
             { name: "appearance", glyph: "cog", label: "Settings", on: true },
             { name: "power", glyph: "shutdown", label: "Power", on: Flags.pillShowPower }
         ]
 
-        x: pill.waybarCapsule
-            ? capsulePanel.mapToItem(pill, capsulePanel.width, 0).x - width
-            : pill.width - width - 10 * pill.s
-        y: pill.restH + 8 * pill.s
-        width: 296 * pill.s
-        height: drawerBody.implicitHeight + 28 * pill.s
+        x: pill.waybarDrawerX
+        y: pill.waybarDrawerY
+        width: pill.waybarDrawerW
+        height: pill.waybarDrawerH
         visible: opacity > 0.01
         opacity: open ? 1 : 0
         enabled: open
@@ -3559,12 +3843,16 @@ Item {
         }
         Behavior on opacity { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.cardEase } }
 
-        Rectangle {
+        WaybarPanel {
             anchors.fill: parent
             radius: 16 * pill.s
             color: pill.waybarPanel
-            border.width: 1
-            border.color: Theme.hairSoft
+            edgeColor: pill.waybarBorder
+            veilAlpha: pill.waybarVeil
+            shadowed: true
+            shadowBlur: 0.85
+            shadowVertical: 8 * pill.s
+            shadowOpacity: pill.waybarShadowOpacity
         }
 
         MouseArea {
@@ -3645,6 +3933,7 @@ Item {
             }
 
             Item {
+                visible: Flags.waybarShowLoad
                 width: parent.width
                 height: drawerLoad.implicitHeight
 
@@ -3830,7 +4119,7 @@ Item {
             Behavior on y { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.cardEase } }
         }
 
-        Rectangle {
+        WaybarPanel {
             id: surfaceBg
             anchors.fill: parent
             visible: pill.waybar || pill.launcherFloating || opacity > 0.01
@@ -3840,15 +4129,12 @@ Item {
             Behavior on opacity { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.cardEase } }
             radius: pill.launcherFloating ? 22 * pill.s : 16 * pill.s
             color: pill.waybarPanel
-            border.width: 1
-            border.color: Theme.hairSoft
-            layer.enabled: pill.launcherFloating && !pill.launcherFloatClosing
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: Qt.rgba(0, 0, 0, Theme.shadowOpacity)
-                shadowBlur: 0.85
-                shadowVerticalOffset: 10 * pill.s
-            }
+            edgeColor: pill.waybarBorder
+            veilAlpha: pill.waybarVeil
+            shadowed: (pill.waybar && pill.surfaceOpen) || (pill.launcherFloating && !pill.launcherFloatClosing)
+            shadowBlur: 0.85
+            shadowVertical: pill.launcherFloating ? 10 * pill.s : 8 * pill.s
+            shadowOpacity: pill.waybarShadowOpacity
         }
     }
 
@@ -4417,7 +4703,7 @@ sourceComponent: Media {
         suppressed: pill.surfaceOpen || pill.held
         recordFeedback: false
         expanded: pill.expanded
-        workspaceFlash: !pill.waybar
+        workspaceFlash: !pill.waybar || pill.hidden
         visible: false
         enabled: false
     }
@@ -4443,13 +4729,17 @@ sourceComponent: Media {
             }
         }
 
-        Rectangle {
+        WaybarPanel {
             anchors.fill: parent
             visible: pill.waybar
             radius: 16 * pill.s
             color: pill.waybarPanel
-            border.width: 1
-            border.color: Theme.hairSoft
+            edgeColor: pill.waybarBorder
+            veilAlpha: pill.waybarVeil
+            shadowed: true
+            shadowBlur: 0.85
+            shadowVertical: 6 * pill.s
+            shadowOpacity: pill.waybarShadowOpacity
         }
     }
 

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../Singletons"
 import "../components"
+import "../lib/waybar.js" as Waybar
 
 SettingsSurface {
     id: root
@@ -13,7 +14,11 @@ SettingsSurface {
 
     readonly property var allRows: [
         { item: pillRow, kind: "seg", vals: ["minimal", "classic", "system", "status", "strip", "waybar"], get: function () { return Flags.mainDisplay; }, set: function (v) { Flags.mainDisplay = v; } },
-        { item: waybarStyleRow, kind: "seg", vals: ["flat", "rail", "islands", "capsule", "minimal"], get: function () { return Flags.styleWaybar || "flat"; }, set: function (v) { Flags.styleWaybar = v; } },
+        { item: waybarStyleRow, kind: "seg", vals: ["flat", "rail", "islands", "capsule", "minimal"], get: function () { return Waybar.style(Flags.styleWaybar); }, set: function (v) { Flags.styleWaybar = v; } },
+        { item: waybarHeightRow, kind: "seg", vals: ["compact", "standard", "tall"], get: function () { return Flags.waybarHeight; }, set: function (v) { Flags.waybarHeight = v; } },
+        { item: waybarDensityRow, kind: "seg", vals: ["tight", "regular", "roomy"], get: function () { return Flags.waybarDensity; }, set: function (v) { Flags.waybarDensity = v; } },
+        { item: waybarWorkspaceRow, kind: "seg", vals: ["auto", "numbers", "kanji"], get: function () { return Flags.waybarWorkspaceStyle; }, set: function (v) { Flags.waybarWorkspaceStyle = v; } },
+        { item: waybarScrimRow, kind: "toggle", get: function () { return Flags.waybarScrim; }, set: function (v) { Flags.waybarScrim = v; } },
         { item: launcherStyleRow, kind: "seg", vals: ["default", "tiles", "rail", "spotlight", "console"], get: function () { return Flags.styleLauncher; }, set: function (v) { Flags.styleLauncher = v; } },
         { item: launcherPositionRow, kind: "seg", vals: ["auto", "topLeft", "topRight", "center", "bottomLeft", "bottomCenter", "bottomRight"], get: function () { return Flags.launcherPosition; }, set: function (v) { Flags.launcherPosition = v; } },
         { item: mediaStyleRow, kind: "seg", vals: ["default", "rail", "sleeve", "ledger", "matrix", "title"], get: function () { return Flags.styleMedia; }, set: function (v) { Flags.styleMedia = v; } },
@@ -25,6 +30,7 @@ SettingsSurface {
 
     readonly property var visibleRows: {
         void Flags.mainDisplay;
+        void Flags.styleWaybar;
         const out = [];
         for (const r of root.allRows) {
             if (r.item && r.item.visible !== false)
@@ -80,11 +86,98 @@ SettingsSurface {
                 { label: "Capsule", value: "capsule" },
                 { label: "Minimal", value: "minimal" }
             ]
-            value: Flags.styleWaybar || "flat"
+            value: Waybar.style(Flags.styleWaybar)
             onChipClicked: waybarStyleDrop.open = !waybarStyleDrop.open
             onPicked: (v) => {
                 Flags.styleWaybar = v
             }
+        }
+    }
+
+    SettingsRow {
+        id: waybarHeightRow
+        surface: root
+        glyph: "高"
+        name: "Waybar height"
+        sub: "Height of the bar band; pill faces keep their size"
+        visible: Flags.mainDisplay === "waybar"
+
+        Dropdown {
+            id: waybarHeightDrop
+            s: root.s
+            options: [
+                { label: "Compact · 34", value: "compact" },
+                { label: "Standard · 38", value: "standard" },
+                { label: "Tall · 44", value: "tall" }
+            ]
+            value: Flags.waybarHeight
+            onChipClicked: waybarHeightDrop.open = !waybarHeightDrop.open
+            onPicked: (v) => {
+                Flags.waybarHeight = v
+            }
+        }
+    }
+
+    SettingsRow {
+        id: waybarDensityRow
+        surface: root
+        glyph: "密"
+        name: "Waybar density"
+        sub: "Spacing between bar modules"
+        visible: Flags.mainDisplay === "waybar"
+
+        Dropdown {
+            id: waybarDensityDrop
+            s: root.s
+            options: [
+                { label: "Tight", value: "tight" },
+                { label: "Regular", value: "regular" },
+                { label: "Roomy", value: "roomy" }
+            ]
+            value: Flags.waybarDensity
+            onChipClicked: waybarDensityDrop.open = !waybarDensityDrop.open
+            onPicked: (v) => {
+                Flags.waybarDensity = v
+            }
+        }
+    }
+
+    SettingsRow {
+        id: waybarWorkspaceRow
+        surface: root
+        glyph: "番"
+        name: "Waybar workspaces"
+        sub: "Workspace labels; Auto uses kanji for Rail"
+        visible: Flags.mainDisplay === "waybar"
+
+        Dropdown {
+            id: waybarWorkspaceDrop
+            s: root.s
+            options: [
+                { label: "Auto", value: "auto" },
+                { label: "Numbers", value: "numbers" },
+                { label: "Kanji", value: "kanji" }
+            ]
+            value: Flags.waybarWorkspaceStyle
+            onChipClicked: waybarWorkspaceDrop.open = !waybarWorkspaceDrop.open
+            onPicked: (v) => {
+                Flags.waybarWorkspaceStyle = v
+            }
+        }
+    }
+
+    SettingsRow {
+        id: waybarScrimRow
+        surface: root
+        glyph: "幕"
+        name: "Minimal scrim"
+        sub: "Soft theme-aware backdrop behind the Minimal bar"
+        visible: Flags.mainDisplay === "waybar" && Waybar.style(Flags.styleWaybar) === "minimal"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarScrim
+            onToggled: Flags.waybarScrim = !Flags.waybarScrim
         }
     }
 

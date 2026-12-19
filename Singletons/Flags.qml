@@ -83,6 +83,14 @@ Singleton {
     property alias styleScratch: adapter.styleScratch
     property alias styleLock: adapter.styleLock
     property alias styleWaybar: adapter.styleWaybar
+    //* Waybar bar height: "compact" (34), "standard" (38) or "tall" (44).
+    property alias waybarHeight: adapter.waybarHeight
+    //* Waybar module spacing: "tight", "regular" or "roomy".
+    property alias waybarDensity: adapter.waybarDensity
+    //* Waybar workspace labels: "auto" (Rail uses kanji), "numbers" or "kanji".
+    property alias waybarWorkspaceStyle: adapter.waybarWorkspaceStyle
+    //* Subtle theme-aware backdrop behind the Minimal waybar style.
+    property alias waybarScrim: adapter.waybarScrim
     //* Launcher face: "default", "tiles", "rail", "spotlight" or "console".
     property alias styleLauncher: adapter.styleLauncher
     //* Where the launcher opens: "auto" morphs in place, otherwise top/center/bottom anchors.
@@ -104,6 +112,15 @@ Singleton {
     //* Hover-row AI usage chip: plan limits and local token totals for the agents in use.
     property alias pillShowAi: adapter.pillShowAi
     property alias pillShowFileTray: adapter.pillShowFileTray
+    //* Waybar module toggles. Workspaces, clock, recording chip and drawer chevron stay visible.
+    property alias waybarShowLoad: adapter.waybarShowLoad
+    property alias waybarShowAudio: adapter.waybarShowAudio
+    property alias waybarShowBattery: adapter.waybarShowBattery
+    property alias waybarShowWifi: adapter.waybarShowWifi
+    property alias waybarShowBluetooth: adapter.waybarShowBluetooth
+    property alias waybarShowInbox: adapter.waybarShowInbox
+    property alias waybarShowAwake: adapter.waybarShowAwake
+    property alias waybarShowMedia: adapter.waybarShowMedia
 
         property alias lockShowAvatar: adapter.lockShowAvatar
         property alias lockShowWifi: adapter.lockShowWifi
@@ -207,6 +224,10 @@ Singleton {
             property string styleScratch: "default"
             property string styleLock: "default"
             property string styleWaybar: "flat"
+            property string waybarHeight: "standard"
+            property string waybarDensity: "regular"
+            property string waybarWorkspaceStyle: "auto"
+            property bool waybarScrim: true
             property string styleLauncher: "default"
             property string launcherPosition: "auto"
             property string dockLauncherPosition: "center"
@@ -224,6 +245,14 @@ Singleton {
             property bool pillShowTimer: true
             property bool pillShowAi: true
             property bool pillShowFileTray: true
+            property bool waybarShowLoad: true
+            property bool waybarShowAudio: true
+            property bool waybarShowBattery: true
+            property bool waybarShowWifi: true
+            property bool waybarShowBluetooth: true
+            property bool waybarShowInbox: true
+            property bool waybarShowAwake: true
+            property bool waybarShowMedia: true
             property bool lockShowAvatar: true
             property bool lockShowWifi: true
             property bool lockShowBattery: true

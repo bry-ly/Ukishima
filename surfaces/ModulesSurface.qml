@@ -9,7 +9,9 @@ SettingsSurface {
 
     backSurface: "display"
 
-    rows: [
+    rows: root.visibleRows
+
+    readonly property var allRows: [
         { item: sysmonRow, kind: "toggle", get: function () { return Flags.pillShowSysmon; }, set: function (v) { Flags.pillShowSysmon = v; } },
         { item: aiRow, kind: "toggle", get: function () { return Flags.pillShowAi; }, set: function (v) { Flags.pillShowAi = v; } },
         { item: recRow, kind: "toggle", get: function () { return Flags.pillShowRecorder; }, set: function (v) { Flags.pillShowRecorder = v; } },
@@ -19,8 +21,26 @@ SettingsSurface {
         { item: launchRow, kind: "toggle", get: function () { return Flags.pillShowLauncher; }, set: function (v) { Flags.pillShowLauncher = v; } },
         { item: emojiRow, kind: "toggle", get: function () { return Flags.pillShowEmoji; }, set: function (v) { Flags.pillShowEmoji = v; } },
         { item: fileTrayRow, kind: "toggle", get: function () { return Flags.pillShowFileTray; }, set: function (v) { Flags.pillShowFileTray = v; } },
+        { item: waybarLoadRow, kind: "toggle", get: function () { return Flags.waybarShowLoad; }, set: function (v) { Flags.waybarShowLoad = v; } },
+        { item: waybarAudioRow, kind: "toggle", get: function () { return Flags.waybarShowAudio; }, set: function (v) { Flags.waybarShowAudio = v; } },
+        { item: waybarBatteryRow, kind: "toggle", get: function () { return Flags.waybarShowBattery; }, set: function (v) { Flags.waybarShowBattery = v; } },
+        { item: waybarWifiRow, kind: "toggle", get: function () { return Flags.waybarShowWifi; }, set: function (v) { Flags.waybarShowWifi = v; } },
+        { item: waybarBluetoothRow, kind: "toggle", get: function () { return Flags.waybarShowBluetooth; }, set: function (v) { Flags.waybarShowBluetooth = v; } },
+        { item: waybarInboxRow, kind: "toggle", get: function () { return Flags.waybarShowInbox; }, set: function (v) { Flags.waybarShowInbox = v; } },
+        { item: waybarAwakeRow, kind: "toggle", get: function () { return Flags.waybarShowAwake; }, set: function (v) { Flags.waybarShowAwake = v; } },
+        { item: waybarMediaRow, kind: "toggle", get: function () { return Flags.waybarShowMedia; }, set: function (v) { Flags.waybarShowMedia = v; } },
         { item: powerRow, kind: "toggle", get: function () { return Flags.pillShowPower; }, set: function (v) { Flags.pillShowPower = v; } }
     ]
+
+    readonly property var visibleRows: {
+        void Flags.mainDisplay;
+        const out = [];
+        for (const r of root.allRows) {
+            if (r.item && r.item.visible !== false)
+                out.push(r);
+        }
+        return out;
+    }
 
     glyph: "器"
     title: "TOGGLE MODULES"
@@ -140,6 +160,118 @@ SettingsSurface {
             s: root.s
             on: Flags.pillShowFileTray
             onToggled: Flags.pillShowFileTray = !Flags.pillShowFileTray
+        }
+    }
+
+    SettingsRow {
+        id: waybarLoadRow
+        surface: root
+        name: "Waybar load"
+        icon: "monitor"
+        visible: Flags.mainDisplay === "waybar"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowLoad
+            onToggled: Flags.waybarShowLoad = !Flags.waybarShowLoad
+        }
+    }
+
+    SettingsRow {
+        id: waybarAudioRow
+        surface: root
+        name: "Waybar audio"
+        icon: "speaker"
+        visible: Flags.mainDisplay === "waybar"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowAudio
+            onToggled: Flags.waybarShowAudio = !Flags.waybarShowAudio
+        }
+    }
+
+    SettingsRow {
+        id: waybarBatteryRow
+        surface: root
+        name: "Waybar battery"
+        icon: "bolt"
+        visible: Flags.mainDisplay === "waybar"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowBattery
+            onToggled: Flags.waybarShowBattery = !Flags.waybarShowBattery
+        }
+    }
+
+    SettingsRow {
+        id: waybarWifiRow
+        surface: root
+        name: "Waybar Wi-Fi"
+        icon: "wifi"
+        visible: Flags.mainDisplay === "waybar"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowWifi
+            onToggled: Flags.waybarShowWifi = !Flags.waybarShowWifi
+        }
+    }
+
+    SettingsRow {
+        id: waybarBluetoothRow
+        surface: root
+        name: "Waybar Bluetooth"
+        icon: "bluetooth"
+        visible: Flags.mainDisplay === "waybar"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowBluetooth
+            onToggled: Flags.waybarShowBluetooth = !Flags.waybarShowBluetooth
+        }
+    }
+
+    SettingsRow {
+        id: waybarInboxRow
+        surface: root
+        name: "Waybar inbox"
+        icon: "inbox"
+        visible: Flags.mainDisplay === "waybar"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowInbox
+            onToggled: Flags.waybarShowInbox = !Flags.waybarShowInbox
+        }
+    }
+
+    SettingsRow {
+        id: waybarAwakeRow
+        surface: root
+        name: "Waybar keep awake"
+        icon: "awake"
+        visible: Flags.mainDisplay === "waybar"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowAwake
+            onToggled: Flags.waybarShowAwake = !Flags.waybarShowAwake
+        }
+    }
+
+    SettingsRow {
+        id: waybarMediaRow
+        surface: root
+        name: "Waybar media"
+        icon: "play"
+        visible: Flags.mainDisplay === "waybar"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowMedia
+            onToggled: Flags.waybarShowMedia = !Flags.waybarShowMedia
         }
     }
 

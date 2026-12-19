@@ -24,7 +24,7 @@ SettingsSurface {
         surface: root
         name: "Transparency mode"
         icon: "droplet"
-        sub: "Translucent pill · desktop shows through"
+        sub: "Translucent pill and waybar · desktop shows through"
 
         LinkToggle {
             s: root.s
@@ -36,9 +36,9 @@ SettingsSurface {
     SettingsRow {
         id: opacityRow
         surface: root
-        name: "Pill opacity"
+        name: "Pill & waybar opacity"
         icon: "layers"
-        sub: "Surface opacity of the pill material"
+        sub: "Surface opacity of the pill and waybar material"
 
         Dropdown {
             id: opacityDrop
@@ -59,7 +59,7 @@ SettingsSurface {
         surface: root
         name: "Contrast"
         icon: "type"
-        sub: "Extra contrast for copy on the glass"
+        sub: "Extra contrast for copy on glass, pill and waybar"
         enabled: Flags.glass
         last: true
 

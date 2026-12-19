@@ -123,3 +123,9 @@ qs -p ~/.local/share/quickshell/ukishima ipc call ukishima osd "" wifi "Connecte
 ```
 
 Locking is started with `scripts/lock.sh`; it is not an IPC surface. `awww-daemon` can be started at login or left for the shell to start on demand.
+
+## Waybar display
+
+Choose **Waybar** as the pill display under **Settings → Appearance → Surface Styles**. The same page selects the chrome style (Flat, Rail, Islands, Capsule or Minimal), bar height (Compact, Standard or Tall), module density, workspace labels (Auto, Numbers or Kanji), and the Minimal scrim. Toggle individual Waybar modules under **Settings → Modules** — workspaces, clock, recording chip and drawer chevron stay visible. Glass material, opacity and contrast under **Settings → Glass** apply to Waybar as well.
+
+Clicking the bar or its chevron toggles the drawer; module clicks and IPC surface calls open surfaces in popups anchored under the bar, clamped to the screen edges. While the bar is retracted by auto-hide, workspace switches can still show the workspace OSD according to **Interface → Workspace OSD**; `hide` closes the open surface or drawer.

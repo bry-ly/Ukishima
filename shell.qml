@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import "Singletons"
 import "components"
 import "surfaces"
+import "lib/waybar.js" as Waybar
 
 ShellRoot {
     id: root
@@ -36,7 +37,7 @@ ShellRoot {
     Binding {
         target: Sysmon
         property: "ambient"
-        value: Flags.mainDisplay === "waybar"
+        value: Flags.mainDisplay === "waybar" && Flags.waybarShowLoad
     }
 
     property int battNotifiedBelow: 100
@@ -349,12 +350,15 @@ ShellRoot {
             readonly property real s: modelData ? (modelData.height / 1080) * Flags.uiScale : 1
             readonly property real topGap: 8 * Flags.topGap * s
             readonly property real restFaceH: 44 * s
+            readonly property real barH: (Flags.mainDisplay === "waybar"
+                ? Waybar.heightPx(Flags.waybarHeight) : 38) * s
 
             readonly property real reservedH: (Flags.mainDisplay === "strip" || Flags.mainDisplay === "waybar")
-                ? Math.max(0, restFaceH - 12 * (1 - Flags.appGap) * s)
+                ? Math.max(barH, barH + 6 * s - 12 * (1 - Flags.appGap) * s)
                 : Math.max(0, restFaceH + topGap - 12 * (1 - Flags.appGap) * s)
 
-            readonly property real gameBarH: 34 * s
+            readonly property real gameBarH: (Flags.mainDisplay === "waybar"
+                ? Waybar.heightPx(Flags.waybarHeight) : 34) * s
 
             readonly property bool monFullscreen: root.fullscreenOn(modelData.name)
             readonly property real bandH: monFullscreen ? 0 : (Flags.gameMode ? gameBarH : (Flags.autoHide ? 0 : reservedH))
@@ -464,11 +468,30 @@ ShellRoot {
             }
             Region {
                 id: pillRegion
-                readonly property real baseW: Math.max(pill.width, pill.targetW)
-                x: pill.x + (pill.width - baseW) / 2
-                y: pill.y
-                width: baseW + pill.inputPadRight
-                height: Math.max(pill.height, pill.targetH)
+                Region {
+                    x: pill.x + pill.hitA.x
+                    y: pill.y + pill.hitA.y
+                    width: pill.hitA.w
+                    height: pill.hitA.h
+                }
+                Region {
+                    x: pill.x + pill.hitB.x
+                    y: pill.y + pill.hitB.y
+                    width: pill.hitB.w
+                    height: pill.hitB.h
+                }
+                Region {
+                    x: pill.x + pill.hitC.x
+                    y: pill.y + pill.hitC.y
+                    width: pill.hitC.w
+                    height: pill.hitC.h
+                }
+                Region {
+                    x: pill.x + pill.hitDrawer.x
+                    y: pill.y + pill.hitDrawer.y
+                    width: pill.hitDrawer.w
+                    height: pill.hitDrawer.h
+                }
             }
 
             Region {
@@ -479,10 +502,28 @@ ShellRoot {
                 height: revealRegion.height
 
                 Region {
-                    x: pillRegion.x
-                    y: pillRegion.y
-                    width: pillRegion.width
-                    height: pillRegion.height
+                    x: pill.x + pill.hitA.x
+                    y: pill.y + pill.hitA.y
+                    width: pill.hitA.w
+                    height: pill.hitA.h
+                }
+                Region {
+                    x: pill.x + pill.hitB.x
+                    y: pill.y + pill.hitB.y
+                    width: pill.hitB.w
+                    height: pill.hitB.h
+                }
+                Region {
+                    x: pill.x + pill.hitC.x
+                    y: pill.y + pill.hitC.y
+                    width: pill.hitC.w
+                    height: pill.hitC.h
+                }
+                Region {
+                    x: pill.x + pill.hitDrawer.x
+                    y: pill.y + pill.hitDrawer.y
+                    width: pill.hitDrawer.w
+                    height: pill.hitDrawer.h
                 }
             }
 
@@ -490,10 +531,28 @@ ShellRoot {
                 id: toastRegion
 
                 Region {
-                    x: pillRegion.x
-                    y: pillRegion.y
-                    width: pill.hidden ? 0 : pillRegion.width
-                    height: pill.hidden ? 0 : pillRegion.height
+                    x: pill.x + pill.hitA.x
+                    y: pill.y + pill.hitA.y
+                    width: pill.hidden ? 0 : pill.hitA.w
+                    height: pill.hidden ? 0 : pill.hitA.h
+                }
+                Region {
+                    x: pill.x + pill.hitB.x
+                    y: pill.y + pill.hitB.y
+                    width: pill.hidden ? 0 : pill.hitB.w
+                    height: pill.hidden ? 0 : pill.hitB.h
+                }
+                Region {
+                    x: pill.x + pill.hitC.x
+                    y: pill.y + pill.hitC.y
+                    width: pill.hidden ? 0 : pill.hitC.w
+                    height: pill.hidden ? 0 : pill.hitC.h
+                }
+                Region {
+                    x: pill.x + pill.hitDrawer.x
+                    y: pill.y + pill.hitDrawer.y
+                    width: pill.hidden ? 0 : pill.hitDrawer.w
+                    height: pill.hidden ? 0 : pill.hitDrawer.h
                 }
                 Region {
                     x: revealRegion.x
@@ -523,8 +582,7 @@ ShellRoot {
                         ScreenRec.quickChoosing = false;
                         ScreenRec.quickScreenChoosing = false;
                     } else if (overlay.surfaceOpen) {
-                        const insideBar = mouse.x >= pillRegion.x && mouse.x <= pillRegion.x + pillRegion.width
-                            && mouse.y >= pillRegion.y && mouse.y <= pillRegion.y + pillRegion.height;
+                        const insideBar = pill.hitAt(mouse.x - pill.x, mouse.y - pill.y);
                         const insidePopup = pill.waybar
                             && mouse.x >= pill.waybarPopupX && mouse.x <= pill.waybarPopupX + pill.waybarPopupW
                             && mouse.y >= pill.waybarPopupY && mouse.y <= pill.waybarPopupY + pill.waybarPopupH;
@@ -542,7 +600,7 @@ ShellRoot {
                             pill.expandLatch = false;
                         } else if (pill.waybar && insidePopup && mouse.y <= pill.waybarPopupY + 40 * pill.s)
                             pill.surfaceBack();
-                        else if (!pill.waybar && !insideFloat && insideBar && mouse.y <= pillRegion.y + 40 * pill.s)
+                        else if (!pill.waybar && !insideFloat && insideBar && mouse.y <= pill.y + 40 * pill.s)
                             pill.surfaceBack();
                         else if (pill.waybar && insideBar) {
                             pill.closeWaybarDrawer();
@@ -582,9 +640,7 @@ ShellRoot {
                     enabled: !overlay.surfaceOpen && !pill.pinned && !overlay.hoverSuppress
                     readonly property bool inHoverZone: {
                         const p = point.position;
-                        const inPill = p.x >= pillRegion.x && p.x <= pillRegion.x + pillRegion.width
-                            && p.y >= pillRegion.y && p.y <= pillRegion.y + pillRegion.height;
-                        if (inPill)
+                        if (pill.hitAt(p.x - pill.x, p.y - pill.y))
                             return true;
                         return Flags.autoHide
                             && p.x >= revealRegion.x && p.x <= revealRegion.x + revealRegion.width
@@ -801,7 +857,7 @@ ShellRoot {
 
                     y: atTop
                         ? ((pill.stripBar || pill.mode === "game") ? pill.restH + 8 * overlay.s
-                            : (pill.waybar ? (pill.hidden ? 12 * overlay.s : pill.restH + 8 * overlay.s)
+                            : (pill.waybar ? (pill.hidden ? 12 * overlay.s : pill.waybarPopupYBase)
                                 : overlay.topGap + (pill.hidden ? 0 : pill.restH + 8 * overlay.s)))
                         : parent.height - height - 26 * overlay.s
                     Behavior on y {
@@ -815,7 +871,7 @@ ShellRoot {
                     s: overlay.s
                     screenName: overlay.modelData.name
                     expanded: pill.expanded
-                    workspaceFlash: !pill.waybar
+                    workspaceFlash: !pill.waybar || pill.hidden
                     suppressed: overlay.surfaceOpen || pill.held || pill.osdHardSuppressed
                     hardSuppressed: pill.osdHardSuppressed
                 }
