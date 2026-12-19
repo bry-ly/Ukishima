@@ -30,7 +30,9 @@ Item {
     readonly property color fillColor: root.low ? "#ff3b30" : "#34c759"
     readonly property color bodyColor: Qt.alpha(Theme.cream, 0.35)
     readonly property color inkColor: Theme.cream
-    readonly property real bodyW: (root.showPercent ? 34 : 22) * root.s
+    //* Keep the shell a fixed width whether the percentage is hidden or shown,
+    //* so toggling the number never resizes the status pill.
+    readonly property real bodyW: 34 * root.s
 
     visible: Battery.present
     implicitWidth: root.bodyW + 3 * root.s
@@ -48,10 +50,6 @@ Item {
         radius: 6 * root.s
         color: root.bodyColor
         clip: true
-
-        Behavior on width {
-            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-        }
 
         Rectangle {
             anchors.left: parent.left
