@@ -11,11 +11,15 @@ Item {
     property string counterText: ""
 
     property bool horizontalNav: false
+    /** Emit movedAxis(dx, dy) for arrow keys instead of moved(delta). */
+    property bool axisNav: false
+    property string fontFamily: Theme.font
     readonly property alias input: field
     property alias text: field.text
     default property alias rightContent: rightSlot.data
 
     signal moved(int delta)
+    signal movedAxis(int dx, int dy)
     signal accepted()
     signal dismissed()
     signal keyPressed(var event)
@@ -48,7 +52,7 @@ Item {
         padding: 0
         verticalAlignment: TextInput.AlignVCenter
         color: Theme.cream
-        font.family: Theme.font
+        font.family: root.fontFamily
         font.pixelSize: 12.5 * root.s
         placeholderText: root.placeholder
         placeholderTextColor: Theme.faint
@@ -72,13 +76,16 @@ Item {
                 opacity: parent.blinkOn ? 1 : 0
             }
         }
-        Keys.onUpPressed: root.moved(-1)
-        Keys.onDownPressed: root.moved(1)
+        Keys.onUpPressed: root.axisNav ? root.movedAxis(0, -1) : root.moved(-1)
+        Keys.onDownPressed: root.axisNav ? root.movedAxis(0, 1) : root.moved(1)
         Keys.onPressed: (e) => {
             root.keyPressed(e);
             if (e.accepted)
                 return;
-            if (root.horizontalNav && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) {
+            if (root.axisNav && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) {
+                root.movedAxis(e.key === Qt.Key_Right ? 1 : -1, 0);
+                e.accepted = true;
+            } else if (root.horizontalNav && (e.key === Qt.Key_Left || e.key === Qt.Key_Right)) {
                 root.moved(e.key === Qt.Key_Right ? 1 : -1);
                 e.accepted = true;
             } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {

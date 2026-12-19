@@ -193,6 +193,45 @@ ShellRoot {
         return Flags.dockEnabled && !root.fullscreenOn(mon) && !Flags.gameMode;
     }
 
+    readonly property var dockLauncherPositions: [
+        "center", "aboveDock", "topLeft", "topRight", "bottomLeft", "bottomRight"
+    ]
+
+    function normalizedDockLauncherPosition() {
+        return root.dockLauncherPositions.indexOf(Flags.dockLauncherPosition) >= 0
+            ? Flags.dockLauncherPosition : "center";
+    }
+
+    function dockClearance(screenHeight) {
+        const sd = (screenHeight / 1080) * Flags.dockUiScale;
+        return ((Flags.dockMinimal ? 58 : 68) + 4 * Flags.topGap + 12 * Flags.dockGap) * sd;
+    }
+
+    function dockLauncherOffsetX(win, panel, dockItem) {
+        const pos = root.normalizedDockLauncherPosition();
+        const margin = 20 * (dockItem ? dockItem.s : win.s);
+        if (pos === "topLeft" || pos === "bottomLeft")
+            return margin + panel.width / 2 - win.width / 2;
+        if (pos === "topRight" || pos === "bottomRight")
+            return win.width - margin - panel.width / 2 - win.width / 2;
+        return 0;
+    }
+
+    function dockLauncherOffsetY(win, panel, dockItem) {
+        const pos = root.normalizedDockLauncherPosition();
+        const s = dockItem ? dockItem.s : win.s;
+        const margin = 20 * s;
+        const clear = root.dockBarShown(win.modelData.name) ? root.dockClearance(win.height) + 10 * s : margin;
+        let cy = win.height / 2;
+        if (pos === "topLeft" || pos === "topRight")
+            cy = margin + panel.height / 2;
+        else if (pos === "bottomLeft" || pos === "bottomRight")
+            cy = win.height - clear - panel.height / 2;
+        else if (pos === "aboveDock" && dockItem)
+            cy = dockItem.y - dockItem.panelGap - panel.height / 2;
+        return cy - win.height / 2;
+    }
+
     IpcHandler {
         target: "ukishima"
         function mixer(mon: string): void { root.toggleSurface(mon, "mixer"); }
@@ -376,6 +415,18 @@ ShellRoot {
             readonly property bool surfaceOpen: surface.length > 0
             readonly property bool qrHere: WifiShare.open && WifiShare.monitor === modelData.name
             readonly property bool modal: surfaceOpen || qrHere || pill.held || pill.quickChoosing || pill.expandLatch || pickerHere
+            property bool hoverSuppress: false
+
+            Timer {
+                id: hoverSuppressTimer
+                interval: 180
+                onTriggered: {
+                    overlay.hoverSuppress = false;
+                    pill.hovered = false;
+                    pill.hoverLatch = false;
+                    pill.expandLatch = false;
+                }
+            }
 
             readonly property bool pickerHere: Selector.open && Selector.owner === ("pill:" + modelData.name)
 
@@ -477,11 +528,21 @@ ShellRoot {
                         const insidePopup = pill.waybar
                             && mouse.x >= pill.waybarPopupX && mouse.x <= pill.waybarPopupX + pill.waybarPopupW
                             && mouse.y >= pill.waybarPopupY && mouse.y <= pill.waybarPopupY + pill.waybarPopupH;
-                        if (!insideBar && !insidePopup)
+                        const fx = pill.launcherCardX;
+                        const fy = pill.launcherCardY;
+                        const insideFloat = pill.launcherFloating
+                            && mouse.x >= fx && mouse.x <= fx + pill.launcherCardW
+                            && mouse.y >= fy && mouse.y <= fy + pill.launcherCardH;
+                        if (!insideBar && !insidePopup && !insideFloat) {
                             root.close();
-                        else if (pill.waybar && insidePopup && mouse.y <= pill.waybarPopupY + 40 * pill.s)
+                            overlay.hoverSuppress = true;
+                            hoverSuppressTimer.restart();
+                            pill.hovered = false;
+                            pill.hoverLatch = false;
+                            pill.expandLatch = false;
+                        } else if (pill.waybar && insidePopup && mouse.y <= pill.waybarPopupY + 40 * pill.s)
                             pill.surfaceBack();
-                        else if (!pill.waybar && insideBar && mouse.y <= pillRegion.y + 40 * pill.s)
+                        else if (!pill.waybar && !insideFloat && insideBar && mouse.y <= pillRegion.y + 40 * pill.s)
                             pill.surfaceBack();
                         else if (pill.waybar && insideBar) {
                             pill.closeWaybarDrawer();
@@ -518,12 +579,23 @@ ShellRoot {
                 focus: overlay.surfaceOpen || pill.quickChoosing || overlay.pickerHere
 
                 HoverHandler {
-                    enabled: !overlay.surfaceOpen && !pill.pinned
-                    onHoveredChanged: {
-                        if (enabled) {
-                            pill.hovered = hovered;
-                        }
+                    enabled: !overlay.surfaceOpen && !pill.pinned && !overlay.hoverSuppress
+                    readonly property bool inHoverZone: {
+                        const p = point.position;
+                        const inPill = p.x >= pillRegion.x && p.x <= pillRegion.x + pillRegion.width
+                            && p.y >= pillRegion.y && p.y <= pillRegion.y + pillRegion.height;
+                        if (inPill)
+                            return true;
+                        return Flags.autoHide
+                            && p.x >= revealRegion.x && p.x <= revealRegion.x + revealRegion.width
+                            && p.y >= revealRegion.y && p.y <= revealRegion.y + revealRegion.height;
                     }
+                    function sync() {
+                        if (enabled)
+                            pill.hovered = hovered && inHoverZone;
+                    }
+                    onHoveredChanged: sync()
+                    onPointChanged: sync()
                 }
                 Keys.onEscapePressed: {
                     if (Selector.open) {
@@ -534,6 +606,11 @@ ShellRoot {
                         pill.quickBack();
                     } else {
                         root.close();
+                        overlay.hoverSuppress = true;
+                        hoverSuppressTimer.restart();
+                        pill.hovered = false;
+                        pill.hoverLatch = false;
+                        pill.expandLatch = false;
                     }
                 }
                 Keys.onUpPressed: (e) => {
@@ -883,18 +960,21 @@ ShellRoot {
                 onRequestDockLauncher: {
                     if (dockWin.dockPanelAlive && dockWin.dockSurface === "dockLauncher") {
                         dock.closeSettings()
+                        dock.launcherOpen = false
                         dockWin.dockPanelAlive = false
                         dock.settingsOpen = false
                         dockWin.dockSurface = "dockSettings"
                     } else {
                         dockWin.dockSurface = "dockLauncher"
                         dockWin.dockPanelAlive = true
+                        dock.launcherOpen = true
                         dock.settingsOpen = false
                     }
                 }
 
                 onRequestLauncherDismiss: {
                     if (dockWin.dockPanelAlive && dockWin.dockSurface === "dockLauncher") {
+                        dock.launcherOpen = false
                         dockWin.dockPanelAlive = false
                         dockWin.dockSurface = "dockSettings"
                     }
@@ -985,9 +1065,11 @@ ShellRoot {
                 DockAppLauncher {
                     s: dock.s
                     pal: dock.dockPal
+                    introDir: (Flags.dockLauncherPosition === "topLeft" || Flags.dockLauncherPosition === "topRight") ? -1 : 1
                     open: dockWin.dockPanelAlive && dockWin.dockSurface === "dockLauncher"
                     onRequestClose: {
                         dock.closeSettings()
+                        dock.launcherOpen = false
                         dockWin.dockPanelAlive = false
                         dock.settingsOpen = false
                         dockWin.dockSurface = "dockSettings"
@@ -1023,6 +1105,8 @@ ShellRoot {
                 z: 250
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
+                anchors.horizontalCenterOffset: root.dockLauncherOffsetX(dockWin, dockLauncherPanel, dock)
+                anchors.verticalCenterOffset: root.dockLauncherOffsetY(dockWin, dockLauncherPanel, dock)
                 sourceComponent: compDockLauncher
             }
 
@@ -1032,6 +1116,7 @@ ShellRoot {
                 visible: dockWin.dockPanelAlive
                 onClicked: {
                     if (dockWin.dockSurface === "dockLauncher") {
+                        dock.launcherOpen = false;
                         dockWin.dockPanelAlive = false;
                         dockWin.dockSurface = "dockSettings";
                     } else {

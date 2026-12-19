@@ -16,8 +16,8 @@ Explore the animated showcase, features and settings on the [Ukishima website](h
 
 ## Features
 
-- **Pill** — hovering expands it into a row of modules; surfaces open from the pill and fold back into it when dismissed. Right-clicking the pill cycles through the media surface, the timer, and up to two more surfaces chosen under **Settings → Interface → Right-click**.
-- **Dock** — pinned and running apps, hover magnification, window previews, auto-hide, and its own theme.
+- **Pill** — hovering expands it into a row of modules; surfaces open from the pill and fold back into it when dismissed. Right-clicking the pill cycles through the media surface, the timer, and up to two more surfaces chosen under **Settings → Interface → Right-click**. The launcher offers five faces (Default, Tiles, Rail, Spotlight, Console) and seven positions (auto from the pill, corners, center and bottom edges) under **Settings → Appearance → Surface Styles**.
+- **Dock** — pinned and running apps, hover magnification, window previews, auto-hide, and its own theme. Its Apps panel can open centered, above the dock or in a screen corner under **Dock → Behavior**.
 - **Surfaces** — launcher, emoji, weather, calendar, media player, mixer, utilities (screenshots, colour picker and quick toggles), wallpaper browser and Wallhaven search, screen recorder (with live OSD and status indicator, timer optional), clipboard, Wi-Fi (with a scannable share QR), Bluetooth, battery (with charging limit on supported hardware), power menu, system monitor, scratchpad, file tray, profile and settings.
 - **Keybindings cheatsheet** — a searchable, scrollable list of Hyprland binds under **Interface → Keybindings** (or `page "" keybinds`).
 - **System tools** — default-app pickers driven by `~/.config/hypr/variables.lua`, mirroring picks to `xdg-mime`, plus cursor theme selection.

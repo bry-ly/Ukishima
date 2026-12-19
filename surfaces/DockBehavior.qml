@@ -14,7 +14,8 @@ DockPanel {
         { item: autoHideRow, kind: "toggle", get: function () { return Flags.dockAutoHide; }, set: function (v) { Flags.dockAutoHide = v; } },
         { item: scaleRow, kind: "seg", vals: [0.9, 1.0, 1.1, 1.25], get: function () { return Flags.dockUiScale; }, set: function (v) { Flags.dockUiScale = v; } },
         { item: gapRow, kind: "seg", vals: [0.25, 0.5, 1.0, 1.5], get: function () { return Flags.dockGap; }, set: function (v) { Flags.dockGap = v; } },
-        { item: minimalRow, kind: "toggle", get: function () { return Flags.dockMinimal; }, set: function (v) { Flags.dockMinimal = v; } }
+        { item: minimalRow, kind: "toggle", get: function () { return Flags.dockMinimal; }, set: function (v) { Flags.dockMinimal = v; } },
+        { item: positionRow, kind: "seg", vals: ["center", "aboveDock", "topLeft", "topRight", "bottomLeft", "bottomRight"], get: function () { return Flags.dockLauncherPosition; }, set: function (v) { Flags.dockLauncherPosition = v; } }
     ]
 
     Column {
@@ -88,13 +89,38 @@ DockPanel {
             surface: root
             name: "Minimal dock"
             icon: "dot"
-            last: true
 
             LinkToggle {
                 s: root.s
                 pal: root.pal
                 on: Flags.dockMinimal
                 onToggled: Flags.dockMinimal = !Flags.dockMinimal
+            }
+        }
+
+        SettingsRow {
+            id: positionRow
+            surface: root
+            name: "App launcher"
+            sub: "Where the dock Apps panel opens"
+            icon: "monitor"
+            last: true
+
+            Dropdown {
+                id: positionDrop
+                s: root.s
+                pal: root.pal
+                options: [
+                    { label: "Center", value: "center" },
+                    { label: "Above dock", value: "aboveDock" },
+                    { label: "Top left", value: "topLeft" },
+                    { label: "Top right", value: "topRight" },
+                    { label: "Bottom left", value: "bottomLeft" },
+                    { label: "Bottom right", value: "bottomRight" }
+                ]
+                value: Flags.dockLauncherPosition
+                onChipClicked: positionDrop.open = !positionDrop.open
+                onPicked: (v) => Flags.dockLauncherPosition = v
             }
         }
     }

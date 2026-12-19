@@ -41,6 +41,11 @@ Item {
     property var closedAt: ({})
 
     onSurfaceChanged: {
+        if (pill.surface.length > 0 && pill.surface !== "launcher") {
+            launcherFloatCloseTimer.stop();
+            pill.launcherFloatLatch = false;
+            pill.launcherFloatClosing = false;
+        }
         if (pill.prevSurface.length > 0 && pill.prevSurface !== pill.surface)
             pill.scheduleUnload(pill.prevSurface);
         pill.prevSurface = pill.surface;
@@ -71,6 +76,50 @@ Item {
     readonly property bool soundOpen: surface === "sound"
     readonly property bool calendarOpen: surface === "calendar"
     readonly property bool launcherOpen: surface === "launcher"
+    readonly property string launcherPlace: {
+        const v = Flags.launcherPosition;
+        return ["auto", "topLeft", "topRight", "center",
+                "bottomLeft", "bottomCenter", "bottomRight"].indexOf(v) >= 0 ? v : "auto";
+    }
+    property bool launcherFloatLatch: false
+    property bool launcherFloatClosing: false
+    readonly property bool launcherFloating: ((launcherOpen && launcherPlace !== "auto") || launcherFloatLatch) && !waybar
+
+    onLauncherOpenChanged: {
+        if (launcherOpen) {
+            launcherFloatCloseTimer.stop();
+            launcherFloatClosing = false;
+            launcherFloatLatch = launcherPlace !== "auto" && !waybar;
+        } else if (launcherFloatLatch) {
+            launcherFloatClosing = true;
+            launcherFloatCloseTimer.restart();
+        }
+    }
+    onLauncherPlaceChanged: {
+        if (launcherOpen && !waybar) {
+            launcherFloatCloseTimer.stop();
+            launcherFloatClosing = false;
+            launcherFloatLatch = launcherPlace !== "auto";
+        }
+    }
+    onWaybarChanged: {
+        if (waybar) {
+            launcherFloatCloseTimer.stop();
+            launcherFloatLatch = false;
+            launcherFloatClosing = false;
+        } else if (launcherOpen && launcherPlace !== "auto") {
+            launcherFloatClosing = false;
+            launcherFloatLatch = true;
+        }
+    }
+    Timer {
+        id: launcherFloatCloseTimer
+        interval: Math.max(1, Motion.pillStandard) + 40
+        onTriggered: {
+            pill.launcherFloatLatch = false;
+            pill.launcherFloatClosing = false;
+        }
+    }
     readonly property bool clipboardOpen: surface === "clipboard"
     readonly property bool fileTrayOpen: surface === "filetray"
     readonly property bool emojiOpen: surface === "emoji"
@@ -186,8 +235,38 @@ Item {
         ? surfaces[waybarPopupName].size()
         : Qt.size(0, 0)
     readonly property real waybarPopupW: Math.min(waybarPopupSize.width, barWidth - 16 * s)
-    readonly property real waybarPopupH: waybarPopupSize.height
+    readonly property real waybarPopupH: {
+        if (waybar && waybarPopupName === "launcher" && launcherPlace !== "auto")
+            return Math.min(waybarPopupSize.height, Math.max(140 * s, overlayScreenH - 32 * s));
+        return waybarPopupSize.height;
+    }
+    readonly property real waybarBottomClear: ((Flags.dockEnabled && !Flags.gameMode)
+        ? dockReserveScaled() + 10 * s : 16 * s)
+
+    function launcherWaybarX(w) {
+        const margin = 16 * s;
+        let x = (pill.width - w) / 2;
+        if (launcherPlace === "topLeft" || launcherPlace === "bottomLeft")
+            x = margin;
+        else if (launcherPlace === "topRight" || launcherPlace === "bottomRight")
+            x = pill.width - w - margin;
+        return Math.max(8 * s, Math.min(x, pill.width - w - 8 * s));
+    }
+
+    function launcherWaybarY(h) {
+        if (launcherPlace === "center")
+            return Math.max(8 * s, (overlayScreenH - h) / 2);
+        if (launcherPlace === "bottomLeft" || launcherPlace === "bottomCenter" || launcherPlace === "bottomRight")
+            return Math.max(8 * s, overlayScreenH - h - waybarBottomClear);
+        const topY = waybarCapsule
+            ? capsulePanel.mapToItem(pill, 0, capsulePanel.height).y + 6 * s
+            : restH + 8 * s;
+        return Math.max(8 * s, topY);
+    }
+
     readonly property real waybarPopupY: {
+        if (waybar && waybarPopupName === "launcher" && launcherPlace !== "auto")
+            return launcherWaybarY(waybarPopupH);
         if (waybar && waybarCapsule && !waybarPopupAnchor)
             return capsulePanel.mapToItem(pill, 0, capsulePanel.height).y + 6 * s;
         return restH + 8 * s;
@@ -196,6 +275,8 @@ Item {
         if (!waybar || !waybarPopupName)
             return 0;
         const w = waybarPopupW;
+        if (waybarPopupName === "launcher" && launcherPlace !== "auto")
+            return launcherWaybarX(w);
         let x = pill.width - w - 10 * s;
         const a = pill.waybarPopupAnchor;
         if (a) {
@@ -249,7 +330,7 @@ Item {
      * it, so a cursor sitting on the strip's edge cannot bounce it.
      */
     readonly property bool hidden: Flags.autoHide && !revealSession && !expanded && !dragActive
-        && !transientLive && mode !== "game"
+        && !transientLive && mode !== "game" && !launcherFloatLatch
 
     readonly property string specialView: {
         var sw = Wm.specialWorkspaceName(pill.screenName);
@@ -341,8 +422,6 @@ Item {
     readonly property real hoverH: 58 * s
     readonly property real mixerH: (["comb", "slats", "stipple", "weave"].indexOf(Flags.styleMixer) >= 0 ? 222 : 214) * s
     readonly property real soundW: 460 * s
-    readonly property real launcherW: 360 * s
-    readonly property real launcherH: 332 * s
     readonly property real clipboardW: 360 * s
     readonly property real clipboardH: 332 * s
     readonly property real fileTrayW: 640 * s
@@ -388,6 +467,57 @@ Item {
     readonly property real restCorner: 18 * s
     readonly property real openCorner: 22 * s
 
+    readonly property real overlayScreenW: barWindow ? barWindow.width : 1920 * s
+    readonly property real overlayScreenH: barWindow ? barWindow.height : 1080 * s
+
+    function dockReserveScaled() {
+        const sd = (overlayScreenH / 1080) * Flags.dockUiScale;
+        return ((Flags.dockMinimal ? 58 : 68) + 4 * Flags.topGap + 12 * Flags.dockGap) * sd;
+    }
+
+    readonly property size launcherSize: {
+        void ldLauncher.item;
+        const it = ldLauncher.item;
+        const w = it && it.preferredW > 0 ? it.preferredW : 360;
+        const h = it && it.preferredH > 0 ? it.preferredH : 332;
+        return Qt.size(w * s, h * s);
+    }
+
+    readonly property real launcherEdge: 16 * s
+    readonly property real launcherTopY: {
+        const gap = barWindow && barWindow.topGap !== undefined
+            ? barWindow.topGap : 8 * Flags.topGap * s;
+        const band = stripBar ? restH : gap + restH;
+        return band + 10 * s;
+    }
+    readonly property real launcherDockClear: (Flags.dockEnabled && !Flags.gameMode)
+        ? dockReserveScaled() + 10 * s : 0
+    readonly property real launcherBottomClear: launcherEdge + launcherDockClear
+    readonly property real launcherAvailH: {
+        if (launcherPlace === "center")
+            return Math.max(120 * s, overlayScreenH - 2 * launcherEdge);
+        return Math.max(120 * s, overlayScreenH - launcherTopY - launcherBottomClear);
+    }
+    readonly property real launcherCardW: Math.min(launcherSize.width,
+        Math.max(220 * s, overlayScreenW - 2 * launcherEdge))
+    readonly property real launcherCardH: Math.min(launcherSize.height, launcherAvailH)
+    readonly property real launcherCardX: {
+        let x = (overlayScreenW - launcherCardW) / 2;
+        if (launcherPlace === "topLeft" || launcherPlace === "bottomLeft")
+            x = launcherEdge;
+        else if (launcherPlace === "topRight" || launcherPlace === "bottomRight")
+            x = overlayScreenW - launcherCardW - launcherEdge;
+        return Math.max(8 * s, Math.min(x, overlayScreenW - launcherCardW - 8 * s));
+    }
+    readonly property real launcherCardY: {
+        let y = launcherTopY;
+        if (launcherPlace === "center")
+            y = (overlayScreenH - launcherCardH) / 2;
+        else if (launcherPlace === "bottomLeft" || launcherPlace === "bottomCenter" || launcherPlace === "bottomRight")
+            y = overlayScreenH - launcherCardH - launcherBottomClear;
+        return Math.max(8 * s, Math.min(y, overlayScreenH - launcherCardH - 8 * s));
+    }
+
     function surfaceItem(name) {
         if (!pill.loaders[name])
             return null;
@@ -402,7 +532,7 @@ Item {
     readonly property var surfaces: ({
         calendar:  { size: () => { const it = surfaceItem("calendar"); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("calendar") },
         weather:   { size: () => { const it = surfaceItem("weather"); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("weather") },
-        launcher:  { size: () => { surfaceItem("launcher"); return Qt.size(launcherW, launcherH); }, ame: () => surfaceItem("launcher") },
+        launcher:  { size: () => { surfaceItem("launcher"); return pill.launcherSize; }, ame: () => surfaceItem("launcher") },
         clipboard: { size: () => { surfaceItem("clipboard"); return Qt.size(clipboardW, clipboardH); }, ame: () => surfaceItem("clipboard") },
         filetray:  { size: () => { surfaceItem("filetray"); return Qt.size(fileTrayW, fileTrayH); }, ame: () => surfaceItem("filetray") },
         emoji:     { size: () => { surfaceItem("emoji"); return Qt.size(clipboardW, clipboardH); }, ame: () => surfaceItem("emoji") },
@@ -560,14 +690,15 @@ Item {
             Qt.callLater(pill.reapJs);
     }
 
-    readonly property string mode: (surfaceOpen && surfaces[surface] !== undefined ? surface
+    readonly property string mode: (pill.launcherFloating && launcherOpen ? "rest"
+        : (surfaceOpen && surfaces[surface] !== undefined ? surface
         : (dragActive ? "dragOver"
         : (Flags.gameMode ? "game"
         : (quickChoosing ? "quickChoose"
         : (quickCounting ? "quickCount"
         : (toastActive && Notifs.toastCritical && !held && !waybar ? "toast"
         : (toastActive && !held && !waybar ? "toast"
-        : (expanded ? "hover" : "rest"))))))))
+        : (expanded ? "hover" : "rest")))))))))
 
     property bool dragActive: false
     property string dragName: ""
@@ -974,7 +1105,7 @@ Item {
         sheenScale: pill.mode === "hover" ? 1.35 : 1
         hovered: pill.mode === "hover"
         pressed: pill.dragActive
-        active: pill.surfaceOpen
+        active: pill.surfaceOpen && !pill.launcherFloating
 
         layer.enabled: !pill.morphing && !pill.hidden && !body.waybarFlat
         layer.effect: MultiEffect {
@@ -1045,11 +1176,19 @@ Item {
         heat: (pill.powerOpen && ldPower.item) ? ldPower.item.holdProgress : 0
         wake: pill.wakePoint
         wickDir: pill.powerOpen ? 1 : -1
-        form: pill.ameSurface ? pill.ameSurface.ameForm
+        form: pill.ameSurface
+            ? (pill.launcherFloating ? "off" : pill.ameSurface.ameForm)
             : (pill.mode === "hover" && pill.hoverSoulGate ? "soul" : "off")
         point: pill.ameSurface
-            ? Qt.point(pill.ameSurface.x + pill.ameSurface.amePoint.x,
-                       pill.ameSurface.y + pill.ameSurface.amePoint.y)
+            ? (function() {
+                void surfaceHost.x;
+                void surfaceHost.y;
+                void pill.ameSurface.width;
+                void pill.ameSurface.height;
+                void pill.ameSurface.amePoint;
+                const p = pill.ameSurface.mapToItem(pill, pill.ameSurface.amePoint.x, pill.ameSurface.amePoint.y);
+                return Qt.point(p.x, p.y);
+            })()
             : (pill.mode === "hover" ? pill.soulPoint : pill.wakePoint)
     }
 
@@ -1641,7 +1780,7 @@ Item {
     Item {
         id: rest
         anchors.fill: parent
-        opacity: ((pill.expanded && !pill.waybar) || pill.dragActive || pill.mode === "game" || (pill.mode === "toast" && !pill.waybar) || pill.mode === "quickChoose" || pill.mode === "quickCount") ? 0 : 1
+        opacity: ((pill.expanded && !pill.waybar && !pill.launcherFloating) || pill.dragActive || pill.mode === "game" || (pill.mode === "toast" && !pill.waybar) || pill.mode === "quickChoose" || pill.mode === "quickCount") ? 0 : 1
         visible: opacity > 0.01
         Behavior on opacity { NumberAnimation { duration: pill.mode === "rest" ? Motion.pillFast : Math.round(260 * Motion.mult) } }
 
@@ -3675,10 +3814,16 @@ Item {
 
     Item {
         id: surfaceHost
-        x: pill.waybar && pill.waybarPopupName ? pill.waybarPopupX : 0
-        y: pill.waybar && pill.waybarPopupName ? pill.waybarPopupY : 0
-        width: pill.waybar && pill.waybarPopupName ? pill.waybarPopupW : pill.width
-        height: pill.waybar && pill.waybarPopupName ? pill.waybarPopupH : pill.height
+        readonly property bool floatCard: pill.launcherFloating
+        readonly property bool waybarPopup: pill.waybar && pill.waybarPopupName
+        x: floatCard ? pill.launcherCardX - pill.x
+            : (waybarPopup ? pill.waybarPopupX : 0)
+        y: floatCard ? pill.launcherCardY - pill.y
+            : (waybarPopup ? pill.waybarPopupY : 0)
+        width: floatCard ? pill.launcherCardW
+            : (waybarPopup ? pill.waybarPopupW : pill.width)
+        height: floatCard ? pill.launcherCardH
+            : (waybarPopup ? pill.waybarPopupH : pill.height)
 
         opacity: pill.waybar ? (pill.surfaceOpen ? 1 : 0) : 1
         Behavior on opacity { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.cardEase } }
@@ -3691,12 +3836,24 @@ Item {
         }
 
         Rectangle {
+            id: surfaceBg
             anchors.fill: parent
-            visible: pill.waybar
-            radius: 16 * pill.s
+            visible: pill.waybar || pill.launcherFloating || opacity > 0.01
+            opacity: pill.waybar
+                ? 1
+                : (pill.launcherFloating ? (pill.launcherFloatClosing ? 0 : 1) : 0)
+            Behavior on opacity { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.cardEase } }
+            radius: pill.launcherFloating ? 22 * pill.s : 16 * pill.s
             color: pill.waybarPanel
             border.width: 1
             border.color: Theme.hairSoft
+            layer.enabled: pill.launcherFloating && !pill.launcherFloatClosing
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: Qt.rgba(0, 0, 0, Theme.shadowOpacity)
+                shadowBlur: 0.85
+                shadowVerticalOffset: 10 * pill.s
+            }
         }
     }
 

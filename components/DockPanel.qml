@@ -66,7 +66,9 @@ Item {
     Keys.onEnterPressed: (e) => { nav.kbActivate(); e.accepted = true; }
     Keys.onEscapePressed: (e) => { root.surfaceBack(); e.accepted = true; }
 
-    readonly property real slideDistance: root.height + 20 * root.s
+    /** 1 slides in from below, -1 from above (top-anchored placements). */
+    property real introDir: 1
+    readonly property real slideDistance: (root.height + 20 * root.s) * root.introDir
 
     property bool snappingOffset: false
 

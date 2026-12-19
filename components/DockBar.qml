@@ -39,7 +39,7 @@ Item {
         root.settingsOpen = false;
     }
 
-    readonly property bool hidden: Flags.dockAutoHide && !revealSession && !hovered && !settingsOpen
+    readonly property bool hidden: Flags.dockAutoHide && !revealSession && !hovered && !settingsOpen && !launcherOpen
 
     readonly property bool down: hidden || suppressed
 
@@ -1107,11 +1107,13 @@ Item {
                 if (typeof dockWin !== "undefined") {
                     if (dockWin.dockPanelAlive && dockWin.dockSurface === "dockLauncher") {
                         root.closeSettings()
+                        root.launcherOpen = false
                         dockWin.dockPanelAlive = false
                         root.settingsOpen = false
                         dockWin.dockSurface = "dockSettings"
                     } else {
                         root.settingsOpen = false
+                        root.launcherOpen = true
                         dockWin.dockSurface = "dockLauncher"
                         dockWin.dockPanelAlive = true
                     }

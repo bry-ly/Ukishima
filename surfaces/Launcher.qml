@@ -9,6 +9,7 @@ import "../lib/calc.js" as Calc
 import "../lib/apps.js" as Apps
 import "../lib/util.js" as Util
 import "../components"
+import "../components/launcher"
 
 PillSurface {
     id: root
@@ -18,14 +19,92 @@ PillSurface {
     mRight: 11
     mBottom: 14
 
+    readonly property string style: {
+        const v = Flags.styleLauncher;
+        return ["default", "tiles", "rail", "spotlight", "console"].indexOf(v) >= 0 ? v : "default";
+    }
+
+    readonly property var faceSpecs: ({
+        default: { w: 360, h: 332 },
+        tiles: { w: 424, h: 396 },
+        rail: { w: 468, h: 344 },
+        spotlight: { w: 456, h: 328 },
+        console: { w: 420, h: 356 }
+    })
+    readonly property var faceSpec: root.faceSpecs[root.style] || root.faceSpecs.default
+    readonly property real preferredW: root.faceSpec.w
+    readonly property real preferredH: root.faceSpec.h
+
     property string query: ""
     property int selectedIndex: 0
     property var usage: ({})
+    property int editIndex: -1
+    property point lastPointer: Qt.point(-1, -1)
+    property bool calcCopied: false
 
     readonly property var calc: Calc.evaluate(query)
     readonly property bool calcActive: calc.ok
-    property bool calcCopied: false
     onQueryChanged: calcCopied = false
+
+    readonly property string appimageScript: Config.hyprPath("scripts", "app-install.sh")
+
+    Process { id: appimageProc }
+
+    readonly property string usageFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima/launcher-usage.json"
+
+    readonly property var allEntries: Apps.visibleApps(DesktopEntries.applications.values)
+    readonly property int totalCount: allEntries.length
+    readonly property var results: Fuzzy.rank(allEntries, query, usage)
+
+    readonly property var pinnedEntries: {
+        const ids = Apps.resolvePins(root.allEntries, DockPins.pins);
+        const out = [];
+        for (let i = 0; i < ids.length; i++) {
+            const e = Apps.byIdLoose(root.allEntries, ids[i]);
+            if (e)
+                out.push(e);
+        }
+        return out;
+    }
+
+    readonly property var editEntry: (root.editIndex >= 0 && root.editIndex < root.results.length)
+        ? root.results[root.editIndex] : null
+
+    readonly property point caretPoint: {
+        void root.width;
+        void root.height;
+        void root.query;
+        void root.style;
+        const it = faceLoader.item;
+        void faceLoader.item;
+        if (it && it.caretPoint)
+            return it.caretPoint;
+        return Qt.point(root.width / 2, 16 * root.s);
+    }
+    readonly property real caretX: caretPoint.x
+    readonly property real caretY: caretPoint.y
+
+    ameForm: "caret"
+    amePoint: Qt.point(caretX, caretY)
+
+    function focusField() {
+        const it = faceLoader.item;
+        if (it && it.focusSearch)
+            it.focusSearch();
+    }
+
+    function scheduleFocus() {
+        Qt.callLater(function() {
+            if (root.active && root.editIndex < 0)
+                root.focusField();
+        });
+    }
+
+    function focusEdit() {
+        const it = faceLoader.item;
+        if (it && it.focusEdit)
+            it.focusEdit();
+    }
 
     function copyResult() {
         if (!root.calcActive)
@@ -34,39 +113,9 @@ PillSurface {
         root.calcCopied = true;
     }
 
-    property int editIndex: -1
-
-    readonly property string appimageScript: Config.hyprPath("scripts", "app-install.sh")
-
     function appimageSlug(entry) {
         return entry && entry.id && entry.id.indexOf("pill-") === 0 ? entry.id.substring(5) : "";
     }
-
-    Process { id: appimageProc }
-
-    property point lastPointer: Qt.point(-1, -1)
-
-    readonly property point caretPoint: {
-        void root.width;
-        void root.height;
-        void search.input.width;
-        return search.input.mapToItem(root,
-            search.input.cursorRectangle.x + search.input.cursorRectangle.width / 2,
-            search.input.cursorRectangle.y + search.input.cursorRectangle.height / 2);
-    }
-    readonly property real caretX: caretPoint.x
-    readonly property real caretY: caretPoint.y
-
-    ameForm: "caret"
-    amePoint: Qt.point(caretX, caretY)
-
-    readonly property string usageFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima/launcher-usage.json"
-
-    readonly property var allEntries: Apps.visibleApps(DesktopEntries.applications.values)
-    readonly property int totalCount: allEntries.length
-    readonly property var results: Fuzzy.rank(allEntries, query, usage)
-
-    function focusField() { search.input.forceActiveFocus(); }
 
     function mapCategory(raw) {
         const order = [
@@ -83,11 +132,72 @@ PillSurface {
         return "";
     }
 
-    function move(delta) {
-        if (results.length === 0)
+    function secondary(entry) {
+        if (!entry)
+            return "";
+        if (entry.genericName && entry.genericName.length > 0)
+            return entry.genericName;
+        if (entry.categories && entry.categories.length > 0)
+            return root.mapCategory(entry.categories);
+        return "";
+    }
+
+    function isAppImage(entry) {
+        return !!(entry && entry.id && entry.id.indexOf("pill-") === 0);
+    }
+
+    function isPinned(entry) {
+        return !!(entry && entry.id && DockPins.has(entry.id));
+    }
+
+    function togglePin(entry) {
+        if (entry && entry.id)
+            DockPins.toggle(entry.id);
+    }
+
+    function iconSource(entry) {
+        if (!entry || !entry.icon)
+            return "";
+        const ic = entry.icon;
+        if (root.isAppImage(entry) && ic.indexOf("/") === 0)
+            return "file://" + ic;
+        return Quickshell.iconPath(ic, true);
+    }
+
+    function launchEntry(entry) {
+        if (!entry)
             return;
-        selectedIndex = Util.stepIndex(results.length, selectedIndex, delta);
-        list.positionViewAtIndex(selectedIndex, ListView.Contain);
+        if (entry.id) {
+            root.usage[entry.id] = (root.usage[entry.id] || 0) + 1;
+            usageStore.setText(JSON.stringify(root.usage));
+        }
+        entry.execute();
+        root.requestClose();
+    }
+
+    function select(index) {
+        if (root.results.length === 0)
+            return;
+        root.selectedIndex = Math.max(0, Math.min(root.results.length - 1, index));
+        const it = faceLoader.item;
+        if (it && it.revealSelection)
+            it.revealSelection();
+    }
+
+    function move(delta) {
+        if (root.results.length === 0)
+            return;
+        root.select(Util.stepIndex(root.results.length, root.selectedIndex, delta));
+    }
+
+    function moveAxis(dx, dy) {
+        const it = faceLoader.item;
+        if (it && it.step) {
+            it.step(dx, dy);
+            return;
+        }
+        if (dy !== 0)
+            root.move(dy);
     }
 
     function activate() {
@@ -95,25 +205,68 @@ PillSurface {
             root.copyResult();
             return;
         }
-        if (results.length === 0 || selectedIndex < 0 || selectedIndex >= results.length)
+        if (root.results.length === 0 || root.selectedIndex < 0 || root.selectedIndex >= root.results.length)
             return;
-        var entry = results[selectedIndex];
-        if (entry) {
-            if (entry.id) {
-                root.usage[entry.id] = (root.usage[entry.id] || 0) + 1;
-                usageStore.setText(JSON.stringify(root.usage));
-            }
-            entry.execute();
+        root.launchEntry(root.results[root.selectedIndex]);
+    }
+
+    function activateIndex(index) {
+        if (root.results.length === 0 || index < 0 || index >= root.results.length)
+            return;
+        root.selectedIndex = index;
+        root.launchEntry(root.results[index]);
+    }
+
+    function rowMenu(entry, index) {
+        if (!entry)
+            return;
+        if (root.isAppImage(entry)) {
+            root.editIndex = root.editIndex === index ? -1 : index;
+            return;
         }
-        root.requestClose();
+        root.togglePin(entry);
+    }
+
+    function finishEdit() {
+        root.editIndex = -1;
+        root.scheduleFocus();
+    }
+
+    function commitRename(entry, name) {
+        if (!entry) {
+            root.finishEdit();
+            return;
+        }
+        const slug = root.appimageSlug(entry);
+        const nm = String(name || "").trim();
+        if (slug && nm.length > 0 && nm !== entry.name) {
+            appimageProc.command = ["bash", root.appimageScript, "rename", slug, nm];
+            appimageProc.running = true;
+        }
+        root.finishEdit();
+    }
+
+    function removeAppImage(entry) {
+        if (entry) {
+            const slug = root.appimageSlug(entry);
+            if (slug) {
+                appimageProc.command = ["bash", root.appimageScript, "remove", slug];
+                appimageProc.running = true;
+            }
+        }
+        root.finishEdit();
+    }
+
+    function cancelEdit() {
+        root.finishEdit();
     }
 
     onActiveChanged: {
         if (active) {
             query = "";
-            search.text = "";
             selectedIndex = 0;
-            Qt.callLater(root.focusField);
+            editIndex = -1;
+            root.scheduleFocus();
         }
     }
     onResultsChanged: {
@@ -121,6 +274,13 @@ PillSurface {
             selectedIndex = 0;
         editIndex = -1;
     }
+    onStyleChanged: {
+        query = "";
+        selectedIndex = 0;
+        editIndex = -1;
+        root.scheduleFocus();
+    }
+    onEditIndexChanged: if (editIndex >= 0) Qt.callLater(root.focusEdit);
 
     FileView {
         id: usageStore
@@ -139,375 +299,39 @@ PillSurface {
         }
     }
 
-    SearchField {
-        id: search
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        s: root.s
-        kanji: "探"
-        placeholder: "Search apps"
-        counterText: root.results.length + " / " + root.totalCount
-        onTextChanged: {
-            root.query = text;
-            root.selectedIndex = 0;
-        }
-        onMoved: (d) => root.move(d)
-        onAccepted: root.activate()
-        onDismissed: root.requestClose()
-    }
-
-    Rectangle {
-        id: divider
-        anchors.top: search.bottom
-        anchors.topMargin: 8 * root.s
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: 1
-        color: Theme.hair
-    }
-
-    Item {
-        id: calcRow
-        visible: root.calcActive
-        anchors.top: divider.bottom
-        anchors.topMargin: 6 * root.s
-        anchors.left: parent.left
-        anchors.right: parent.right
-        height: visible ? 44 * root.s : 0
-
-        Rectangle {
-            anchors.fill: parent
-            radius: 9 * root.s
-            color: Theme.frameBg
-            border.width: 1
-            border.color: Theme.frameBorder
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: root.copyResult()
-        }
-
-        Item {
-            anchors.fill: parent
-            anchors.leftMargin: 12 * root.s
-            anchors.rightMargin: 12 * root.s
-
-            Column {
-                anchors.left: parent.left
-                anchors.right: copyHint.left
-                anchors.rightMargin: 8 * root.s
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 1 * root.s
-
-                Text {
-                    width: parent.width
-                    text: "= " + root.calc.display
-                    color: Theme.bright
-                    font.family: Theme.font
-                    font.pixelSize: 15 * root.s
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
-                }
-                Text {
-                    width: parent.width
-                    text: root.query
-                    color: Theme.faint
-                    font.family: Theme.font
-                    font.pixelSize: 10.5 * root.s
-                    elide: Text.ElideRight
-                }
-            }
-
-            Text {
-                id: copyHint
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                text: root.calcCopied ? "copied" : "↵ copy"
-                color: root.calcCopied ? Theme.dim : Theme.vermLit
-                font.family: Theme.font
-                font.pixelSize: 11 * root.s
+    Loader {
+        id: faceLoader
+        anchors.fill: parent
+        sourceComponent: {
+            switch (root.style) {
+            case "tiles": return compTiles;
+            case "rail": return compRail;
+            case "spotlight": return compSpotlight;
+            case "console": return compConsole;
+            default: return compDefault;
             }
         }
+        onLoaded: root.scheduleFocus()
     }
 
-    Text {
-        anchors.centerIn: list
-        visible: root.results.length === 0 && !root.calcActive
-        text: root.query.length ? "No matches" : "No apps found"
-        color: Theme.faint
-        font.family: Theme.font
-        font.pixelSize: 10.5 * root.s
+    Component {
+        id: compDefault
+        LauncherDefault { host: root }
     }
-
-    ListView {
-        id: list
-        anchors.top: root.calcActive ? calcRow.bottom : divider.bottom
-        anchors.topMargin: 6 * root.s
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: hint.visible ? hint.top : parent.bottom
-        anchors.bottomMargin: hint.visible ? 4 * root.s : 0
-        spacing: 5 * root.s
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        model: root.results.length
-
-        delegate: Item {
-            id: appRow
-            required property int index
-            width: list.width
-            height: 38 * root.s
-
-            readonly property var entry: root.results[index]
-            readonly property bool selected: index === root.selectedIndex
-            readonly property bool isAppImage: entry && entry.id && entry.id.indexOf("pill-") === 0
-            readonly property bool editing: root.editIndex === index && isAppImage
-            readonly property bool dockPinned: entry && entry.id ? DockPins.has(entry.id) : false
-            property bool armed: false
-            onEditingChanged: if (!editing) armed = false
-
-            readonly property string secondary: {
-                if (!entry)
-                    return "";
-                if (entry.genericName && entry.genericName.length > 0)
-                    return entry.genericName;
-                if (entry.categories && entry.categories.length > 0)
-                    return root.mapCategory(entry.categories);
-                return "";
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: 9 * root.s
-                visible: appRow.selected || rowArea.containsMouse
-                color: appRow.selected ? Theme.frameBg : Qt.rgba(0.94, 0.88, 0.84, 0.03)
-                border.width: appRow.selected ? 1 : 0
-                border.color: Theme.frameBorder
-            }
-
-            MouseArea {
-                id: rowArea
-                anchors.fill: parent
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                cursorShape: Qt.PointingHandCursor
-                onPositionChanged: (m) => {
-                    var g = rowArea.mapToItem(null, m.x, m.y);
-                    if (g.x !== root.lastPointer.x || g.y !== root.lastPointer.y) {
-                        root.lastPointer = Qt.point(g.x, g.y);
-                        root.selectedIndex = appRow.index;
-                    }
-                }
-                onClicked: (m) => {
-                    if (m.button === Qt.RightButton) {
-                        if (appRow.isAppImage) {
-                            root.editIndex = appRow.editing ? -1 : appRow.index;
-                            return;
-                        }
-                        if (appRow.entry && appRow.entry.id)
-                            DockPins.toggle(appRow.entry.id);
-                        return;
-                    }
-                    if (appRow.editing)
-                        return;
-                    root.selectedIndex = appRow.index;
-                    root.activate();
-                }
-            }
-
-            Item {
-                anchors.fill: parent
-                anchors.leftMargin: 11 * root.s
-                anchors.rightMargin: 11 * root.s
-
-                Rectangle {
-                    id: iconBg
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 22 * root.s
-                    height: 22 * root.s
-                    radius: 5 * root.s
-                    color: Qt.rgba(1, 1, 1, 0.05)
-                    visible: !(icon.status === Image.Ready && icon.source != "")
-                }
-                Image {
-                    id: icon
-                    anchors.fill: iconBg
-                    sourceSize.width: Math.round(40 * root.s)
-                    sourceSize.height: Math.round(40 * root.s)
-                    fillMode: Image.PreserveAspectFit
-                    asynchronous: true
-                    smooth: true
-                    visible: status === Image.Ready && source != ""
-                    source: {
-                        if (!appRow.entry || !appRow.entry.icon)
-                            return "";
-                        var ic = appRow.entry.icon;
-                        if (appRow.isAppImage && ic.indexOf("/") === 0)
-                            return "file://" + ic;
-                        return Quickshell.iconPath(ic, true);
-                    }
-                }
-
-                TextMetrics {
-                    id: retMetrics
-                    font.family: Theme.font
-                    font.pixelSize: 12 * root.s
-                    text: "↵"
-                }
-                Text {
-                    id: ret
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.right: parent.right
-                    text: retMetrics.text
-                    color: Theme.vermLit
-                    font.family: Theme.font
-                    font.pixelSize: 12 * root.s
-                    visible: appRow.selected && !appRow.editing
-                    width: visible ? retMetrics.advanceWidth + 6 * root.s : 0
-                    horizontalAlignment: Text.AlignRight
-                }
-
-                GlyphIcon {
-                    id: pinGlyph
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.right: ret.left
-                    anchors.rightMargin: 5 * root.s
-                    width: appRow.dockPinned ? 12 * root.s : 0
-                    height: 12 * root.s
-                    visible: appRow.dockPinned
-                    opacity: 0.6
-                    Behavior on opacity { NumberAnimation { duration: Motion.fast } }
-                    stroke: 2
-                    name: "pin"
-                    color: Theme.vermLit
-                }
-
-                GlyphIcon {
-                    id: trashGlyph
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.right: parent.right
-                    width: appRow.editing ? 16 * root.s : 0
-                    height: 16 * root.s
-                    visible: appRow.editing
-                    stroke: 2
-                    name: "trash"
-                    color: appRow.armed ? "#e0533f" : Theme.dim
-
-                    MouseArea {
-                        anchors.fill: parent
-                        anchors.margins: -6 * root.s
-                        enabled: appRow.editing
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (!appRow.armed) {
-                                appRow.armed = true;
-                                return;
-                            }
-                            var slug = root.appimageSlug(appRow.entry);
-                            if (slug) {
-                                appimageProc.command = ["bash", root.appimageScript, "remove", slug];
-                                appimageProc.running = true;
-                            }
-                            root.editIndex = -1;
-                        }
-                    }
-                }
-
-                Column {
-                    anchors.left: iconBg.right
-                    anchors.leftMargin: 10 * root.s
-                    anchors.right: appRow.editing ? trashGlyph.left : (appRow.dockPinned ? pinGlyph.left : ret.left)
-                    anchors.rightMargin: 8 * root.s
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 1 * root.s
-
-                    Item {
-                        width: parent.width
-                        height: nameText.implicitHeight
-
-                        Text {
-                            id: nameText
-                            anchors.fill: parent
-                            visible: !appRow.editing
-                            text: appRow.entry ? appRow.entry.name : ""
-                            color: Theme.cream
-                            font.family: Theme.font
-                            font.pixelSize: 13 * root.s
-                            font.weight: appRow.selected ? Font.DemiBold : Font.Normal
-                            elide: Text.ElideRight
-                        }
-                        TextInput {
-                            id: nameEdit
-                            anchors.fill: parent
-                            visible: appRow.editing
-                            text: appRow.entry ? appRow.entry.name : ""
-                            color: Theme.bright
-                            font.family: Theme.font
-                            font.pixelSize: 13 * root.s
-                            selectByMouse: true
-                            clip: true
-                            onVisibleChanged: if (visible) {
-                                selectAll();
-                                forceActiveFocus();
-                            }
-                            onEditingFinished: {
-                                var slug = root.appimageSlug(appRow.entry);
-                                var nm = nameEdit.text.trim();
-                                if (slug && nm.length > 0 && nm !== appRow.entry.name) {
-                                    appimageProc.command = ["bash", root.appimageScript, "rename", slug, nm];
-                                    appimageProc.running = true;
-                                }
-                                root.editIndex = -1;
-                            }
-                        }
-                    }
-                    Text {
-                        id: sec
-                        width: parent.width
-                        visible: appRow.secondary.length > 0
-                        text: appRow.secondary
-                        color: appRow.selected ? Theme.dim : Theme.faint
-                        font.family: Theme.font
-                        font.pixelSize: 10.5 * root.s
-                        elide: Text.ElideRight
-                    }
-                }
-            }
-        }
+    Component {
+        id: compTiles
+        LauncherTiles { host: root }
     }
-
-    WheelScroller {
-        anchors.fill: list
-        s: root.s
-        flick: list
+    Component {
+        id: compRail
+        LauncherRail { host: root }
     }
-
-    Row {
-        id: hint
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 2 * root.s
-        spacing: 5 * root.s
-        visible: root.query.length === 0 && root.editIndex === -1
-        opacity: 0.6
-
-        GlyphIcon {
-            anchors.verticalCenter: parent.verticalCenter
-            width: 12 * root.s
-            height: 12 * root.s
-            stroke: 1.7
-            name: "download"
-            color: Theme.faint
-        }
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Drag an AppImage onto the pill"
-            color: Theme.faint
-            font.family: Theme.font
-            font.pixelSize: 10.5 * root.s
-        }
+    Component {
+        id: compSpotlight
+        LauncherSpotlight { host: root }
+    }
+    Component {
+        id: compConsole
+        LauncherConsole { host: root }
     }
 }

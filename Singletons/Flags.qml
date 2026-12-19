@@ -83,6 +83,12 @@ Singleton {
     property alias styleScratch: adapter.styleScratch
     property alias styleLock: adapter.styleLock
     property alias styleWaybar: adapter.styleWaybar
+    //* Launcher face: "default", "tiles", "rail", "spotlight" or "console".
+    property alias styleLauncher: adapter.styleLauncher
+    //* Where the launcher opens: "auto" morphs in place, otherwise top/center/bottom anchors.
+    property alias launcherPosition: adapter.launcherPosition
+    //* Where the dock Apps panel opens: "center", "aboveDock", "topLeft", "topRight", "bottomLeft" or "bottomRight".
+    property alias dockLauncherPosition: adapter.dockLauncherPosition
 
     property alias cycleSlot4: adapter.cycleSlot4
     property alias cycleSlot5: adapter.cycleSlot5
@@ -201,6 +207,9 @@ Singleton {
             property string styleScratch: "default"
             property string styleLock: "default"
             property string styleWaybar: "flat"
+            property string styleLauncher: "default"
+            property string launcherPosition: "auto"
+            property string dockLauncherPosition: "center"
             property bool memorySaver: true
             property real unloadSec: 30
             property string cycleSlot4: ""

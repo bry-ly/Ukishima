@@ -14,6 +14,8 @@ SettingsSurface {
     readonly property var allRows: [
         { item: pillRow, kind: "seg", vals: ["minimal", "classic", "system", "status", "strip", "waybar"], get: function () { return Flags.mainDisplay; }, set: function (v) { Flags.mainDisplay = v; } },
         { item: waybarStyleRow, kind: "seg", vals: ["flat", "rail", "islands", "capsule", "minimal"], get: function () { return Flags.styleWaybar || "flat"; }, set: function (v) { Flags.styleWaybar = v; } },
+        { item: launcherStyleRow, kind: "seg", vals: ["default", "tiles", "rail", "spotlight", "console"], get: function () { return Flags.styleLauncher; }, set: function (v) { Flags.styleLauncher = v; } },
+        { item: launcherPositionRow, kind: "seg", vals: ["auto", "topLeft", "topRight", "center", "bottomLeft", "bottomCenter", "bottomRight"], get: function () { return Flags.launcherPosition; }, set: function (v) { Flags.launcherPosition = v; } },
         { item: mediaStyleRow, kind: "seg", vals: ["default", "rail", "sleeve", "ledger", "matrix", "title"], get: function () { return Flags.styleMedia; }, set: function (v) { Flags.styleMedia = v; } },
         { item: mixerStyleRow, kind: "seg", vals: ["default", "comb", "slats", "stipple", "weave"], get: function () { return Flags.styleMixer; }, set: function (v) { Flags.styleMixer = v; } },
         { item: sysmonStyleRow, kind: "seg", vals: ["default", "rail", "ledger", "matrix", "title"], get: function () { return Flags.styleSysmon; }, set: function (v) { Flags.styleSysmon = v; } },
@@ -82,6 +84,58 @@ SettingsSurface {
             onChipClicked: waybarStyleDrop.open = !waybarStyleDrop.open
             onPicked: (v) => {
                 Flags.styleWaybar = v
+            }
+        }
+    }
+
+    SettingsRow {
+        id: launcherStyleRow
+        surface: root
+        glyph: "起"
+        name: "Launcher"
+        sub: "Search, calculator and app layout"
+
+        Dropdown {
+            id: launcherStyleDrop
+            s: root.s
+            options: [
+                { label: "Default", value: "default" },
+                { label: "Tiles", value: "tiles" },
+                { label: "Rail", value: "rail" },
+                { label: "Spotlight", value: "spotlight" },
+                { label: "Console", value: "console" }
+            ]
+            value: Flags.styleLauncher
+            onChipClicked: launcherStyleDrop.open = !launcherStyleDrop.open
+            onPicked: (v) => {
+                Flags.styleLauncher = v
+            }
+        }
+    }
+
+    SettingsRow {
+        id: launcherPositionRow
+        surface: root
+        glyph: "位"
+        name: "Launcher position"
+        sub: "Morph from the pill or open at a screen anchor"
+
+        Dropdown {
+            id: launcherPositionDrop
+            s: root.s
+            options: [
+                { label: "Auto (pill)", value: "auto" },
+                { label: "Top left", value: "topLeft" },
+                { label: "Top right", value: "topRight" },
+                { label: "Center", value: "center" },
+                { label: "Bottom left", value: "bottomLeft" },
+                { label: "Bottom center", value: "bottomCenter" },
+                { label: "Bottom right", value: "bottomRight" }
+            ]
+            value: Flags.launcherPosition
+            onChipClicked: launcherPositionDrop.open = !launcherPositionDrop.open
+            onPicked: (v) => {
+                Flags.launcherPosition = v
             }
         }
     }
