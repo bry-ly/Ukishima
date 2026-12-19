@@ -8,16 +8,15 @@ import "../Singletons"
  * The lock runs in a separate process, so its copy bakes UPower access, sizes
  * and colours. This shared component keeps the same artwork for the pill's
  * Status face: a rounded 35%-ink shell, a green fill (red at or below 20%)
- * with the percentage inside, a bolt + percentage row while charging, a
- * travelling fill sweep while charging, and a travelling glow across the
- * number and bolt only. The lockscreen copy remains the source of the
- * geometry; keep the two in sync by hand.
+ * with the percentage inside, a bolt + percentage row while charging, and a
+ * travelling sweep across the charging fill. The lockscreen copy remains the
+ * source of the geometry; keep the two in sync by hand.
  */
 Item {
     id: root
 
     property real s: 1
-    /** Sweep the charging row; hosts pass !Flags.reduceMotion. */
+    /** Sweep the charging fill; hosts pass !Flags.reduceMotion. */
     property bool shimmerOn: true
     /** Draw the charge number inside the shell; off leaves the fill and bolt. */
     property bool showPercent: true
@@ -149,80 +148,15 @@ Item {
         }
 
         //* Charging overlay: % + bolt, kept bright so the number stays legible.
-        //* The sheen below is a travelling glow clipped to the text only; the
-        //* fill has its own charging sweep above.
-        Item {
-            id: chargeShimmer
+        MiniBatteryChargeRow {
+            id: chargeBase
 
             anchors.centerIn: parent
-            width: chargeBase.implicitWidth
-            height: chargeBase.implicitHeight
             visible: root.charging && root.showPercent
             z: 2
-
-            MiniBatteryChargeRow {
-                id: chargeBase
-
-                anchors.centerIn: parent
-                u: root.s
-                value: root.pct
-                tint: root.inkColor
-                opacity: 0.9
-            }
-
-            Item {
-                id: sheenMover
-
-                readonly property real coreWidth: Math.max(8 * root.s, chargeShimmer.width * 0.3)
-
-                width: Math.max(20 * root.s, chargeShimmer.width * 0.6)
-                height: chargeShimmer.height
-                visible: root.sheenActive
-
-                Item {
-                    anchors.fill: parent
-                    clip: true
-
-                    MiniBatteryChargeRow {
-                        y: (chargeShimmer.height - implicitHeight) / 2
-                        x: (chargeShimmer.width - implicitWidth) / 2 - sheenMover.x
-                        u: root.s
-                        value: root.pct
-                        tint: "#ffffff"
-                        opacity: 0.45
-                    }
-                }
-
-                Item {
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: sheenMover.coreWidth
-                    clip: true
-
-                    MiniBatteryChargeRow {
-                        y: (chargeShimmer.height - implicitHeight) / 2
-                        x: (chargeShimmer.width - implicitWidth) / 2 - sheenMover.x - (sheenMover.width - sheenMover.coreWidth) / 2
-                        u: root.s
-                        value: root.pct
-                        tint: "#ffffff"
-                    }
-                }
-
-                SequentialAnimation on x {
-                    loops: Animation.Infinite
-                    running: root.sheenActive
-
-                    PauseAnimation { duration: 250 }
-
-                    NumberAnimation {
-                        from: -sheenMover.width
-                        to: chargeShimmer.width
-                        duration: 1800
-                        easing.type: Easing.Linear
-                    }
-                }
-            }
+            u: root.s
+            value: root.pct
+            tint: root.inkColor
         }
 
         FontMetrics {
