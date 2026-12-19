@@ -61,8 +61,20 @@ Item {
         }
         pill.waybarAnchorPending = false;
         if (pill.surface.length > 0) {
+            if (waybarPopupClearTimer) waybarPopupClearTimer.stop();
             pill.waybarPopupName = pill.surface;
-        } else {
+        } else if (pill.waybar) {
+            // Keep the popup geometry until the fade-out finishes; clearing
+            // it now would snap surfaceHost back to pill size at the top
+            // edge for the rest of the animation (black flicker strip).
+            if (waybarPopupClearTimer) waybarPopupClearTimer.restart();
+        }
+    }
+
+    Timer {
+        id: waybarPopupClearTimer
+        interval: Math.max(1, Motion.pillStandard) + 40
+        onTriggered: {
             pill.waybarPopupName = "";
             pill.waybarPopupAnchor = null;
             pill.waybarPopupAlign = "right";
@@ -109,6 +121,7 @@ Item {
         }
     }
     onWaybarChanged: {
+        if (waybarPopupClearTimer) waybarPopupClearTimer.stop();
         if (waybar) {
             launcherFloatCloseTimer.stop();
             launcherFloatLatch = false;
