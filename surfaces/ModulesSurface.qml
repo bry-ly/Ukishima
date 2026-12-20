@@ -22,18 +22,18 @@ SettingsSurface {
         { item: emojiRow, kind: "toggle", get: function () { return Flags.pillShowEmoji; }, set: function (v) { Flags.pillShowEmoji = v; } },
         { item: fileTrayRow, kind: "toggle", get: function () { return Flags.pillShowFileTray; }, set: function (v) { Flags.pillShowFileTray = v; } },
         { item: powerRow, kind: "toggle", get: function () { return Flags.pillShowPower; }, set: function (v) { Flags.pillShowPower = v; } },
-        { item: waybarWeatherRow, kind: "toggle", get: function () { return Flags.waybarShowWeather; }, set: function (v) { Flags.waybarShowWeather = v; } },
-        { item: waybarLoadRow, kind: "toggle", get: function () { return Flags.waybarShowLoad; }, set: function (v) { Flags.waybarShowLoad = v; } },
-        { item: waybarAudioRow, kind: "toggle", get: function () { return Flags.waybarShowAudio; }, set: function (v) { Flags.waybarShowAudio = v; } },
-        { item: waybarBatteryRow, kind: "toggle", get: function () { return Flags.waybarShowBattery; }, set: function (v) { Flags.waybarShowBattery = v; } },
-        { item: waybarBrightnessRow, kind: "toggle", get: function () { return Flags.waybarShowBrightness; }, set: function (v) { Flags.waybarShowBrightness = v; } },
-        { item: waybarWifiRow, kind: "toggle", get: function () { return Flags.waybarShowWifi; }, set: function (v) { Flags.waybarShowWifi = v; } },
-        { item: waybarBluetoothRow, kind: "toggle", get: function () { return Flags.waybarShowBluetooth; }, set: function (v) { Flags.waybarShowBluetooth = v; } },
-        { item: waybarInboxRow, kind: "toggle", get: function () { return Flags.waybarShowInbox; }, set: function (v) { Flags.waybarShowInbox = v; } },
-        { item: waybarAwakeRow, kind: "toggle", get: function () { return Flags.waybarShowAwake; }, set: function (v) { Flags.waybarShowAwake = v; } },
-        { item: waybarMediaRow, kind: "toggle", get: function () { return Flags.waybarShowMedia; }, set: function (v) { Flags.waybarShowMedia = v; } },
-        { item: waybarTrayRow, kind: "toggle", get: function () { return Flags.waybarShowTray; }, set: function (v) { Flags.waybarShowTray = v; } },
-        { item: waybarLayoutRow, kind: "toggle", get: function () { return Flags.waybarShowLayout; }, set: function (v) { Flags.waybarShowLayout = v; } }
+        { item: waybarWeatherRow, kind: "custom", get: function () { return Flags.waybarShowWeather; }, set: function (v) { Flags.waybarShowWeather = v; }, adjust: function (d) { Flags.waybarLeftWeather = d < 0; }, activate: function () { Flags.waybarShowWeather = !Flags.waybarShowWeather; } },
+        { item: waybarLoadRow, kind: "custom", get: function () { return Flags.waybarShowLoad; }, set: function (v) { Flags.waybarShowLoad = v; }, adjust: function (d) { Flags.waybarLeftLoad = d < 0; }, activate: function () { Flags.waybarShowLoad = !Flags.waybarShowLoad; } },
+        { item: waybarAudioRow, kind: "custom", get: function () { return Flags.waybarShowAudio; }, set: function (v) { Flags.waybarShowAudio = v; }, adjust: function (d) { Flags.waybarLeftAudio = d < 0; }, activate: function () { Flags.waybarShowAudio = !Flags.waybarShowAudio; } },
+        { item: waybarBatteryRow, kind: "custom", get: function () { return Flags.waybarShowBattery; }, set: function (v) { Flags.waybarShowBattery = v; }, adjust: function (d) { Flags.waybarLeftBattery = d < 0; }, activate: function () { Flags.waybarShowBattery = !Flags.waybarShowBattery; } },
+        { item: waybarBrightnessRow, kind: "custom", get: function () { return Flags.waybarShowBrightness; }, set: function (v) { Flags.waybarShowBrightness = v; }, adjust: function (d) { Flags.waybarLeftBrightness = d < 0; }, activate: function () { Flags.waybarShowBrightness = !Flags.waybarShowBrightness; } },
+        { item: waybarWifiRow, kind: "custom", get: function () { return Flags.waybarShowWifi; }, set: function (v) { Flags.waybarShowWifi = v; }, adjust: function (d) { Flags.waybarLeftWifi = d < 0; }, activate: function () { Flags.waybarShowWifi = !Flags.waybarShowWifi; } },
+        { item: waybarBluetoothRow, kind: "custom", get: function () { return Flags.waybarShowBluetooth; }, set: function (v) { Flags.waybarShowBluetooth = v; }, adjust: function (d) { Flags.waybarLeftBluetooth = d < 0; }, activate: function () { Flags.waybarShowBluetooth = !Flags.waybarShowBluetooth; } },
+        { item: waybarInboxRow, kind: "custom", get: function () { return Flags.waybarShowInbox; }, set: function (v) { Flags.waybarShowInbox = v; }, adjust: function (d) { Flags.waybarLeftInbox = d < 0; }, activate: function () { Flags.waybarShowInbox = !Flags.waybarShowInbox; } },
+        { item: waybarAwakeRow, kind: "custom", get: function () { return Flags.waybarShowAwake; }, set: function (v) { Flags.waybarShowAwake = v; }, adjust: function (d) { Flags.waybarLeftAwake = d < 0; }, activate: function () { Flags.waybarShowAwake = !Flags.waybarShowAwake; } },
+        { item: waybarMediaRow, kind: "custom", get: function () { return Flags.waybarShowMedia; }, set: function (v) { Flags.waybarShowMedia = v; }, adjust: function (d) { Flags.waybarLeftMedia = d < 0; }, activate: function () { Flags.waybarShowMedia = !Flags.waybarShowMedia; } },
+        { item: waybarTrayRow, kind: "custom", get: function () { return Flags.waybarShowTray; }, set: function (v) { Flags.waybarShowTray = v; }, adjust: function (d) { Flags.waybarLeftTray = d < 0; }, activate: function () { Flags.waybarShowTray = !Flags.waybarShowTray; } },
+        { item: waybarLayoutRow, kind: "custom", get: function () { return Flags.waybarShowLayout; }, set: function (v) { Flags.waybarShowLayout = v; }, adjust: function (d) { Flags.waybarLeftLayout = d < 0; }, activate: function () { Flags.waybarShowLayout = !Flags.waybarShowLayout; } }
     ]
 
     readonly property var visibleRows: {
@@ -201,10 +201,21 @@ SettingsSurface {
         icon: "cloud"
         visible: Flags.mainDisplay === "waybar"
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowWeather
-            onToggled: Flags.waybarShowWeather = !Flags.waybarShowWeather
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftWeather ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftWeather = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowWeather
+                onToggled: Flags.waybarShowWeather = !Flags.waybarShowWeather
+            }
         }
     }
 
@@ -215,10 +226,21 @@ SettingsSurface {
         icon: "monitor"
         visible: Flags.mainDisplay === "waybar"
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowLoad
-            onToggled: Flags.waybarShowLoad = !Flags.waybarShowLoad
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftLoad ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftLoad = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowLoad
+                onToggled: Flags.waybarShowLoad = !Flags.waybarShowLoad
+            }
         }
     }
 
@@ -229,10 +251,21 @@ SettingsSurface {
         icon: "speaker"
         visible: Flags.mainDisplay === "waybar"
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowAudio
-            onToggled: Flags.waybarShowAudio = !Flags.waybarShowAudio
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftAudio ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftAudio = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowAudio
+                onToggled: Flags.waybarShowAudio = !Flags.waybarShowAudio
+            }
         }
     }
 
@@ -243,10 +276,21 @@ SettingsSurface {
         icon: "bolt"
         visible: Flags.mainDisplay === "waybar"
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowBattery
-            onToggled: Flags.waybarShowBattery = !Flags.waybarShowBattery
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftBattery ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftBattery = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowBattery
+                onToggled: Flags.waybarShowBattery = !Flags.waybarShowBattery
+            }
         }
     }
 
@@ -257,10 +301,21 @@ SettingsSurface {
         icon: "sun"
         visible: Flags.mainDisplay === "waybar"
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowBrightness
-            onToggled: Flags.waybarShowBrightness = !Flags.waybarShowBrightness
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftBrightness ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftBrightness = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowBrightness
+                onToggled: Flags.waybarShowBrightness = !Flags.waybarShowBrightness
+            }
         }
     }
 
@@ -271,10 +326,21 @@ SettingsSurface {
         icon: "wifi"
         visible: Flags.mainDisplay === "waybar"
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowWifi
-            onToggled: Flags.waybarShowWifi = !Flags.waybarShowWifi
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftWifi ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftWifi = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowWifi
+                onToggled: Flags.waybarShowWifi = !Flags.waybarShowWifi
+            }
         }
     }
 
@@ -285,10 +351,21 @@ SettingsSurface {
         icon: "bluetooth"
         visible: Flags.mainDisplay === "waybar"
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowBluetooth
-            onToggled: Flags.waybarShowBluetooth = !Flags.waybarShowBluetooth
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftBluetooth ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftBluetooth = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowBluetooth
+                onToggled: Flags.waybarShowBluetooth = !Flags.waybarShowBluetooth
+            }
         }
     }
 
@@ -299,10 +376,21 @@ SettingsSurface {
         icon: "inbox"
         visible: Flags.mainDisplay === "waybar"
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowInbox
-            onToggled: Flags.waybarShowInbox = !Flags.waybarShowInbox
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftInbox ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftInbox = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowInbox
+                onToggled: Flags.waybarShowInbox = !Flags.waybarShowInbox
+            }
         }
     }
 
@@ -313,10 +401,21 @@ SettingsSurface {
         icon: "awake"
         visible: Flags.mainDisplay === "waybar"
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowAwake
-            onToggled: Flags.waybarShowAwake = !Flags.waybarShowAwake
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftAwake ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftAwake = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowAwake
+                onToggled: Flags.waybarShowAwake = !Flags.waybarShowAwake
+            }
         }
     }
 
@@ -327,10 +426,21 @@ SettingsSurface {
         icon: "play"
         visible: Flags.mainDisplay === "waybar"
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowMedia
-            onToggled: Flags.waybarShowMedia = !Flags.waybarShowMedia
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftMedia ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftMedia = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowMedia
+                onToggled: Flags.waybarShowMedia = !Flags.waybarShowMedia
+            }
         }
     }
 
@@ -341,10 +451,21 @@ SettingsSurface {
         icon: "grid"
         visible: Flags.mainDisplay === "waybar"
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowTray
-            onToggled: Flags.waybarShowTray = !Flags.waybarShowTray
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftTray ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftTray = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowTray
+                onToggled: Flags.waybarShowTray = !Flags.waybarShowTray
+            }
         }
     }
 
@@ -356,10 +477,21 @@ SettingsSurface {
         visible: Flags.mainDisplay === "waybar"
         last: true
 
-        LinkToggle {
-            s: root.s
-            on: Flags.waybarShowLayout
-            onToggled: Flags.waybarShowLayout = !Flags.waybarShowLayout
+        Row {
+            spacing: 8 * root.s
+
+            SettingsSeg {
+                s: root.s
+                options: [{ label: "Left", value: "left" }, { label: "Right", value: "right" }]
+                value: Flags.waybarLeftLayout ? "left" : "right"
+                onPicked: (v) => Flags.waybarLeftLayout = (v === "left")
+            }
+
+            LinkToggle {
+                s: root.s
+                on: Flags.waybarShowLayout
+                onToggled: Flags.waybarShowLayout = !Flags.waybarShowLayout
+            }
         }
     }
 

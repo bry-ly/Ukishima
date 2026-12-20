@@ -122,6 +122,18 @@ Singleton {
     property alias waybarShowTray: adapter.waybarShowTray
     property alias waybarShowLayout: adapter.waybarShowLayout
     property alias waybarShowBrightness: adapter.waybarShowBrightness
+    property alias waybarLeftLoad: adapter.waybarLeftLoad
+    property alias waybarLeftAudio: adapter.waybarLeftAudio
+    property alias waybarLeftBattery: adapter.waybarLeftBattery
+    property alias waybarLeftWifi: adapter.waybarLeftWifi
+    property alias waybarLeftBluetooth: adapter.waybarLeftBluetooth
+    property alias waybarLeftInbox: adapter.waybarLeftInbox
+    property alias waybarLeftAwake: adapter.waybarLeftAwake
+    property alias waybarLeftMedia: adapter.waybarLeftMedia
+    property alias waybarLeftWeather: adapter.waybarLeftWeather
+    property alias waybarLeftTray: adapter.waybarLeftTray
+    property alias waybarLeftLayout: adapter.waybarLeftLayout
+    property alias waybarLeftBrightness: adapter.waybarLeftBrightness
 
         property alias lockShowAvatar: adapter.lockShowAvatar
         property alias lockShowWifi: adapter.lockShowWifi
@@ -256,6 +268,18 @@ Singleton {
             property bool waybarShowTray: true
             property bool waybarShowLayout: true
             property bool waybarShowBrightness: true
+            property bool waybarLeftLoad: true
+            property bool waybarLeftAudio: false
+            property bool waybarLeftBattery: false
+            property bool waybarLeftWifi: false
+            property bool waybarLeftBluetooth: false
+            property bool waybarLeftInbox: false
+            property bool waybarLeftAwake: false
+            property bool waybarLeftMedia: false
+            property bool waybarLeftWeather: false
+            property bool waybarLeftTray: false
+            property bool waybarLeftLayout: false
+            property bool waybarLeftBrightness: false
             property bool lockShowAvatar: true
             property bool lockShowWifi: true
             property bool lockShowBattery: true

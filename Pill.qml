@@ -2395,6 +2395,7 @@ Item {
 
                     Item {
                         id: loadModule
+                        parent: Flags.waybarLeftLoad ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowLoad
                         width: loadRow.implicitWidth
@@ -2445,14 +2446,6 @@ Item {
                             onClicked: pill.requestWaybarSurface("sysmon", loadModule, "left")
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "left"
-                            title: "System monitor"
-                            desc: "Click to open"
-                            show: loadArea.containsMouse
-                        }
                     }
                 }
 
@@ -2487,14 +2480,6 @@ Item {
                         onClicked: pill.requestWaybarSurface("calendar", clockItem, "center")
                     }
 
-                    Tooltip {
-                        s: pill.s
-                        placement: "below"
-                        align: "center"
-                        title: clock.date
-                        desc: "Click to open calendar"
-                        show: clockArea.containsMouse
-                    }
                 }
 
                 Row {
@@ -2561,8 +2546,14 @@ Item {
                         }
                     }
 
+                    Row {
+                        id: barRightMods
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: parent.spacing
+
                     Item {
                         id: weatherModule
+                        parent: Flags.waybarLeftWeather ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Weather.ready && Flags.waybarShowWeather
                         width: barWeatherRow.implicitWidth
@@ -2604,19 +2595,11 @@ Item {
                             onClicked: pill.requestWaybarSurface("weather", weatherModule, "right")
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "right"
-                            title: "Weather"
-                            desc: (Weather.city.length > 0 ? Weather.city + " · " : "")
-                                + Weather.labelFor(Weather.codeNow) + " · " + Weather.tempNow + "°"
-                            show: barWeatherArea.containsMouse
-                        }
                     }
 
                     Item {
                         id: brightnessModule
+                        parent: Flags.waybarLeftBrightness ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Backlight.present && Flags.waybarShowBrightness
                         width: brightRow.implicitWidth
@@ -2657,18 +2640,11 @@ Item {
                             }
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "right"
-                            title: "Brightness"
-                            desc: Math.round(Backlight.brightness * 100) + "% · Scroll to adjust"
-                            show: brightArea.containsMouse
-                        }
                     }
 
                     Item {
                         id: audioModule
+                        parent: Flags.waybarLeftAudio ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowAudio
                         width: barAudioRow.implicitWidth
@@ -2722,19 +2698,11 @@ Item {
                             }
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "right"
-                            title: "Audio"
-                            desc: (waybarFace.muted ? "Muted" : waybarFace.vol + "%")
-                                + " · Click to open · Right-click mutes · Scroll for volume"
-                            show: barAudioArea.containsMouse
-                        }
                     }
 
                     Item {
                         id: battModule
+                        parent: Flags.waybarLeftBattery ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Battery.present && Flags.waybarShowBattery
                         width: barBattRow.implicitWidth
@@ -2787,18 +2755,11 @@ Item {
                             onClicked: pill.requestWaybarSurface("battery", battModule, "right")
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "right"
-                            title: "Battery"
-                            desc: battModule.etaDesc
-                            show: battArea.containsMouse
-                        }
                     }
 
                     Item {
                         id: awakeModule
+                        parent: Flags.waybarLeftAwake ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowAwake
                         width: 15 * pill.s
@@ -2822,18 +2783,11 @@ Item {
                             onClicked: Flags.keepAwake = !Flags.keepAwake
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "right"
-                            title: "Keep awake"
-                            desc: (Flags.keepAwake ? "On" : "Off") + " · Click to toggle"
-                            show: awakeArea.containsMouse
-                        }
                     }
 
                     Item {
                         id: layoutModule
+                        parent: Flags.waybarLeftLayout ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowLayout && kbLayout.code.length > 0
                         width: layoutText.implicitWidth
@@ -2857,18 +2811,11 @@ Item {
                             enabled: waybarFace.live
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "right"
-                            title: "Keyboard layout"
-                            desc: kbLayout.code
-                            show: layoutArea.containsMouse
-                        }
                     }
 
                     Item {
                         id: wifiModule
+                        parent: Flags.waybarLeftWifi ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pill.wifiDev !== null && Flags.waybarShowWifi
                         width: wifiRow.implicitWidth
@@ -2918,20 +2865,11 @@ Item {
                             }
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "right"
-                            title: pill.wifiOn && pill.wifiActive ? (pill.wifiActive.name || "Wi-Fi") : "Wi-Fi"
-                            desc: pill.wifiOn
-                                ? Math.round(pill.wifiLevel * 100) + "% signal · Click to open · Right-click toggles"
-                                : "Off · Right-click to toggle"
-                            show: barWifiArea.containsMouse
-                        }
                     }
 
                     Item {
                         id: btModule
+                        parent: Flags.waybarLeftBluetooth ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pill.btAdapter !== null && Flags.waybarShowBluetooth
                         width: 15 * pill.s
@@ -2963,21 +2901,11 @@ Item {
                             }
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "right"
-                            title: "Bluetooth"
-                            desc: (pill.btOn ? "On" : "Off")
-                                + ((pill.btAdapter && pill.btAdapter.devices && pill.btAdapter.devices.values)
-                                    ? " · " + pill.btAdapter.devices.values.filter(function(d) { return d && d.connected; }).length + " connected" : "")
-                                + " · Click to open · Right-click toggles"
-                            show: barBtArea.containsMouse
-                        }
                     }
 
                     Item {
                         id: trayModule
+                        parent: Flags.waybarLeftTray ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowTray && trayItem.implicitWidth > 0
                         width: trayItem.implicitWidth
@@ -2993,6 +2921,7 @@ Item {
 
                     Item {
                         id: inboxModule
+                        parent: Flags.waybarLeftInbox ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowInbox
                         width: 16 * pill.s
@@ -3034,19 +2963,11 @@ Item {
                             }
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "right"
-                            title: "Inbox"
-                            desc: (Flags.dnd ? "Do not disturb on" : Notifs.unread + " unread")
-                                + " · Click to open · Right-click toggles DND"
-                            show: barInboxArea.containsMouse
-                        }
                     }
 
                     Item {
                         id: mediaModule
+                        parent: Flags.waybarLeftMedia ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pill.hasMedia && Flags.waybarShowMedia
                         width: mediaRow.implicitWidth
@@ -3068,7 +2989,7 @@ Item {
                             Text {
                                 visible: Players.title.length > 0
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: Math.min(implicitWidth, 170 * pill.s)
+                                width: Math.min(implicitWidth, 90 * pill.s)
                                 text: Players.artist.length > 0
                                     ? Players.artist + " — " + Players.title
                                     : Players.title
@@ -3090,17 +3011,11 @@ Item {
                             onClicked: pill.requestWaybarSurface("media", mediaModule, "right")
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "right"
-                            title: Players.artist.length > 0 ? Players.artist : "Media"
-                            desc: Players.title
-                            show: barMediaArea.containsMouse
-                        }
+                    }
                     }
 
                     Item {
+                        id: chevronModule
                         anchors.verticalCenter: parent.verticalCenter
                         width: 16 * pill.s
                         height: 16 * pill.s
@@ -3132,14 +3047,6 @@ Item {
                             }
                         }
 
-                        Tooltip {
-                            s: pill.s
-                            placement: "below"
-                            align: "right"
-                            title: "Drawer"
-                            desc: "Shortcuts and toggles"
-                            show: chevronArea.containsMouse
-                        }
                     }
                 }
             }
