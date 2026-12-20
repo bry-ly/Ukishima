@@ -426,7 +426,7 @@ PillSurface {
             Flickable {
                 id: notifFlick
                 width: parent.width
-                height: Math.min(notifCol.implicitHeight, 320 * root.s)
+                height: Math.min(notifCol.implicitHeight, 448 * root.s)
                 contentHeight: notifCol.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds

@@ -233,7 +233,7 @@ Item {
             font.family: Theme.font
             font.pixelSize: 10.5 * root.s
             wrapMode: Text.Wrap
-            maximumLineCount: 2
+            maximumLineCount: 4
             elide: Text.ElideRight
             textFormat: Text.PlainText
         }
