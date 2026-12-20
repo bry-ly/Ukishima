@@ -21,8 +21,20 @@ Item {
         return !/(nm[ _-]?applet|blueman|network[- ]?manager|bluetooth[- ]?manager)/.test(key);
     })
 
-    visible: tray.trayItems.length > 0
-    implicitWidth: visible ? row.implicitWidth : 0
+    // Something flips this root invisible once at startup (both Pill faces);
+    // re-assert from item count so the tray always reflects reality.
+    Timer {
+        interval: 1200
+        running: true
+        repeat: true
+        onTriggered: {
+            var want = tray.trayItems.length > 0;
+            if (tray.visible !== want)
+                tray.visible = want;
+        }
+    }
+
+    implicitWidth: trayItems.length > 0 ? trayItems.length * 26 * tray.s - 2 * tray.s : 0
     implicitHeight: 24 * tray.s
 
     function showMenu(item, anchorItem) {
