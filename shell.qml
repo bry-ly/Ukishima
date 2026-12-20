@@ -25,7 +25,7 @@ ShellRoot {
         "scratch", "wallpaper", "power", "media", "timer", "mixer", "sound",
         "link", "wifi", "bt", "battery", "recorder", "sysmon", "aiUsage",
         "utilities", "keybinds", "appearance", "appcat", "surfacestyles",
-        "display", "modules", "theme", "accent", "glass", "fontcolor",
+        "display", "modules", "waybarmodules", "theme", "accent", "glass", "fontcolor",
         "typography", "interface", "rightclick", "fontpicker", "update", "profile",
         "locksettings", "systemtools", "wallpapersettings"
     ]

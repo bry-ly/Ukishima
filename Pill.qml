@@ -173,6 +173,7 @@ Item {
     readonly property bool appcatOpen: surface === "appcat"
     readonly property bool displayOpen: surface === "display"
     readonly property bool modulesOpen: surface === "modules"
+    readonly property bool waybarModulesOpen: surface === "waybarmodules"
     readonly property bool themeOpen: surface === "theme"
     readonly property bool accentOpen: surface === "accent"
     readonly property bool glassOpen: surface === "glass"
@@ -188,7 +189,7 @@ Item {
     readonly property bool systemtoolsOpen: surface === "systemtools"
     readonly property bool wallpaperSettingsOpen: surface === "wallpapersettings"
     readonly property var settingsSurfaces: [
-        "appearance", "appcat", "surfacestyles", "display", "modules", "theme",
+        "appearance", "appcat", "surfacestyles", "display", "modules", "waybarmodules", "theme",
         "accent", "glass", "fontcolor", "typography", "interface", "rightclick",
         "fontpicker", "locksettings", "update", "profile", "systemtools",
         "wallpapersettings"
@@ -743,6 +744,7 @@ Item {
         surfacestyles: { size: (peek) => Qt.size(settingsW, surfaceItem("surfacestyles", peek).implicitHeight + 29 * s), ame: () => surfaceItem("surfacestyles") },
         display:    { size: (peek) => Qt.size(settingsW, surfaceItem("display", peek).implicitHeight + 29 * s), ame: () => surfaceItem("display") },
         modules:    { size: (peek) => Qt.size(settingsW, surfaceItem("modules", peek).implicitHeight + 29 * s), ame: () => surfaceItem("modules") },
+        waybarmodules: { size: (peek) => Qt.size(settingsW, surfaceItem("waybarmodules", peek).implicitHeight + 29 * s), ame: () => surfaceItem("waybarmodules") },
         theme:      { size: (peek) => Qt.size(settingsW, surfaceItem("theme", peek).implicitHeight + 29 * s), ame: () => surfaceItem("theme") },
         accent:     { size: (peek) => Qt.size(settingsW, surfaceItem("accent", peek).implicitHeight + 29 * s), ame: () => surfaceItem("accent") },
         glass:      { size: (peek) => Qt.size(settingsW, surfaceItem("glass", peek).implicitHeight + 29 * s), ame: () => surfaceItem("glass") },
@@ -785,6 +787,7 @@ Item {
         appcat:     () => ldAppcat,
         display:    () => ldDisplay,
         modules:    () => ldModules,
+        waybarmodules: () => ldWaybarModules,
         theme:      () => ldTheme,
         accent:     () => ldAccent,
         glass:      () => ldGlass,
@@ -4738,6 +4741,21 @@ sourceComponent: Media {
         sourceComponent: ModulesSurface {
             s: pill.s * pill.settingsScale
             open: pill.modulesOpen
+            morphCloseness: pill.morphCloseness
+            onRequestClose: pill.requestClose()
+            onRequestSurface: (name) => pill.requestSurface(name)
+        }
+    }
+
+    Loader {
+        id: ldWaybarModules
+        parent: surfaceHost
+        active: false
+        anchors.fill: parent
+        opacity: (pill.waybar && pill.surface.length > 0 && item && !item.open) ? 0 : 1
+        sourceComponent: WaybarModulesSurface {
+            s: pill.s * pill.settingsScale
+            open: pill.waybarModulesOpen
             morphCloseness: pill.morphCloseness
             onRequestClose: pill.requestClose()
             onRequestSurface: (name) => pill.requestSurface(name)

@@ -24,7 +24,8 @@ SettingsSurface {
         { item: batteryRow, kind: "toggle", get: function () { return Flags.batteryPercent; }, set: function (v) { Flags.batteryPercent = v; } },
         { item: vizRow, kind: "toggle", get: function () { return Flags.musicViz; }, set: function (v) { Flags.musicViz = v; } },
         { item: recordStatusRow, kind: "seg", vals: ["timer", "dot"], get: function () { return Flags.recordStatus; }, set: function (v) { Flags.recordStatus = v; } },
-        { item: modulesTile, kind: "nav", surface: "modules" }
+        { item: modulesTile, kind: "nav", surface: "modules" },
+        { item: waybarTile, kind: "nav", surface: "waybarmodules" }
     ]
 
     readonly property var visibleRows: {
@@ -304,9 +305,19 @@ SettingsSurface {
         surface: root
         icon: "grid"
         name: "Modules"
-        sub: Flags.mainDisplay === "waybar"
-            ? "Choose what appears in the pill hover row and Waybar"
-            : "Choose what appears in the pill hover row"
+        sub: "Choose what appears in the pill hover row"
+        last: Flags.mainDisplay !== "waybar"
+
+        chevron: true
+    }
+
+    SettingsRow {
+        id: waybarTile
+        surface: root
+        icon: "monitor"
+        name: "Waybar modules"
+        sub: "Choose what appears in the Waybar, its faces and positions"
+        visible: Flags.mainDisplay === "waybar"
         last: true
 
         chevron: true
