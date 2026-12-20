@@ -83,6 +83,7 @@ Item {
 
     Component.onCompleted: {
         Surfaces.register(pill);
+        Flags.waybarEditMode = false;
         pill.applyWaybarOrder();
     }
 
@@ -91,6 +92,69 @@ Item {
     property real _dragPressFX: 0
     property real _dragStartIX: 0
     property bool _dragActive: false
+
+    readonly property bool editingBar: Flags.waybarEditMode
+    property bool _pressHeld: false
+    property real _lastWinX: 0
+    property var _editSnapshot: null
+    property string _editExitAction: "apply"
+
+    Timer {
+        id: editPressTimer
+        interval: 450
+        onTriggered: {
+            if (pill._pressHeld && pill._dragMod && !pill._dragActive) {
+                pill.enterBarEdit();
+                var mod = pill._dragMod;
+                pill._dragActive = true;
+                mod.z = 999;
+                mod.opacity = 0.85;
+                mod._suppressClick = true;
+                mod.x = pill._dragStartIX + (pill._lastWinX - pill._dragPressFX);
+            }
+        }
+    }
+
+    function snapshotBarLayout() {
+        var sides = {};
+        for (var i = 0; i < pill.waybarAllKeys.length; i++) {
+            var k = pill.waybarAllKeys[i];
+            sides[k] = Flags[pill.waybarFlagFor[k]];
+        }
+        return { order: Flags.waybarModuleOrder, sides: sides };
+    }
+
+    function restoreBarLayout(snap) {
+        if (!snap)
+            return;
+        Flags.waybarModuleOrder = snap.order;
+        for (var i = 0; i < pill.waybarAllKeys.length; i++) {
+            var k = pill.waybarAllKeys[i];
+            Flags[pill.waybarFlagFor[k]] = snap.sides[k];
+        }
+    }
+
+    function enterBarEdit() {
+        if (!Flags.waybarEditMode)
+            Flags.waybarEditMode = true;
+    }
+
+    function exitBarEdit(apply) {
+        pill._editExitAction = apply ? "apply" : "cancel";
+        Flags.waybarEditMode = false;
+    }
+
+    function onBarEditModeChanged() {
+        if (Flags.waybarEditMode) {
+            pill._editSnapshot = pill.snapshotBarLayout();
+            pill._editExitAction = "apply";
+        } else {
+            if (pill._editExitAction === "cancel" && pill._editSnapshot)
+                pill.restoreBarLayout(pill._editSnapshot);
+            pill._editSnapshot = null;
+            pill._editExitAction = "apply";
+        }
+    }
 
     readonly property var waybarFlagFor: ({
         load: "waybarLeftLoad", weather: "waybarLeftWeather",
@@ -146,6 +210,9 @@ Item {
     function waybarBeginDrag(mod, winX) {
         if (!mod)
             return;
+        pill._pressHeld = true;
+        pill._lastWinX = winX;
+        editPressTimer.restart();
         pill._dragMod = mod;
         pill._dragPressFX = winX;
         pill._dragStartIX = mod.x;
@@ -156,10 +223,13 @@ Item {
     function waybarDragMove(mod, winX) {
         if (!mod || mod !== pill._dragMod)
             return;
+        pill._lastWinX = winX;
         if (!pill._dragActive) {
             if (Math.abs(winX - pill._dragPressFX) < 14 * pill.s)
                 return;
             pill._dragActive = true;
+            pill._pressHeld = false;
+            editPressTimer.stop();
             mod.z = 999;
             mod.opacity = 0.85;
             mod._suppressClick = true;
@@ -171,6 +241,8 @@ Item {
         if (!mod || mod !== pill._dragMod)
             return;
         pill._dragMod = null;
+        pill._pressHeld = false;
+        editPressTimer.stop();
         if (!pill._dragActive)
             return;
         pill._dragActive = false;
@@ -213,6 +285,7 @@ Item {
     Connections {
         target: Flags
         function onWaybarModuleOrderChanged() { pill.applyWaybarOrder(); }
+        function onWaybarEditModeChanged() { pill.onBarEditModeChanged(); }
         function onWaybarLeftLoadChanged() { pill.applyWaybarOrder(); }
         function onWaybarLeftWeatherChanged() { pill.applyWaybarOrder(); }
         function onWaybarLeftBrightnessChanged() { pill.applyWaybarOrder(); }
@@ -2529,8 +2602,14 @@ Item {
                                         hoverEnabled: true
                                         enabled: waybarFace.live
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: Wm.activateWorkspace(modelData)
+                                        onClicked: (e) => {
+                                            if (pill.editingBar)
+                                                return;
+                                            Wm.activateWorkspace(modelData);
+                                        }
                                         onWheel: (event) => {
+                                            if (pill.editingBar)
+                                                return;
                                             const list = Wm.workspacesFor(pill.screenName);
                                             if (!list || list.length < 2)
                                                 return;
@@ -2610,7 +2689,7 @@ Item {
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
-                                if (loadModule._suppressClick) { loadModule._suppressClick = false; return; }
+                                if (loadModule._suppressClick || pill.editingBar) { loadModule._suppressClick = false; return; }
                                 pill.requestWaybarSurface("sysmon", loadModule, "left")
                             }
                         }
@@ -2646,7 +2725,11 @@ Item {
                         hoverEnabled: true
                         enabled: waybarFace.live
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: pill.requestWaybarSurface("calendar", clockItem, "center")
+                        onClicked: (e) => {
+                            if (pill.editingBar)
+                                return;
+                            pill.requestWaybarSurface("calendar", clockItem, "center");
+                        }
                     }
 
                 }
@@ -2695,6 +2778,8 @@ Item {
                             onContainsMouseChanged: recModule.hoverElapsed = containsMouse
                                 ? ScreenRec.elapsedLabel : ""
                             onClicked: (e) => {
+                                if (pill.editingBar)
+                                    return;
                                 if (e.button === Qt.RightButton) {
                                     ScreenRec.stop();
                                     return;
@@ -2778,7 +2863,7 @@ Item {
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
-                                if (weatherModule._suppressClick) { weatherModule._suppressClick = false; return; }
+                                if (weatherModule._suppressClick || pill.editingBar) { weatherModule._suppressClick = false; return; }
                                 pill.requestWaybarSurface("weather", weatherModule, "right")
                             }
                         }
@@ -2839,6 +2924,8 @@ Item {
                             hoverEnabled: true
                             enabled: waybarFace.live
                             onWheel: (event) => {
+                                if (pill.editingBar)
+                                    return;
                                 Backlight.adjust(event.angleDelta.y > 0 ? 5 : -5);
                             }
                         }
@@ -2901,7 +2988,7 @@ Item {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
-                                if (audioModule._suppressClick) { audioModule._suppressClick = false; return; }
+                                if (audioModule._suppressClick || pill.editingBar) { audioModule._suppressClick = false; return; }
                                 if (e.button === Qt.RightButton) {
                                     if (waybarFace.sink && waybarFace.sink.audio)
                                         waybarFace.sink.audio.muted = !waybarFace.sink.audio.muted;
@@ -2910,6 +2997,8 @@ Item {
                                 pill.requestWaybarSurface("sound", audioModule, "right");
                             }
                             onWheel: (e) => {
+                                if (pill.editingBar)
+                                    return;
                                 if (waybarFace.sink && waybarFace.sink.audio) {
                                     const step = e.angleDelta.y > 0 ? 0.05 : -0.05;
                                     waybarFace.sink.audio.volume = Math.max(0, Math.min(1, waybarFace.sink.audio.volume + step));
@@ -2987,7 +3076,7 @@ Item {
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
-                                if (battModule._suppressClick) { battModule._suppressClick = false; return; }
+                                if (battModule._suppressClick || pill.editingBar) { battModule._suppressClick = false; return; }
                                 pill.requestWaybarSurface("battery", battModule, "right")
                             }
                         }
@@ -3031,7 +3120,7 @@ Item {
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
-                                if (awakeModule._suppressClick) { awakeModule._suppressClick = false; return; }
+                                if (awakeModule._suppressClick || pill.editingBar) { awakeModule._suppressClick = false; return; }
                                 Flags.keepAwake = !Flags.keepAwake
                             }
                         }
@@ -3136,7 +3225,7 @@ Item {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
-                                if (wifiModule._suppressClick) { wifiModule._suppressClick = false; return; }
+                                if (wifiModule._suppressClick || pill.editingBar) { wifiModule._suppressClick = false; return; }
                                 if (e.button === Qt.RightButton) {
                                     if (typeof Networking !== "undefined" && Networking)
                                         Networking.wifiEnabled = !Networking.wifiEnabled;
@@ -3186,7 +3275,7 @@ Item {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
-                                if (btModule._suppressClick) { btModule._suppressClick = false; return; }
+                                if (btModule._suppressClick || pill.editingBar) { btModule._suppressClick = false; return; }
                                 if (e.button === Qt.RightButton) {
                                     if (pill.btAdapter)
                                         pill.btAdapter.enabled = !pill.btAdapter.enabled;
@@ -3212,6 +3301,7 @@ Item {
                             id: trayItem
                             s: pill.s
                             barWindow: pill.barWindow
+                            editMode: pill.editingBar
                             anchors.centerIn: parent
                             onModuleDrag: (phase, winX) => {
                                 if (phase === "press") {
@@ -3278,7 +3368,7 @@ Item {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
-                                if (inboxModule._suppressClick) { inboxModule._suppressClick = false; return; }
+                                if (inboxModule._suppressClick || pill.editingBar) { inboxModule._suppressClick = false; return; }
                                 if (e.button === Qt.RightButton) {
                                     Flags.dnd = !Flags.dnd;
                                     return;
@@ -3347,7 +3437,7 @@ Item {
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
-                                if (mediaModule._suppressClick) { mediaModule._suppressClick = false; return; }
+                                if (mediaModule._suppressClick || pill.editingBar) { mediaModule._suppressClick = false; return; }
                                 pill.requestWaybarSurface("media", mediaModule, "right")
                             }
                         }
@@ -3376,6 +3466,8 @@ Item {
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
+                                if (pill.editingBar)
+                                    return;
                                 if (pill.surfaceOpen) {
                                     pill.closeWaybarDrawer();
                                     pill.requestClose();
@@ -3390,6 +3482,77 @@ Item {
 
                     }
                 }
+                Item {
+                    id: barEditBar
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: barEditRow.implicitWidth + 24 * pill.s
+                    height: 28 * pill.s
+                    z: 1000
+                    visible: pill.editingBar
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: height / 2
+                        color: Theme.cardBot
+                        border.width: 1
+                        border.color: Theme.border
+                    }
+
+                    Row {
+                        id: barEditRow
+                        anchors.centerIn: parent
+                        spacing: 10 * pill.s
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "Edit layout"
+                            color: Theme.cream
+                            font.family: Theme.font
+                            font.pixelSize: 12 * pill.s
+                            font.weight: Font.DemiBold
+                        }
+
+                        Item {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 22 * pill.s
+                            height: 22 * pill.s
+
+                            GlyphIcon {
+                                anchors.fill: parent
+                                name: "check"
+                                color: Theme.vermLit
+                                stroke: 2
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: pill.exitBarEdit(true)
+                            }
+                        }
+
+                        Item {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 22 * pill.s
+                            height: 22 * pill.s
+
+                            GlyphIcon {
+                                anchors.fill: parent
+                                name: "close"
+                                color: Theme.iconDim
+                                stroke: 2
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: pill.exitBarEdit(false)
+                            }
+                        }
+                    }
+                }
+
             }
         }
 

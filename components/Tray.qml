@@ -14,6 +14,7 @@ Item {
     property real s: 1
     property var barWindow
     property bool suppressSlotClick: false
+    property bool editMode: false
 
     signal moduleDrag(string phase, real winX)
 
@@ -113,7 +114,7 @@ Item {
                         tray.moduleDrag("release", slot.mapToItem(null, mouse.x, mouse.y).x);
                     }
                     onClicked: (mouse) => {
-                        if (tray.suppressSlotClick) {
+                        if (tray.suppressSlotClick || tray.editMode) {
                             tray.suppressSlotClick = false;
                             return;
                         }
@@ -130,6 +131,8 @@ Item {
                         }
                     }
                     onWheel: (wheel) => {
+                        if (tray.editMode)
+                            return;
                         if (slot.modelData)
                             slot.modelData.scroll(wheel.angleDelta.y, false);
                     }
@@ -139,7 +142,7 @@ Item {
                     s: tray.s
                     placement: "below"
                     title: slot.d.tooltipTitle || slot.d.title || slot.d.id
-                    show: area.containsMouse && !menu.open
+                    show: area.containsMouse && !menu.open && !tray.editMode
                 }
             }
         }

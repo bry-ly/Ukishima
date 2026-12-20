@@ -12,6 +12,7 @@ SettingsSurface {
     rows: root.visibleRows
 
     readonly property var allRows: [
+        { item: waybarEditRow, kind: "toggle", get: function () { return Flags.waybarEditMode; }, set: function (v) { Flags.waybarEditMode = v; } },
         { item: waybarWeatherRow, kind: "custom", get: function () { return Flags.waybarShowWeather; }, set: function (v) { Flags.waybarShowWeather = v; }, adjust: function (d) { Flags.waybarLeftWeather = d < 0; }, activate: function () { Flags.waybarShowWeather = !Flags.waybarShowWeather; } },
         { item: waybarWeatherFaceRow, kind: "seg", vals: ["full", "glyph", "text"], get: function () { return Flags.waybarFaceWeather; }, set: function (v) { Flags.waybarFaceWeather = v; } },
         { item: waybarLoadRow, kind: "custom", get: function () { return Flags.waybarShowLoad; }, set: function (v) { Flags.waybarShowLoad = v; }, adjust: function (d) { Flags.waybarLeftLoad = d < 0; }, activate: function () { Flags.waybarShowLoad = !Flags.waybarShowLoad; } },
@@ -50,6 +51,20 @@ SettingsSurface {
 
     title: "WAYBAR MODULES"
     showBack: true
+
+    SettingsRow {
+        id: waybarEditRow
+        surface: root
+        name: "Bar edit mode"
+        icon: "layers"
+        sub: "Pause bar clicks and drag modules to rearrange; long-press a module on the bar to enter"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarEditMode
+            onToggled: Flags.waybarEditMode = !Flags.waybarEditMode
+        }
+    }
 
     SettingsSection {
         s: root.s

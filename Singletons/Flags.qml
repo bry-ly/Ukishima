@@ -141,6 +141,7 @@ Singleton {
     property alias waybarFaceWifi: adapter.waybarFaceWifi
     property alias waybarFaceMedia: adapter.waybarFaceMedia
     property alias waybarModuleOrder: adapter.waybarModuleOrder
+    property alias waybarEditMode: adapter.waybarEditMode
 
         property alias lockShowAvatar: adapter.lockShowAvatar
         property alias lockShowWifi: adapter.lockShowWifi
@@ -294,6 +295,7 @@ Singleton {
             property string waybarFaceWifi: "full"
             property string waybarFaceMedia: "full"
             property string waybarModuleOrder: "load,weather,brightness,audio,battery,awake,layout,wifi,bluetooth,tray,inbox,media"
+            property bool waybarEditMode: false
             property bool lockShowAvatar: true
             property bool lockShowWifi: true
             property bool lockShowBattery: true
