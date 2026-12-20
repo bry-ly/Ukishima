@@ -143,6 +143,8 @@ Singleton {
     property alias waybarModuleOrder: adapter.waybarModuleOrder
     property alias waybarEditMode: adapter.waybarEditMode
     property alias lyricsInMedia: adapter.lyricsInMedia
+    property alias desktopWidgets: adapter.desktopWidgets
+    property alias desktopLayout: adapter.desktopLayout
 
         property alias lockShowAvatar: adapter.lockShowAvatar
         property alias lockShowWifi: adapter.lockShowWifi
@@ -298,6 +300,8 @@ Singleton {
             property string waybarModuleOrder: "load,weather,brightness,audio,battery,awake,layout,wifi,bluetooth,tray,inbox,media"
             property bool waybarEditMode: false
             property bool lyricsInMedia: true
+            property bool desktopWidgets: true
+            property string desktopLayout: "clock=0.030,0.070;weather=0.640,0.070;calendar=0.800,0.070;worldclock=0.440,0.070;todo=0.030,0.480;notes=0.790,0.560;visualizer=0.360,0.800"
             property bool lockShowAvatar: true
             property bool lockShowWifi: true
             property bool lockShowBattery: true

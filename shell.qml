@@ -5,6 +5,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import "Singletons"
 import "components"
+import "components/desktop"
 import "surfaces"
 import "lib/waybar.js" as Waybar
 
@@ -236,6 +237,201 @@ ShellRoot {
         else if (pos === "aboveDock" && dockItem)
             cy = dockItem.y - dockItem.panelGap - panel.height / 2;
         return cy - win.height / 2;
+    }
+
+    // --- Desktop widgets -------------------------------------------------
+    readonly property var deskSizes: ({
+        clock: [240, 92], calendar: [232, 210], todo: [252, 216], notes: [244, 176],
+        worldclock: [216, 190], visualizer: [320, 116], weather: [224, 92]
+    })
+    readonly property var deskTitles: ({
+        clock: "Clock", calendar: "Calendar", todo: "To do", notes: "Notes",
+        worldclock: "World clock", visualizer: "Visualizer", weather: "Weather"
+    })
+    readonly property string deskDefaultLayout: "clock=0.030,0.070;weather=0.640,0.070;calendar=0.800,0.070;worldclock=0.440,0.070;todo=0.030,0.480;notes=0.790,0.560;visualizer=0.360,0.800"
+
+    function deskParse(str) {
+        var out = [];
+        var parts = (str || "").split(";");
+        for (var i = 0; i < parts.length; i++) {
+            var kv = parts[i].split("=");
+            if (kv.length !== 2)
+                continue;
+            var xy = kv[1].split(",");
+            if (xy.length !== 2)
+                continue;
+            var k = kv[0].trim();
+            if (!root.deskSizes[k])
+                continue;
+            out.push({ k: k, x: parseFloat(xy[0]) || 0, y: parseFloat(xy[1]) || 0 });
+        }
+        return out;
+    }
+
+    function deskString(list) {
+        return list.map(function (e) {
+            return e.k + "=" + e.x.toFixed(3) + "," + e.y.toFixed(3);
+        }).join(";");
+    }
+
+    function deskCommitPos(key, fx, fy) {
+        var l = root.deskParse(Flags.desktopLayout);
+        for (var i = 0; i < l.length; i++) {
+            if (l[i].k === key) {
+                l[i].x = fx;
+                l[i].y = fy;
+            }
+        }
+        Flags.desktopLayout = root.deskString(l);
+    }
+
+    function deskEntryOf(key) {
+        var l = root.deskParse(Flags.desktopLayout);
+        for (var i = 0; i < l.length; i++) {
+            if (l[i].k === key)
+                return l[i];
+        }
+        return null;
+    }
+
+    function deskRemove(key) {
+        var l = root.deskParse(Flags.desktopLayout).filter(function (e) { return e.k !== key; });
+        Flags.desktopLayout = root.deskString(l);
+    }
+
+    function deskCompFor(key) {
+        switch (key) {
+        case "calendar": return compCalendarW;
+        case "todo": return compTodoW;
+        case "notes": return compNotesW;
+        case "worldclock": return compWorldW;
+        case "visualizer": return compVizW;
+        case "weather": return compWeatherW;
+        default: return compClockW;
+        }
+    }
+
+    Component { id: compClockW; ClockWidget {} }
+    Component { id: compCalendarW; CalendarWidget {} }
+    Component { id: compTodoW; TodoWidget {} }
+    Component { id: compNotesW; NotesWidget {} }
+    Component { id: compWorldW; WorldClockWidget {} }
+    Component { id: compVizW; VisualizerWidget {} }
+    Component { id: compWeatherW; WeatherWidget {} }
+
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            id: deskWin
+            required property var modelData
+            readonly property real s: modelData ? (modelData.height / 1080) * Flags.uiScale : 1
+            readonly property var layout: root.deskParse(Flags.desktopLayout)
+            property int dragCount: 0
+
+            screen: modelData
+            color: "transparent"
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Bottom
+            WlrLayershell.namespace: "atoll-desktop"
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+            anchors { top: true; bottom: true; left: true; right: true }
+            visible: Flags.desktopWidgets
+
+            mask: deskWin.dragCount > 0 ? fullDeskRegion : deskMaskRegion
+
+            Region {
+                id: fullDeskRegion
+                x: 0
+                y: 0
+                width: deskWin.width
+                height: deskWin.height
+            }
+
+            Region {
+                id: deskMaskRegion
+
+                Region {
+                    readonly property var e: root.deskEntryOf("clock")
+                    x: e ? e.x * deskWin.width : 0
+                    y: e ? e.y * deskWin.height : 0
+                    width: e ? root.deskSizes.clock[0] * deskWin.s : 0
+                    height: e ? root.deskSizes.clock[1] * deskWin.s : 0
+                }
+                Region {
+                    readonly property var e: root.deskEntryOf("calendar")
+                    x: e ? e.x * deskWin.width : 0
+                    y: e ? e.y * deskWin.height : 0
+                    width: e ? root.deskSizes.calendar[0] * deskWin.s : 0
+                    height: e ? root.deskSizes.calendar[1] * deskWin.s : 0
+                }
+                Region {
+                    readonly property var e: root.deskEntryOf("todo")
+                    x: e ? e.x * deskWin.width : 0
+                    y: e ? e.y * deskWin.height : 0
+                    width: e ? root.deskSizes.todo[0] * deskWin.s : 0
+                    height: e ? root.deskSizes.todo[1] * deskWin.s : 0
+                }
+                Region {
+                    readonly property var e: root.deskEntryOf("notes")
+                    x: e ? e.x * deskWin.width : 0
+                    y: e ? e.y * deskWin.height : 0
+                    width: e ? root.deskSizes.notes[0] * deskWin.s : 0
+                    height: e ? root.deskSizes.notes[1] * deskWin.s : 0
+                }
+                Region {
+                    readonly property var e: root.deskEntryOf("worldclock")
+                    x: e ? e.x * deskWin.width : 0
+                    y: e ? e.y * deskWin.height : 0
+                    width: e ? root.deskSizes.worldclock[0] * deskWin.s : 0
+                    height: e ? root.deskSizes.worldclock[1] * deskWin.s : 0
+                }
+                Region {
+                    readonly property var e: root.deskEntryOf("visualizer")
+                    x: e ? e.x * deskWin.width : 0
+                    y: e ? e.y * deskWin.height : 0
+                    width: e ? root.deskSizes.visualizer[0] * deskWin.s : 0
+                    height: e ? root.deskSizes.visualizer[1] * deskWin.s : 0
+                }
+                Region {
+                    readonly property var e: root.deskEntryOf("weather")
+                    x: e ? e.x * deskWin.width : 0
+                    y: e ? e.y * deskWin.height : 0
+                    width: e ? root.deskSizes.weather[0] * deskWin.s : 0
+                    height: e ? root.deskSizes.weather[1] * deskWin.s : 0
+                }
+            }
+
+            Item {
+                anchors.fill: parent
+
+                Repeater {
+                    model: deskWin.layout
+
+                    Loader {
+                        required property var modelData
+                        readonly property var sz: root.deskSizes[modelData.k] || [200, 120]
+                        width: sz[0] * deskWin.s
+                        height: sz[1] * deskWin.s
+                        x: item ? item.fracX * deskWin.width : modelData.x * deskWin.width
+                        y: item ? item.fracY * deskWin.height : modelData.y * deskWin.height
+                        sourceComponent: root.deskCompFor(modelData.k)
+                        onLoaded: {
+                            item.s = Qt.binding(function () { return deskWin.s; });
+                            item.screenW = Qt.binding(function () { return deskWin.width; });
+                            item.screenH = Qt.binding(function () { return deskWin.height; });
+                            item.title = root.deskTitles[modelData.k] || "";
+                            item.widgetKey = modelData.k;
+                            item.fracX = modelData.x;
+                            item.fracY = modelData.y;
+                            item.moved.connect(function (fx, fy) { root.deskCommitPos(modelData.k, fx, fy); });
+                            item.closed.connect(function () { root.deskRemove(modelData.k); });
+                            item.draggingChanged.connect(function () { deskWin.dragCount += item.dragging ? 1 : -1; });
+                        }
+                    }
+                }
+            }
+        }
     }
 
     IpcHandler {
