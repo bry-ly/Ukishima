@@ -21,7 +21,6 @@ SettingsSurface {
         { item: keybindsRow, kind: "nav", surface: "keybinds" }
     ]
 
-    glyph: "面"
     title: "INTERFACE"
     showBack: true
 

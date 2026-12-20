@@ -70,7 +70,7 @@ Item {
             Text {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
-                text: "音楽 // " + (sleeve.host ? sleeve.host.status : "")
+                text: "// " + (sleeve.host ? sleeve.host.status : "")
                 color: sleeve.dim
                 font.family: Theme.fontMono
                 font.pixelSize: 8 * sleeve.s

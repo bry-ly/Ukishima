@@ -128,22 +128,9 @@ PillSurface {
             anchors.right: parent.right
             height: 26 * root.s
 
-            Text {
-                id: deckGlyph
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.left: parent.left
-                visible: Flags.showGlyphs
-                width: Flags.showGlyphs ? implicitWidth : 0
-                text: "記"
-                color: Theme.dim
-                font.family: Theme.fontJp
-                font.weight: Theme.fontJpWeight
-                font.pixelSize: 13 * root.s
-            }
 
             Text {
-                anchors.left: deckGlyph.right
-                anchors.leftMargin: Flags.showGlyphs ? 9 * root.s : 0
+                anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Scratchpad"
                 color: Theme.cream

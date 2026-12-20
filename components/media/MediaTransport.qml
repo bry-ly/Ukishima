@@ -42,7 +42,7 @@ GridLayout {
             anchors.centerIn: parent
             text: chip.label
             color: Theme.cream
-            font.family: Flags.showGlyphs && chip.label.length === 1 ? Theme.fontJp : Theme.fontMono
+            font.family: Theme.fontMono
             font.pixelSize: (transport.compact ? 8 : 9) * transport.s
             font.weight: chip.active ? Font.Bold : Font.Normal
         }
@@ -58,14 +58,13 @@ GridLayout {
     }
 
     Chip {
-        label: Flags.showGlyphs ? "前" : "PREV"
+        label: "PREV"
         can: transport.host && transport.host.hasPlayer && transport.host.player.canGoPrevious
         onActivated: transport.host.player.previous()
     }
 
     Chip {
-        label: Flags.showGlyphs ? (transport.host && transport.host.playing ? "休" : "奏")
-                                : (transport.host && transport.host.playing ? "PAUSE" : "PLAY")
+        label: (transport.host && transport.host.playing ? "PAUSE" : "PLAY")
         active: transport.host ? transport.host.playing : false
         primary: true
         can: transport.host && transport.host.hasPlayer && transport.host.player.canTogglePlaying
@@ -73,7 +72,7 @@ GridLayout {
     }
 
     Chip {
-        label: Flags.showGlyphs ? "次" : "NEXT"
+        label: "NEXT"
         can: transport.host && transport.host.hasPlayer && transport.host.player.canGoNext
         onActivated: transport.host.player.next()
     }

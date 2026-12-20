@@ -712,7 +712,6 @@ PillSurface {
         anchors.right: whChip.left
         anchors.rightMargin: 6 * root.s
         s: root.s
-        kanji: "探"
         placeholder: root.whSource ? "Search wallhaven tags" : "Filter wallpapers"
         visible: root.searching || root.whSource
         enabled: root.searching || root.whSource
@@ -966,20 +965,6 @@ PillSurface {
                 Qt.callLater(dirField.forceActiveFocus);
             }
         }
-    }
-
-    Text {
-        anchors.left: parent.left
-        anchors.leftMargin: 20 * root.s
-        anchors.verticalCenter: parent.verticalCenter
-        z: 0
-        visible: Flags.showGlyphs && !root.searching && !root.whSource
-        text: "壁"
-        color: Theme.ghost
-        opacity: 0.55
-        font.family: Theme.fontJp
-        font.weight: Theme.fontJpWeight
-        font.pixelSize: 30 * root.s
     }
 
     Repeater {

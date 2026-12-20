@@ -30,7 +30,6 @@ DockPanel {
         SettingsHeader {
             s: root.s
             pal: root.pal
-            glyph: "泊"
             title: "DOCK SETTINGS"
             showBack: false
         }
@@ -40,7 +39,6 @@ DockPanel {
         SettingsRow {
             id: behaviorTile
             surface: root
-            glyph: "制"
             name: "Behavior & motion"
             sub: "Auto-hide, scale, gap, minimal dock, app launcher, motion"
 
@@ -51,7 +49,6 @@ DockPanel {
         SettingsRow {
             id: appearanceTile
             surface: root
-            glyph: "相"
             name: "Appearance"
             sub: "Theme, OLED, material and manual palette"
 
@@ -62,7 +59,6 @@ DockPanel {
         SettingsRow {
             id: appsTile
             surface: root
-            glyph: "品"
             name: "Apps"
             sub: root.pinSummary
             last: true

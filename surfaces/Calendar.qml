@@ -138,8 +138,6 @@ PillSurface {
     readonly property point soulPoint: {
         void width;
         void height;
-        if (Flags.showGlyphs)
-            return calGlyph.mapToItem(root, calGlyph.width / 2, -3 * s);
         return monthLabel.mapToItem(root, -8 * s, monthLabel.height / 2);
     }
 
@@ -239,16 +237,6 @@ PillSurface {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8 * root.s
 
-                Text {
-                    id: calGlyph
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: Flags.showGlyphs
-                    text: "暦"
-                    color: Theme.cream
-                    font.family: Theme.fontJp
-                    font.weight: Theme.fontJpWeight
-                    font.pixelSize: 16 * root.s
-                }
                 Text {
                     id: monthLabel
                     anchors.verticalCenter: parent.verticalCenter

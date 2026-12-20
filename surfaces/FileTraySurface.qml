@@ -207,7 +207,6 @@ PillSurface {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             s: root.s
-            kanji: "棚"
             placeholder: "Search the tray"
             counterText: FileTray.view.length + " / " + FileTray.count
             onVisibleChanged: if (visible) Qt.callLater(search.input.forceActiveFocus)

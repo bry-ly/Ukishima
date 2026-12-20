@@ -29,7 +29,6 @@ DockPanel {
         SettingsHeader {
             s: root.s
             pal: root.pal
-            glyph: "制"
             title: "BEHAVIOR & MOTION"
             showBack: true
         }

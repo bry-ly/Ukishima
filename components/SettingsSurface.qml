@@ -14,7 +14,6 @@ PillSurface {
     property string backSurface: ""
     signal requestSurface(string name)
 
-    property string glyph: ""
     property string title: ""
     property bool showBack: true
     property real headerGap: 10 * root.s
@@ -76,7 +75,6 @@ PillSurface {
 
         SettingsHeader {
             s: root.s
-            glyph: root.glyph
             title: root.title
             showBack: root.showBack
         }

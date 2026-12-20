@@ -109,9 +109,9 @@ Item {
 
             Text {
                 y: 64 * root.s
-                text: "鍵"
+                text: "KEY"
                 color: root.ink
-                font.family: "Noto Serif CJK JP"
+                font.family: "Noto Serif"
                 font.pixelSize: (root.narrow ? 30 : 40) * root.s
                 font.letterSpacing: 6 * root.s
             }

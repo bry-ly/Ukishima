@@ -8,7 +8,6 @@ Item {
     id: head
 
     property var host: null
-    property string tag: "記"
     property string wordmark: "QUICK NOTES"
     property string trailing: ""
     property string newLabel: "+ NEW"
@@ -22,15 +21,6 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8 * head.s
 
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            visible: Flags.showGlyphs
-            text: head.tag
-            color: Theme.vermLit
-            font.family: Theme.fontJp
-            font.weight: Theme.fontJpWeight
-            font.pixelSize: 14 * head.s
-        }
 
         Text {
             anchors.verticalCenter: parent.verticalCenter

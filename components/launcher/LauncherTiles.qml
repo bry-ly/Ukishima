@@ -59,7 +59,6 @@ Item {
         anchors.right: parent.right
         s: root.s
         axisNav: true
-        kanji: "探"
         placeholder: "Search apps"
         counterText: host.results.length + " / " + host.totalCount
         onTextChanged: {

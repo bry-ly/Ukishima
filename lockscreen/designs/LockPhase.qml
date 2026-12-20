@@ -117,9 +117,9 @@ Item {
 
                 Text {
                     anchors.centerIn: parent
-                    text: "継\n衛"
+                    text: "AT\nOL"
                     color: "#140a09"
-                    font.family: "Noto Sans CJK JP"
+                    font.family: "Inter"
                     font.pixelSize: (root.narrow ? 28 : 38) * root.s
                     lineHeightMode: Text.FixedHeight
                     lineHeight: (root.narrow ? 34 : 44) * root.s

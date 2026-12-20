@@ -18,7 +18,6 @@ SettingsSurface {
         { item: stylesTile, kind: "nav", surface: "surfacestyles" }
     ]
 
-    glyph: "相"
     title: "APPEARANCE"
     showBack: true
 
@@ -31,7 +30,7 @@ SettingsSurface {
     SettingsRow {
         id: themeTile
         surface: root
-        glyph: "色"
+        icon: "palette"
         name: "Theme"
         sub: "Light, dark, dynamic or manual palette · OLED"
 
@@ -41,7 +40,7 @@ SettingsSurface {
     SettingsRow {
         id: accentTile
         surface: root
-        glyph: "彩"
+        icon: "sparkles"
         name: "Accent"
         sub: "Override the warm accent colour"
 
@@ -51,7 +50,7 @@ SettingsSurface {
     SettingsRow {
         id: glassTile
         surface: root
-        glyph: "玻"
+        icon: "droplet"
         name: "Glass"
         sub: "Pill and Waybar material, opacity and contrast"
         last: true
@@ -67,7 +66,7 @@ SettingsSurface {
     SettingsRow {
         id: fontTile
         surface: root
-        glyph: "字"
+        icon: "type"
         name: "Typography"
         sub: "UI font family, text colour and Japanese glyphs"
         last: true
@@ -83,7 +82,7 @@ SettingsSurface {
     SettingsRow {
         id: wallpaperTile
         surface: root
-        glyph: "壁"
+        icon: "wallpaper"
         name: "Wallpaper"
         sub: "Library folder, fit, transition and live playback FPS"
         last: true
@@ -99,7 +98,7 @@ SettingsSurface {
     SettingsRow {
         id: stylesTile
         surface: root
-        glyph: "枠"
+        icon: "grid"
         name: "Surface styles"
         sub: "Launcher layout, media action and panel variants"
         last: true

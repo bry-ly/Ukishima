@@ -224,7 +224,6 @@ SettingsSurface {
         depPageProc.running = true;
     }
 
-    glyph: "更"
     title: "UPDATES & DEPENDENCIES"
     showBack: true
 

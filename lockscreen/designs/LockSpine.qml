@@ -153,9 +153,9 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 23 * root.s
-                text: "鍵\n衛"
+                text: "AT\nOL"
                 color: root.ink
-                font.family: "Noto Sans CJK JP"
+                font.family: "Inter"
                 font.pixelSize: 52 * root.s
                 lineHeightMode: Text.FixedHeight
                 lineHeight: 60 * root.s
@@ -165,9 +165,9 @@ Item {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 160 * root.s
-                text: "東\n亜\n重\n工"
+                text: "AT\nOL\nLA\nBS"
                 color: root.muted
-                font.family: "Noto Sans CJK JP"
+                font.family: "Inter"
                 font.pixelSize: 11 * root.s
                 lineHeightMode: Text.FixedHeight
                 lineHeight: 16 * root.s
@@ -243,9 +243,9 @@ Item {
                 spacing: 12 * root.s
 
                 Text {
-                    text: "継衛"
+                    text: "ATOLL"
                     color: root.ink
-                    font.family: "Noto Sans CJK JP"
+                    font.family: "Inter"
                     font.pixelSize: 11 * root.s
                     font.letterSpacing: 1 * root.s
                 }

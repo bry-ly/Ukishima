@@ -293,9 +293,9 @@ Item {
             }
 
             Text {
-                text: "鍵"
+                text: "KEY"
                 color: root.ink
-                font.family: "Noto Sans CJK JP"
+                font.family: "Inter"
                 font.pixelSize: 26 * root.s
                 font.letterSpacing: 7 * root.s
             }
@@ -303,9 +303,9 @@ Item {
             Text {
                 anchors.right: parent.right
                 y: 2 * root.s
-                text: "一七式衛人"
+                text: "ATOLL-17"
                 color: root.muted
-                font.family: "Noto Sans CJK JP"
+                font.family: "Inter"
                 font.pixelSize: 11 * root.s
                 font.letterSpacing: 2 * root.s
             }

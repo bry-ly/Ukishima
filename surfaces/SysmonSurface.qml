@@ -155,8 +155,6 @@ PillSurface {
         void root.height;
         if (root.chaldeaStyle && designLoader.item && designLoader.item.soulPoint)
             return designLoader.item.mapToItem(root, designLoader.item.soulPoint.x, designLoader.item.soulPoint.y);
-        if (Flags.showGlyphs)
-            return kanji.mapToItem(root, kanji.width / 2, -3 * root.s);
         return sysLabel.mapToItem(root, -8 * root.s, sysLabel.height / 2);
     }
 
@@ -290,16 +288,6 @@ PillSurface {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 9 * root.s
 
-                Text {
-                    id: kanji
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: Flags.showGlyphs
-                    text: "系"
-                    color: Theme.cream
-                    font.family: Theme.fontJp
-                    font.weight: Theme.fontJpWeight
-                    font.pixelSize: 16 * root.s
-                }
                 Text {
                     id: sysLabel
                     anchors.verticalCenter: parent.verticalCenter

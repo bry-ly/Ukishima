@@ -5,7 +5,7 @@ import "../Singletons"
 import "../components"
 
 /**
- * 智 AI USAGE surface: the subscription meters and local token totals for the
+ * AI USAGE surface: the subscription meters and local token totals for the
  * AI agents in use. The records come from AiUsage, which reads OpenCode's own
  * database and plan endpoint. Modelled on Omarchy's agents panel: a hero per
  * provider, a meter and reset countdown per limit window, then today, the last
@@ -148,15 +148,6 @@ PillSurface {
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 8 * root.s
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: Flags.showGlyphs
-                    text: "智"
-                    color: Theme.cream
-                    font.family: Theme.fontJp
-                    font.weight: Theme.fontJpWeight
-                    font.pixelSize: 16 * root.s
-                }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter

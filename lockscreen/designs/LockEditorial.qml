@@ -302,9 +302,9 @@ Item {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "播種船 ウキシマ"
+                    text: "ATOLL"
                     color: root.muted
-                    font.family: "Noto Sans CJK JP"
+                    font.family: "Inter"
                     font.pixelSize: 10 * root.s
                     font.letterSpacing: 1 * root.s
                 }

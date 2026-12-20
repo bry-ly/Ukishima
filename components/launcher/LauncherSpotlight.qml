@@ -31,7 +31,6 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         s: root.s * 1.14
-        kanji: "探"
         placeholder: "Search apps or calculate"
         counterText: host.results.length + " / " + host.totalCount
         onTextChanged: {

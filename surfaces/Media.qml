@@ -327,30 +327,17 @@ PillSurface {
         id: skip
 
         property bool can: false
-        property string kanjiText: ""
         property string icon: ""
         signal activated()
 
         anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: Flags.showGlyphs ? kanjiLabel.implicitWidth : 15 * root.s
-        implicitHeight: Flags.showGlyphs ? kanjiLabel.implicitHeight : 15 * root.s
+        implicitWidth: 15 * root.s
+        implicitHeight: 15 * root.s
         opacity: skip.can ? 1 : 0.4
         Behavior on opacity { NumberAnimation { duration: Motion.fast } }
 
-        Text {
-            id: kanjiLabel
-            visible: Flags.showGlyphs
-            anchors.centerIn: parent
-            text: skip.kanjiText
-            font.family: Theme.fontJp
-            font.weight: Theme.fontJpWeight
-            font.pixelSize: 11 * root.s
-            color: skipArea.containsMouse ? Theme.cream : Theme.dim
-            Behavior on color { ColorAnimation { duration: Motion.fast } }
-        }
 
         GlyphIcon {
-            visible: !Flags.showGlyphs
             anchors.centerIn: parent
             width: 14 * root.s
             height: 14 * root.s
@@ -791,19 +778,8 @@ PillSurface {
                         : (root.loopNone ? "transparent" : Qt.alpha(Theme.vermLit, root.loopTrack ? 0.5 : 0.8))
                 }
 
-                Text {
-                    visible: Flags.showGlyphs
-                    anchors.centerIn: parent
-                    text: "循"
-                    font.family: Theme.fontJp
-                    font.weight: Theme.fontJpWeight
-                    font.pixelSize: 10 * root.s
-                    color: root.loopNone ? Theme.dim : Theme.vermLit
-                    Behavior on color { ColorAnimation { duration: Motion.fast } }
-                }
 
                 GlyphIcon {
-                    visible: !Flags.showGlyphs
                     anchors.centerIn: parent
                     width: 11 * root.s
                     height: 11 * root.s
@@ -946,7 +922,6 @@ PillSurface {
             height: 20 * root.s
 
             KanjiSkip {
-                kanjiText: "前"
                 icon: "prev"
                 can: root.hasPlayer && root.player.canGoPrevious
                 onActivated: if (root.player) root.player.previous()
@@ -974,18 +949,8 @@ PillSurface {
                     GradientStop { position: 1.0; color: Util.lerpColor(Theme.vermDeep, Theme.tileBg, 0.55 - 0.27 * seal.sat) }
                 }
 
-                Text {
-                    visible: Flags.showGlyphs
-                    anchors.centerIn: parent
-                    text: root.playing ? "奏" : "休"
-                    color: Theme.bright
-                    font.family: Theme.fontJp
-                    font.pixelSize: 11 * root.s
-                    font.weight: Theme.fontJpWeight
-                }
 
                 GlyphIcon {
-                    visible: !Flags.showGlyphs
                     anchors.centerIn: parent
                     width: 11 * root.s
                     height: 11 * root.s
@@ -1005,7 +970,6 @@ PillSurface {
             }
 
             KanjiSkip {
-                kanjiText: "次"
                 icon: "next"
                 can: root.hasPlayer && root.player.canGoNext
                 onActivated: if (root.player) root.player.next()

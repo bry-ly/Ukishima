@@ -94,7 +94,6 @@ SettingsSurface {
     }
 
     rows: [
-        { item: glyphRow, kind: "toggle", get: function () { return Flags.showGlyphs; }, set: function (v) { Flags.showGlyphs = v; } },
         { item: colorRow, kind: "toggle", get: function () { return root.fontCustom; }, set: function (v) { root.setFontCustom(v); } }
     ]
 
@@ -108,7 +107,6 @@ SettingsSurface {
         }
     }
 
-    glyph: "字"
     title: "TYPOGRAPHY"
     showBack: true
 
@@ -122,24 +120,11 @@ SettingsSurface {
         width: parent.width
         height: 28 * root.s
 
-        Text {
-            id: searchGlyph
-            anchors.left: parent.left
-            anchors.leftMargin: 4 * root.s
-            anchors.verticalCenter: parent.verticalCenter
-            visible: Flags.showGlyphs
-            width: Flags.showGlyphs ? implicitWidth : 0
-            text: "探"
-            color: Theme.dim
-            font.family: Theme.fontJp
-            font.weight: Theme.fontJpWeight
-            font.pixelSize: 15 * root.s
-        }
 
         TextField {
             id: searchField
-            anchors.left: searchGlyph.right
-            anchors.leftMargin: Flags.showGlyphs ? 9 * root.s : 4 * root.s
+            anchors.left: parent.left
+            anchors.leftMargin: 4 * root.s
             anchors.right: parent.right
             anchors.rightMargin: 4 * root.s
             anchors.verticalCenter: parent.verticalCenter
@@ -266,25 +251,6 @@ SettingsSurface {
             anchors.fill: parent
             s: root.s
             flick: list
-        }
-    }
-
-    SettingsSection {
-        s: root.s
-        text: "Symbols"
-    }
-
-    SettingsRow {
-        id: glyphRow
-        surface: root
-        name: "Japanese glyphs"
-        icon: "language"
-        sub: "Use kanji glyphs across the pill, menus and settings"
-
-        LinkToggle {
-            s: root.s
-            on: Flags.showGlyphs
-            onToggled: Flags.showGlyphs = !Flags.showGlyphs
         }
     }
 

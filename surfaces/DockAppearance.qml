@@ -56,7 +56,6 @@ DockPanel {
         SettingsHeader {
             s: root.s
             pal: root.pal
-            glyph: "相"
             title: "APPEARANCE"
             showBack: true
         }

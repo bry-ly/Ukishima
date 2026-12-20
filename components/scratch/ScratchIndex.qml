@@ -40,7 +40,6 @@ Item {
         width: parent.width
         host: indexStyle.host
         wordmark: "QUICK NOTES"
-        trailing: Flags.showGlyphs ? "━ メモ" : ""
         onNewNote: indexStyle.host.openCreate()
     }
 

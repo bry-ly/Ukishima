@@ -98,7 +98,6 @@ DockPanel {
         SettingsHeader {
             s: root.s
             pal: root.pal
-            glyph: "品"
             title: "APPS"
             showBack: true
         }
@@ -110,24 +109,11 @@ DockPanel {
             width: parent.width
             height: 28 * root.s
 
-            Text {
-                id: searchGlyph
-                anchors.left: parent.left
-                anchors.leftMargin: 4 * root.s
-                anchors.verticalCenter: parent.verticalCenter
-                visible: Flags.showGlyphs
-                width: Flags.showGlyphs ? implicitWidth : 0
-                text: "探"
-                color: root.dim
-                font.family: Theme.fontJp
-                font.weight: Theme.fontJpWeight
-                font.pixelSize: 15 * root.s
-            }
 
             TextField {
                 id: appSearch
-                anchors.left: searchGlyph.right
-                anchors.leftMargin: Flags.showGlyphs ? 9 * root.s : 4 * root.s
+                anchors.left: parent.left
+                anchors.leftMargin: 4 * root.s
                 anchors.right: parent.right
                 anchors.rightMargin: 4 * root.s
                 anchors.verticalCenter: parent.verticalCenter

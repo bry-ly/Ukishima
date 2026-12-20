@@ -89,7 +89,6 @@ PillSurface {
         anchors.left: parent.left
         anchors.right: parent.right
         s: root.s
-        kanji: "控"
         placeholder: "Search clipboard"
         counterText: root.results.length + " / " + (Cliphist.count + Cliphist.pins.length)
         onTextChanged: {
@@ -127,19 +126,8 @@ PillSurface {
                 show: wipeArea.containsMouse || wipeBtn.holding
             }
 
-            Text {
-                visible: Flags.showGlyphs
-                anchors.centerIn: parent
-                text: "掃"
-                color: wipeBtn.tone
-                font.family: Theme.fontJp
-                font.weight: Theme.fontJpWeight
-                font.pixelSize: 12 * root.s
-                Behavior on color { ColorAnimation { duration: Motion.fast } }
-            }
 
             GlyphIcon {
-                visible: !Flags.showGlyphs
                 anchors.centerIn: parent
                 width: 12 * root.s
                 height: 12 * root.s

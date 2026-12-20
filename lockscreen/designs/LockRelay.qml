@@ -113,9 +113,9 @@ Item {
             Text {
                 x: 15 * root.s
                 y: 300 * root.s
-                text: "鍵"
+                text: "KEY"
                 color: root.ink
-                font.family: "Noto Sans CJK JP"
+                font.family: "Inter"
                 font.pixelSize: 24 * root.s
                 font.letterSpacing: 5 * root.s
             }

@@ -24,7 +24,6 @@ DockPanel {
         SettingsHeader {
             s: root.s
             pal: root.pal
-            glyph: "動"
             title: "MOTION"
             showBack: true
         }

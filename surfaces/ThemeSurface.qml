@@ -76,7 +76,6 @@ SettingsSurface {
         return base;
     }
 
-    glyph: "色"
     title: "THEME"
     showBack: true
 

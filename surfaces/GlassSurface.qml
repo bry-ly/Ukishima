@@ -15,7 +15,6 @@ SettingsSurface {
         { item: glassTextRow, kind: "seg", vals: [0, 0.5, 1], get: function () { return Flags.glassText; }, set: function (v) { Flags.glassText = v; } }
     ]
 
-    glyph: "玻"
     title: "GLASS"
     showBack: true
 

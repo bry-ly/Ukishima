@@ -370,15 +370,6 @@ PillSurface {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: Flags.showGlyphs
-                text: "波"
-                color: Theme.cream
-                font.family: Theme.fontJp
-                font.weight: Theme.fontJpWeight
-                font.pixelSize: 16 * root.s
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
                 text: "WIFI"
                 color: Theme.subtle
                 font.family: Theme.font

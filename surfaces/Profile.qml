@@ -166,7 +166,6 @@ SettingsSurface {
         stdout: SplitParser { onRead: (line) => root.diskUsed = line.trim() }
     }
 
-    glyph: "我"
     title: "SYSTEM INFO"
     showBack: true
     headerGap: 8 * root.s

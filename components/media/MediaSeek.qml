@@ -78,17 +78,8 @@ Item {
                     : "transparent"
             }
 
-            Text {
-                visible: Flags.showGlyphs
-                anchors.centerIn: parent
-                text: "循"
-                color: seek.host && seek.host.loopNone ? Theme.faint : Theme.vermLit
-                font.family: Theme.fontJp
-                font.pixelSize: 10 * seek.s
-            }
 
             GlyphIcon {
-                visible: !Flags.showGlyphs
                 anchors.centerIn: parent
                 width: 10 * seek.s
                 height: 10 * seek.s

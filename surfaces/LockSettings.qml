@@ -142,7 +142,6 @@ SettingsSurface {
 
     rows: root.visibleRows
 
-    glyph: "錠"
     title: "LOCK SCREEN"
     showBack: true
 

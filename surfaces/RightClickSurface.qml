@@ -43,7 +43,6 @@ SettingsSurface {
         { item: slot5Row, kind: "seg", vals: root.cycleVals, get: function () { return Flags.cycleSlot5; }, set: function (v) { Flags.cycleSlot5 = v; } }
     ]
 
-    glyph: "右"
     title: "RIGHT-CLICK"
     showBack: true
 

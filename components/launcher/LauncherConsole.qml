@@ -71,7 +71,6 @@ Item {
         anchors.right: parent.right
         s: root.s
         fontFamily: Theme.fontMono
-        kanji: "探"
         placeholder: "search.apps"
         counterText: root.pad(host.results.length) + "/" + root.pad(host.totalCount)
         onTextChanged: {

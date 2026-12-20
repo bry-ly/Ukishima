@@ -55,7 +55,6 @@ SettingsSurface {
         { item: fpsRow, kind: "seg", vals: [15, 24, 30, 60], get: function () { return Flags.wallpaperFps; }, set: function (v) { Flags.wallpaperFps = v; Walls.applyFps(v); } }
     ]
 
-    glyph: "壁"
     title: "WALLPAPER"
     showBack: true
 

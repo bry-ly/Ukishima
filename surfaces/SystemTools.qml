@@ -27,7 +27,6 @@ SettingsSurface {
         { item: cursorRow, kind: "app", adjust: function (d) { root.stepCursor(d); }, activate: function () { cursorDrop.open = !cursorDrop.open; } }
     ]
 
-    glyph: "設"
     title: "SYSTEM TOOLS"
     showBack: true
 

@@ -8,7 +8,6 @@ Item {
     id: head
 
     property var host: null
-    property string tag: "系"
     property string wordmark: "SYSTEM"
     property string trailing: ""
     property color accent: Theme.vermLit
@@ -22,15 +21,6 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8 * head.s
 
-        Text {
-            id: tagText
-            visible: Flags.showGlyphs
-            text: head.tag
-            color: head.accent
-            font.family: Theme.fontJp
-            font.weight: Theme.fontJpWeight
-            font.pixelSize: 15 * head.s
-        }
         Text {
             id: word
             text: head.wordmark

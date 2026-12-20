@@ -105,7 +105,7 @@ Item {
             Text {
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
-                text: "音楽 // " + (ledger.host ? ledger.host.serviceLabel : "")
+                text: "// " + (ledger.host ? ledger.host.serviceLabel : "")
                 color: ledger.red
                 elide: Text.ElideRight
                 font.family: Theme.fontMono

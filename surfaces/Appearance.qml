@@ -20,7 +20,6 @@ SettingsSurface {
         { item: updateTile, kind: "nav", surface: "update" }
     ]
 
-    glyph: "相"
     title: "SETTINGS"
     showBack: false
 
@@ -33,7 +32,7 @@ SettingsSurface {
     SettingsRow {
         id: barTile
         surface: root
-        glyph: "帯"
+        icon: "layers"
         name: "Bar & Pill"
         sub: "Top bar face, clock, indicators, modules and gaps"
 
@@ -43,7 +42,7 @@ SettingsSurface {
     SettingsRow {
         id: dockTile
         surface: root
-        glyph: "泊"
+        icon: "dock"
         name: "Dock"
         sub: "Layout, appearance, pinned apps and motion"
         last: true
@@ -59,7 +58,7 @@ SettingsSurface {
     SettingsRow {
         id: appearTile
         surface: root
-        glyph: "相"
+        icon: "palette"
         name: "Appearance"
         sub: "Theme, accent, glass, typography, wallpaper and surface styles"
         last: true
@@ -75,7 +74,7 @@ SettingsSurface {
     SettingsRow {
         id: ifaceTile
         surface: root
-        glyph: "面"
+        icon: "grid"
         name: "Interface"
         sub: "Scale, motion, dock toggle, OSD feedback and controls"
 
@@ -85,7 +84,7 @@ SettingsSurface {
     SettingsRow {
         id: lockTile
         surface: root
-        glyph: "錠"
+        icon: "lock"
         name: "Lock screen"
         sub: "Method, backdrop, avatar, style and indicators"
         last: true
@@ -101,7 +100,7 @@ SettingsSurface {
     SettingsRow {
         id: systemTile
         surface: root
-        glyph: "設"
+        icon: "wrench"
         name: "System tools"
         sub: "Default applications and pointer cursor theme"
 
@@ -111,7 +110,7 @@ SettingsSurface {
     SettingsRow {
         id: profileTile
         surface: root
-        glyph: "我"
+        icon: "user"
         name: "System info"
         sub: "Distribution, hardware and session overview"
 
@@ -121,7 +120,7 @@ SettingsSurface {
     SettingsRow {
         id: updateTile
         surface: root
-        glyph: "更"
+        icon: "refresh"
         name: "Updates & dependencies"
         sub: "Check for updates and verify installed tools"
         last: true

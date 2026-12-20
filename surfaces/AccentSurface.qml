@@ -48,7 +48,6 @@ SettingsSurface {
         { item: accentRow, kind: "toggle", get: function () { return root.accentCustom; }, set: function (v) { root.setAccentCustom(v); } }
     ]
 
-    glyph: "彩"
     title: "ACCENT"
     showBack: true
 

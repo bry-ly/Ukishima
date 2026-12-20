@@ -60,7 +60,6 @@ PillSurface {
         anchors.left: parent.left
         anchors.right: parent.right
         s: root.s
-        kanji: "絵"
         placeholder: "Search emoji"
         counterText: root.results.length + " / " + root.totalCount
         onTextChanged: root.query = text

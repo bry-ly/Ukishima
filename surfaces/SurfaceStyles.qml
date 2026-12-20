@@ -19,7 +19,6 @@ SettingsSurface {
         { item: scratchStyleRow, kind: "seg", vals: ["default", "cassette", "index", "console", "ash"], get: function () { return Flags.styleScratch; }, set: function (v) { Flags.styleScratch = v; } }
     ]
 
-    glyph: "枠"
     title: "SURFACE STYLES"
     showBack: true
 
@@ -32,7 +31,7 @@ SettingsSurface {
     SettingsRow {
         id: launcherStyleRow
         surface: root
-        glyph: "起"
+        icon: "app-window"
         name: "Launcher"
         sub: "Search, calculator and app layout"
 
@@ -57,7 +56,7 @@ SettingsSurface {
     SettingsRow {
         id: launcherPositionRow
         surface: root
-        glyph: "位"
+        icon: "monitor"
         name: "Launcher position"
         sub: "Morph from the pill or open at a screen anchor"
         last: true
@@ -107,7 +106,7 @@ SettingsSurface {
     SettingsRow {
         id: mediaStyleRow
         surface: root
-        glyph: "媒"
+        icon: "music"
         name: "Media Player"
         last: true
 
@@ -138,7 +137,7 @@ SettingsSurface {
     SettingsRow {
         id: mixerStyleRow
         surface: root
-        glyph: "調"
+        icon: "mixer"
         name: "Mixer"
 
         Dropdown {
@@ -162,7 +161,7 @@ SettingsSurface {
     SettingsRow {
         id: sysmonStyleRow
         surface: root
-        glyph: "系"
+        icon: "monitor"
         name: "System Monitor"
 
         Dropdown {
@@ -186,7 +185,7 @@ SettingsSurface {
     SettingsRow {
         id: scratchStyleRow
         surface: root
-        glyph: "記"
+        icon: "type"
         name: "Scratchpad"
         last: true
 

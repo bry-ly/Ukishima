@@ -241,7 +241,6 @@ Item {
     readonly property bool waybarCapsule: waybarStyle === "capsule"
     readonly property bool waybarBare: waybarStyle === "minimal"
     readonly property real waybarDens: Waybar.density(Flags.waybarDensity)
-    readonly property string waybarWsStyle: Waybar.workspaceStyle(Flags.waybarWorkspaceStyle)
 
     readonly property bool waybarCardMode: waybar && (mode === "quickChoose"
         || mode === "quickCount" || mode === "dragOver" || dragActive)
@@ -1184,18 +1183,8 @@ Item {
             soulWsIndex = -1;
         }
     }
-    onHoverSoulGateChanged: if (hoverSoulGate) kanjiFlashAnim.restart()
-
     property string soulTarget: ""
     property int soulWsIndex: -1
-
-    property real kanjiFlash: 0
-
-    SequentialAnimation {
-        id: kanjiFlashAnim
-        NumberAnimation { target: pill; property: "kanjiFlash"; to: 1; duration: 90; easing.type: Easing.OutCubic }
-        NumberAnimation { target: pill; property: "kanjiFlash"; to: 0; duration: 320; easing.type: Easing.OutCubic }
-    }
 
     Behavior on width { NumberAnimation { id: morphAnimW; duration: pill.hoverHop ? Motion.pillGlide : Motion.pillMorph; easing.type: Motion.pillEase; easing.bezierCurve: Motion.morphCurve } }
     Behavior on height { NumberAnimation { id: morphAnimH; duration: pill.hoverHop ? Motion.pillGlide : Motion.pillMorph; easing.type: Motion.pillEase; easing.bezierCurve: Motion.morphCurve } }
@@ -1342,7 +1331,7 @@ Item {
     readonly property point wakePoint: {
         void pill.width;
         void pill.height;
-        return restKanji.mapToItem(pill, restKanji.width / 2, restKanji.height / 2);
+        return restClock.mapToItem(pill, restClock.width / 2, restClock.height / 2);
     }
 
     readonly property point soulPoint: {
@@ -2150,7 +2139,7 @@ Item {
                 ? Math.round(Math.max(0, Math.min(1, sink.audio.volume)) * 100) : 0
 
             function wsText(name) {
-                return Waybar.workspaceText(name, pill.waybarStyle, pill.waybarWsStyle);
+                return Waybar.workspaceLabel(name);
             }
 
             Rectangle {
@@ -2326,14 +2315,6 @@ Item {
 
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
-                                    text: "特"
-                                    color: Theme.vermLit
-                                    font.family: Theme.fontJp
-                                    font.pixelSize: 11 * pill.s
-                                    font.weight: Theme.fontJpWeight
-                                }
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
                                     text: pill.specialView
                                     color: Theme.cream
                                     font.family: Theme.font
@@ -2357,7 +2338,6 @@ Item {
                                     required property var modelData
 
                                     readonly property bool isActive: String(modelData.name) === Wm.activeWorkspaceName(pill.screenName)
-                                    readonly property bool kanji: Waybar.useKanji(pill.waybarStyle, pill.waybarWsStyle)
                                     readonly property bool occupied: {
                                         const wins = Wm.windows;
                                         for (let i = 0; i < wins.length; i++) {
@@ -2386,8 +2366,8 @@ Item {
                                         color: (wsBtn.isActive && pill.waybarRail) ? Theme.tileBg
                                             : (wsBtn.isActive ? Theme.accent
                                                 : Qt.alpha(Theme.accent, wsBtn.occupied ? 0.65 : 0.4))
-                                        font.family: wsBtn.kanji ? Theme.font : Theme.fontMono
-                                        font.pixelSize: (wsBtn.kanji ? 13 : 12.5) * pill.s
+                                        font.family: Theme.fontMono
+                                        font.pixelSize: 12.5 * pill.s
                                         font.weight: wsBtn.isActive ? Font.Bold : Font.Medium
                                     }
                                     MouseArea {
@@ -2870,41 +2850,17 @@ Item {
                 s: pill.s
             }
             Item {
-                id: restKanji
-                readonly property bool slotUsed: barsOn || (Flags.showGlyphs ? true : Flags.clockIcon)
+                id: restClock
+                readonly property bool barsOn: Flags.musicViz && Cava.active
+                readonly property bool slotUsed: barsOn || Flags.clockIcon
                 visible: pill.specialView === "" && Flags.mainDisplay === "minimal" && slotUsed
                 anchors.verticalCenter: parent.verticalCenter
-                width: kanjiFill.implicitWidth
-                height: kanjiFill.implicitHeight
-
-                readonly property bool barsOn: Flags.musicViz && Cava.active
-
-                Text {
-                    anchors.fill: parent
-                    opacity: (Flags.showGlyphs && !restKanji.barsOn) ? 1 : 0
-                    text: kanjiFill.text
-                    color: "transparent"
-                    font: kanjiFill.font
-                    style: Text.Outline
-                    styleColor: Qt.alpha(Theme.vermLit,
-                        Math.min(1, (pill.mode === "rest" || !pill.hoverSoulGate ? 0.5 : 0) + pill.kanjiFlash))
-                    Behavior on opacity { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.easeStandard } }
-                }
-
-                Text {
-                    id: kanjiFill
-                    opacity: (Flags.showGlyphs && !restKanji.barsOn) ? 1 : 0
-                    text: "時"
-                    color: Theme.cream
-                    font.family: Theme.fontJp
-                    font.weight: Theme.fontJpWeight
-                    font.pixelSize: 15 * pill.s
-                    Behavior on opacity { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.easeStandard } }
-                }
+                width: 17 * pill.s
+                height: 17 * pill.s
 
                 GlyphIcon {
                     anchors.centerIn: parent
-                    opacity: (!Flags.showGlyphs && Flags.clockIcon && !restKanji.barsOn) ? 1 : 0
+                    opacity: (Flags.clockIcon && !restClock.barsOn) ? 1 : 0
                     visible: opacity > 0
                     width: 17 * pill.s
                     height: 17 * pill.s
@@ -2917,11 +2873,11 @@ Item {
                 MusicBars {
                     id: musicBars
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: kanjiFill.baseline
+                    anchors.bottom: parent.bottom
                     s: pill.s
-                    visible: restKanji.barsOn
-                    opacity: restKanji.barsOn ? 1 : 0
-                    scale: restKanji.barsOn ? 1 : 0.7
+                    visible: restClock.barsOn
+                    opacity: restClock.barsOn ? 1 : 0
+                    scale: restClock.barsOn ? 1 : 0.7
                     Behavior on opacity { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.easeStandard } }
                     Behavior on scale { NumberAnimation { duration: Motion.pillStandard; easing.type: Motion.easeStandard } }
                 }

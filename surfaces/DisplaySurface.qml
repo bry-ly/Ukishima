@@ -15,7 +15,6 @@ SettingsSurface {
         { item: waybarStyleRow, kind: "seg", vals: ["flat", "rail", "islands", "capsule", "minimal"], get: function () { return Waybar.style(Flags.styleWaybar); }, set: function (v) { Flags.styleWaybar = v; } },
         { item: waybarHeightRow, kind: "seg", vals: ["compact", "standard", "tall"], get: function () { return Flags.waybarHeight; }, set: function (v) { Flags.waybarHeight = v; } },
         { item: waybarDensityRow, kind: "seg", vals: ["tight", "regular", "roomy"], get: function () { return Flags.waybarDensity; }, set: function (v) { Flags.waybarDensity = v; } },
-        { item: waybarWorkspaceRow, kind: "seg", vals: ["auto", "numbers", "kanji"], get: function () { return Flags.waybarWorkspaceStyle; }, set: function (v) { Flags.waybarWorkspaceStyle = v; } },
         { item: waybarScrimRow, kind: "toggle", get: function () { return Flags.waybarScrim; }, set: function (v) { Flags.waybarScrim = v; } },
         { item: autoHideRow, kind: "toggle", get: function () { return Flags.autoHide; }, set: function (v) { Flags.autoHide = v; } },
         { item: gapRow, kind: "seg", vals: [0.25, 0.5, 1, 1.5], get: function () { return Flags.appGap; }, set: function (v) { Flags.appGap = v; } },
@@ -31,7 +30,6 @@ SettingsSurface {
     readonly property var visibleRows: {
         void Flags.mainDisplay;
         void Flags.styleWaybar;
-        void Flags.showGlyphs;
         void Flags.autoHide;
         const out = [];
         for (const r of root.allRows) {
@@ -43,7 +41,6 @@ SettingsSurface {
 
     rows: root.visibleRows
 
-    glyph: "帯"
     title: "BAR & PILL"
     showBack: true
 
@@ -56,7 +53,7 @@ SettingsSurface {
     SettingsRow {
         id: pillRow
         surface: root
-        glyph: "時"
+        icon: "layers"
         name: "Pill display"
         sub: "Face for the top bar: pill, strip or Waybar"
 
@@ -82,7 +79,7 @@ SettingsSurface {
     SettingsRow {
         id: waybarStyleRow
         surface: root
-        glyph: "帯"
+        icon: "palette"
         name: "Waybar style"
         sub: "Chrome variant for the Waybar display"
         visible: Flags.mainDisplay === "waybar"
@@ -108,7 +105,7 @@ SettingsSurface {
     SettingsRow {
         id: waybarHeightRow
         surface: root
-        glyph: "高"
+        icon: "scaling"
         name: "Waybar height"
         sub: "Height of the bar band; pill faces keep their size"
         visible: Flags.mainDisplay === "waybar"
@@ -132,7 +129,7 @@ SettingsSurface {
     SettingsRow {
         id: waybarDensityRow
         surface: root
-        glyph: "密"
+        icon: "grid"
         name: "Waybar density"
         sub: "Spacing between bar modules"
         visible: Flags.mainDisplay === "waybar"
@@ -154,33 +151,9 @@ SettingsSurface {
     }
 
     SettingsRow {
-        id: waybarWorkspaceRow
-        surface: root
-        glyph: "番"
-        name: "Waybar workspaces"
-        sub: "Workspace labels; Auto uses kanji for Rail"
-        visible: Flags.mainDisplay === "waybar"
-
-        Dropdown {
-            id: waybarWorkspaceDrop
-            s: root.s
-            options: [
-                { label: "Auto", value: "auto" },
-                { label: "Numbers", value: "numbers" },
-                { label: "Kanji", value: "kanji" }
-            ]
-            value: Flags.waybarWorkspaceStyle
-            onChipClicked: waybarWorkspaceDrop.open = !waybarWorkspaceDrop.open
-            onPicked: (v) => {
-                Flags.waybarWorkspaceStyle = v
-            }
-        }
-    }
-
-    SettingsRow {
         id: waybarScrimRow
         surface: root
-        glyph: "幕"
+        icon: "transition"
         name: "Minimal scrim"
         sub: "Soft theme-aware backdrop behind the Minimal bar"
         visible: Flags.mainDisplay === "waybar" && Waybar.style(Flags.styleWaybar) === "minimal"
@@ -269,7 +242,6 @@ SettingsSurface {
         name: "Clock icon"
         icon: "clock"
         sub: "Icon left of the time"
-        visible: !Flags.showGlyphs
 
         LinkToggle {
             s: root.s
@@ -330,7 +302,7 @@ SettingsSurface {
     SettingsRow {
         id: modulesTile
         surface: root
-        glyph: "器"
+        icon: "grid"
         name: "Modules"
         sub: Flags.mainDisplay === "waybar"
             ? "Choose what appears in the pill hover row and Waybar"

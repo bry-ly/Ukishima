@@ -14,7 +14,6 @@ Singleton {
     //* Status face: draw the charge number inside the battery. Off leaves the fill and charging bolt.
     property alias batteryPercent: adapter.batteryPercent
     property alias expandTo: adapter.expandTo
-    property alias showGlyphs: adapter.showGlyphs
     property alias clockIcon: adapter.clockIcon
     property alias paletteMode: adapter.paletteMode
     property alias wallpaperDir: adapter.wallpaperDir
@@ -87,8 +86,6 @@ Singleton {
     property alias waybarHeight: adapter.waybarHeight
     //* Waybar module spacing: "tight", "regular" or "roomy".
     property alias waybarDensity: adapter.waybarDensity
-    //* Waybar workspace labels: "auto" (Rail uses kanji), "numbers" or "kanji".
-    property alias waybarWorkspaceStyle: adapter.waybarWorkspaceStyle
     //* Subtle theme-aware backdrop behind the Minimal waybar style.
     property alias waybarScrim: adapter.waybarScrim
     //* Launcher face: "default", "tiles", "rail", "spotlight" or "console".
@@ -159,7 +156,6 @@ Singleton {
             property bool batteryPercent: true
             //* What the media card's Expand control and a pill click open: "media" opens the media surface, "pill" swaps to the expanded pill with media controls.
             property string expandTo: "pill"
-            property bool showGlyphs: true
             property bool clockIcon: true
             property string paletteMode: "static"
             property string wallpaperDir: ""
@@ -226,7 +222,6 @@ Singleton {
             property string styleWaybar: "flat"
             property string waybarHeight: "standard"
             property string waybarDensity: "regular"
-            property string waybarWorkspaceStyle: "auto"
             property bool waybarScrim: true
             property string styleLauncher: "default"
             property string launcherPosition: "auto"

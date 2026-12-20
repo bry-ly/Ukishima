@@ -42,7 +42,6 @@ SettingsSurface {
         return out;
     }
 
-    glyph: "器"
     title: "MODULES"
     showBack: true
 

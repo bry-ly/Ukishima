@@ -37,15 +37,6 @@ PillSurface {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: Flags.showGlyphs
-                    text: "天"
-                    color: Theme.cream
-                    font.family: Theme.fontJp
-                    font.weight: Theme.fontJpWeight
-                    font.pixelSize: 16 * root.s
-                }
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
                     text: "WEATHER"
                     color: Theme.subtle
                     font.family: Theme.font

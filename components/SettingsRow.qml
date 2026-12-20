@@ -7,7 +7,6 @@ Item {
     id: srow
 
     property var surface: null
-    property string glyph: ""
     property string icon: ""
     /** Real app icon (an image URL); wins over `icon` when set. */
     property string iconImage: ""
@@ -61,19 +60,6 @@ Item {
         onClicked: if (srow.surface) srow.surface.activateRow(srow)
     }
 
-    Text {
-        id: rk
-        anchors.left: parent.left
-        anchors.leftMargin: 12 * srow.s
-        anchors.verticalCenter: parent.verticalCenter
-        visible: srow.glyph.length > 0 && srow.icon.length === 0 && Flags.showGlyphs
-        text: srow.glyph
-        color: srow.iconIdle
-        font.family: Theme.fontJp
-        font.weight: Theme.fontJpWeight
-        font.pixelSize: 15 * srow.s
-    }
-
     GlyphIcon {
         id: ri
         anchors.left: parent.left
@@ -104,8 +90,8 @@ Item {
 
     Column {
         id: textCol
-        anchors.left: rim.visible ? rim.right : (ri.visible ? ri.right : (rk.visible ? rk.right : parent.left))
-        anchors.leftMargin: rim.visible ? 13 * srow.s : (ri.visible ? 13 * srow.s : (rk.visible ? 11 * srow.s : 12 * srow.s))
+        anchors.left: rim.visible ? rim.right : (ri.visible ? ri.right : parent.left)
+        anchors.leftMargin: rim.visible ? 13 * srow.s : (ri.visible ? 13 * srow.s : 12 * srow.s)
         anchors.right: controlSlot.left
         anchors.rightMargin: 14 * srow.s
         anchors.verticalCenter: parent.verticalCenter

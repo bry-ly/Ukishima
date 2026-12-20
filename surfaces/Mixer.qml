@@ -176,16 +176,6 @@ PillSurface {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                visible: Flags.showGlyphs || root.styled
-                text: "調"
-                color: root.styled ? Theme.vermLit : Theme.cream
-                font.family: Theme.fontJp
-                font.weight: Theme.fontJpWeight
-                font.pixelSize: (root.styled ? 13 : 16) * root.s
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
                 text: root.styled ? "MIX // " + root.style.toUpperCase() : "MIXER"
                 color: root.styled ? Theme.subtle : Theme.subtle
                 font.family: root.styled ? Theme.fontMono : Theme.font
