@@ -22,14 +22,18 @@ SettingsSurface {
         { item: emojiRow, kind: "toggle", get: function () { return Flags.pillShowEmoji; }, set: function (v) { Flags.pillShowEmoji = v; } },
         { item: fileTrayRow, kind: "toggle", get: function () { return Flags.pillShowFileTray; }, set: function (v) { Flags.pillShowFileTray = v; } },
         { item: powerRow, kind: "toggle", get: function () { return Flags.pillShowPower; }, set: function (v) { Flags.pillShowPower = v; } },
+        { item: waybarWeatherRow, kind: "toggle", get: function () { return Flags.waybarShowWeather; }, set: function (v) { Flags.waybarShowWeather = v; } },
         { item: waybarLoadRow, kind: "toggle", get: function () { return Flags.waybarShowLoad; }, set: function (v) { Flags.waybarShowLoad = v; } },
         { item: waybarAudioRow, kind: "toggle", get: function () { return Flags.waybarShowAudio; }, set: function (v) { Flags.waybarShowAudio = v; } },
         { item: waybarBatteryRow, kind: "toggle", get: function () { return Flags.waybarShowBattery; }, set: function (v) { Flags.waybarShowBattery = v; } },
+        { item: waybarBrightnessRow, kind: "toggle", get: function () { return Flags.waybarShowBrightness; }, set: function (v) { Flags.waybarShowBrightness = v; } },
         { item: waybarWifiRow, kind: "toggle", get: function () { return Flags.waybarShowWifi; }, set: function (v) { Flags.waybarShowWifi = v; } },
         { item: waybarBluetoothRow, kind: "toggle", get: function () { return Flags.waybarShowBluetooth; }, set: function (v) { Flags.waybarShowBluetooth = v; } },
         { item: waybarInboxRow, kind: "toggle", get: function () { return Flags.waybarShowInbox; }, set: function (v) { Flags.waybarShowInbox = v; } },
         { item: waybarAwakeRow, kind: "toggle", get: function () { return Flags.waybarShowAwake; }, set: function (v) { Flags.waybarShowAwake = v; } },
-        { item: waybarMediaRow, kind: "toggle", get: function () { return Flags.waybarShowMedia; }, set: function (v) { Flags.waybarShowMedia = v; } }
+        { item: waybarMediaRow, kind: "toggle", get: function () { return Flags.waybarShowMedia; }, set: function (v) { Flags.waybarShowMedia = v; } },
+        { item: waybarTrayRow, kind: "toggle", get: function () { return Flags.waybarShowTray; }, set: function (v) { Flags.waybarShowTray = v; } },
+        { item: waybarLayoutRow, kind: "toggle", get: function () { return Flags.waybarShowLayout; }, set: function (v) { Flags.waybarShowLayout = v; } }
     ]
 
     readonly property var visibleRows: {
@@ -191,6 +195,20 @@ SettingsSurface {
     }
 
     SettingsRow {
+        id: waybarWeatherRow
+        surface: root
+        name: "Waybar weather"
+        icon: "cloud"
+        visible: Flags.mainDisplay === "waybar"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowWeather
+            onToggled: Flags.waybarShowWeather = !Flags.waybarShowWeather
+        }
+    }
+
+    SettingsRow {
         id: waybarLoadRow
         surface: root
         name: "Waybar load"
@@ -229,6 +247,20 @@ SettingsSurface {
             s: root.s
             on: Flags.waybarShowBattery
             onToggled: Flags.waybarShowBattery = !Flags.waybarShowBattery
+        }
+    }
+
+    SettingsRow {
+        id: waybarBrightnessRow
+        surface: root
+        name: "Waybar brightness"
+        icon: "sun"
+        visible: Flags.mainDisplay === "waybar"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowBrightness
+            onToggled: Flags.waybarShowBrightness = !Flags.waybarShowBrightness
         }
     }
 
@@ -294,12 +326,40 @@ SettingsSurface {
         name: "Waybar media"
         icon: "play"
         visible: Flags.mainDisplay === "waybar"
-        last: true
 
         LinkToggle {
             s: root.s
             on: Flags.waybarShowMedia
             onToggled: Flags.waybarShowMedia = !Flags.waybarShowMedia
+        }
+    }
+
+    SettingsRow {
+        id: waybarTrayRow
+        surface: root
+        name: "Waybar tray"
+        icon: "grid"
+        visible: Flags.mainDisplay === "waybar"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowTray
+            onToggled: Flags.waybarShowTray = !Flags.waybarShowTray
+        }
+    }
+
+    SettingsRow {
+        id: waybarLayoutRow
+        surface: root
+        name: "Waybar keyboard layout"
+        icon: "language"
+        visible: Flags.mainDisplay === "waybar"
+        last: true
+
+        LinkToggle {
+            s: root.s
+            on: Flags.waybarShowLayout
+            onToggled: Flags.waybarShowLayout = !Flags.waybarShowLayout
         }
     }
 

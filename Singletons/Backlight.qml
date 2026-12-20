@@ -12,6 +12,17 @@ Singleton {
 
     signal changed()
 
+    function setPct(pct) {
+        if (!root.present)
+            return;
+        var p = Math.max(1, Math.min(100, Math.round(pct)));
+        Quickshell.execDetached(["brightnessctl", "set", p + "%"]);
+    }
+
+    function adjust(delta) {
+        root.setPct(root.brightness * 100 + delta);
+    }
+
     property int restartCount: 0
 
     Timer {

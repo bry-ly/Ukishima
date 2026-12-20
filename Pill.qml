@@ -2377,6 +2377,16 @@ Item {
                                         enabled: waybarFace.live
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: Wm.activateWorkspace(modelData)
+                                        onWheel: (event) => {
+                                            const list = Wm.workspacesFor(pill.screenName);
+                                            if (!list || list.length < 2)
+                                                return;
+                                            const cur = Wm.activeWorkspaceName(pill.screenName);
+                                            let idx = list.findIndex(function(w) { return String(w.name) === String(cur); });
+                                            if (idx < 0) idx = 0;
+                                            const dir = event.angleDelta.y > 0 ? -1 : 1;
+                                            Wm.activateWorkspace(list[(idx + dir + list.length) % list.length]);
+                                        }
                                     }
                                 }
                             }
@@ -2434,6 +2444,15 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: pill.requestWaybarSurface("sysmon", loadModule, "left")
                         }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "left"
+                            title: "System monitor"
+                            desc: "Click to open"
+                            show: loadArea.containsMouse
+                        }
                     }
                 }
 
@@ -2458,6 +2477,7 @@ Item {
                     }
 
                     MouseArea {
+                        id: clockArea
                         anchors.centerIn: parent
                         width: barClock.implicitWidth + 16 * pill.s
                         height: 22 * pill.s
@@ -2465,6 +2485,15 @@ Item {
                         enabled: waybarFace.live
                         cursorShape: Qt.PointingHandCursor
                         onClicked: pill.requestWaybarSurface("calendar", clockItem, "center")
+                    }
+
+                    Tooltip {
+                        s: pill.s
+                        placement: "below"
+                        align: "center"
+                        title: clock.date
+                        desc: "Click to open calendar"
+                        show: clockArea.containsMouse
                     }
                 }
 
@@ -2533,6 +2562,112 @@ Item {
                     }
 
                     Item {
+                        id: weatherModule
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: Weather.ready && Flags.waybarShowWeather
+                        width: barWeatherRow.implicitWidth
+                        height: 15 * pill.s
+
+                        Component.onCompleted: Weather.needed = true
+
+                        Row {
+                            id: barWeatherRow
+                            anchors.centerIn: parent
+                            spacing: 4 * pill.s * pill.waybarDens
+
+                            GlyphIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 14 * pill.s
+                                height: 14 * pill.s
+                                name: Weather.glyphFor(Weather.codeNow, Weather.isDay)
+                                color: barWeatherArea.containsMouse ? Theme.cream : Theme.iconDim
+                                stroke: 1.7
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Weather.tempNow + "°"
+                                color: barWeatherArea.containsMouse ? Theme.cream : Theme.iconDim
+                                font.family: Theme.fontMono
+                                font.pixelSize: 12 * pill.s
+                                font.weight: Font.Medium
+                                font.features: { "tnum": 1 }
+                            }
+                        }
+
+                        MouseArea {
+                            id: barWeatherArea
+                            anchors.fill: parent
+                            anchors.margins: -5 * pill.s
+                            hoverEnabled: true
+                            enabled: waybarFace.live
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: pill.requestWaybarSurface("weather", weatherModule, "right")
+                        }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: "Weather"
+                            desc: (Weather.city.length > 0 ? Weather.city + " · " : "")
+                                + Weather.labelFor(Weather.codeNow) + " · " + Weather.tempNow + "°"
+                            show: barWeatherArea.containsMouse
+                        }
+                    }
+
+                    Item {
+                        id: brightnessModule
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: Backlight.present && Flags.waybarShowBrightness
+                        width: brightRow.implicitWidth
+                        height: 15 * pill.s
+
+                        Row {
+                            id: brightRow
+                            anchors.centerIn: parent
+                            spacing: 4 * pill.s * pill.waybarDens
+
+                            GlyphIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 14 * pill.s
+                                height: 14 * pill.s
+                                name: "sun"
+                                color: brightArea.containsMouse ? Theme.cream : Theme.iconDim
+                                stroke: 1.7
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: Math.round(Backlight.brightness * 100) + "%"
+                                color: brightArea.containsMouse ? Theme.cream : Theme.iconDim
+                                font.family: Theme.fontMono
+                                font.pixelSize: 12 * pill.s
+                                font.weight: Font.Medium
+                                font.features: { "tnum": 1 }
+                            }
+                        }
+
+                        MouseArea {
+                            id: brightArea
+                            anchors.fill: parent
+                            anchors.margins: -5 * pill.s
+                            hoverEnabled: true
+                            enabled: waybarFace.live
+                            onWheel: (event) => {
+                                Backlight.adjust(event.angleDelta.y > 0 ? 5 : -5);
+                            }
+                        }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: "Brightness"
+                            desc: Math.round(Backlight.brightness * 100) + "% · Scroll to adjust"
+                            show: brightArea.containsMouse
+                        }
+                    }
+
+                    Item {
                         id: audioModule
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowAudio
@@ -2586,6 +2721,16 @@ Item {
                                 }
                             }
                         }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: "Audio"
+                            desc: (waybarFace.muted ? "Muted" : waybarFace.vol + "%")
+                                + " · Click to open · Right-click mutes · Scroll for volume"
+                            show: barAudioArea.containsMouse
+                        }
                     }
 
                     Item {
@@ -2594,6 +2739,17 @@ Item {
                         visible: Battery.present && Flags.waybarShowBattery
                         width: barBattRow.implicitWidth
                         height: 16 * pill.s
+
+                        readonly property string etaDesc: {
+                            var w = Battery.rateW || 0;
+                            if (w <= 0)
+                                return Battery.charging ? "Charging" : "Discharging";
+                            var wh = Battery.capacityWh * Battery.frac;
+                            var remain = Battery.charging ? Math.max(0, Battery.capacityWh - wh) : wh;
+                            var mins = Math.round(remain / w * 60);
+                            var t = mins >= 60 ? Math.floor(mins / 60) + "h " + (mins % 60) + "m" : mins + "m";
+                            return w.toFixed(1) + "W · " + (Battery.charging ? "~" + t + " to full" : "~" + t + " left");
+                        }
 
                         Row {
                             id: barBattRow
@@ -2630,6 +2786,15 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: pill.requestWaybarSurface("battery", battModule, "right")
                         }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: "Battery"
+                            desc: battModule.etaDesc
+                            show: battArea.containsMouse
+                        }
                     }
 
                     Item {
@@ -2656,24 +2821,87 @@ Item {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: Flags.keepAwake = !Flags.keepAwake
                         }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: "Keep awake"
+                            desc: (Flags.keepAwake ? "On" : "Off") + " · Click to toggle"
+                            show: awakeArea.containsMouse
+                        }
+                    }
+
+                    Item {
+                        id: layoutModule
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: Flags.waybarShowLayout && kbLayout.code.length > 0
+                        width: layoutText.implicitWidth
+                        height: 15 * pill.s
+
+                        Text {
+                            id: layoutText
+                            anchors.centerIn: parent
+                            text: kbLayout.code
+                            color: layoutArea.containsMouse ? Theme.cream : Theme.dim
+                            font.family: Theme.fontMono
+                            font.pixelSize: 11.5 * pill.s
+                            font.weight: Font.DemiBold
+                        }
+
+                        MouseArea {
+                            id: layoutArea
+                            anchors.fill: parent
+                            anchors.margins: -5 * pill.s
+                            hoverEnabled: true
+                            enabled: waybarFace.live
+                        }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: "Keyboard layout"
+                            desc: kbLayout.code
+                            show: layoutArea.containsMouse
+                        }
                     }
 
                     Item {
                         id: wifiModule
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pill.wifiDev !== null && Flags.waybarShowWifi
-                        width: 15 * pill.s
+                        width: wifiRow.implicitWidth
                         height: 15 * pill.s
 
-                        WifiGlyph {
+                        Row {
+                            id: wifiRow
                             anchors.centerIn: parent
-                            s: pill.s
-                            level: pill.wifiLevel
-                            on: pill.wifiOn
-                            stroke: 1.7
+                            spacing: 4 * pill.s * pill.waybarDens
+
+                            WifiGlyph {
+                                anchors.verticalCenter: parent.verticalCenter
+                                s: pill.s
+                                level: pill.wifiLevel
+                                on: pill.wifiOn
+                                stroke: 1.7
+                            }
+                            Text {
+                                visible: pill.wifiOn && pill.wifiActive !== null
+                                    && (pill.wifiActive.name || "").length > 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, 110 * pill.s)
+                                text: pill.wifiActive ? (pill.wifiActive.name || "") : ""
+                                color: barWifiArea.containsMouse ? Theme.cream : Theme.iconDim
+                                font.family: Theme.fontMono
+                                font.pixelSize: 11.5 * pill.s
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
                         }
 
                         MouseArea {
+                            id: barWifiArea
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
@@ -2688,6 +2916,17 @@ Item {
                                 }
                                 pill.requestWaybarSurface("wifi", wifiModule, "right");
                             }
+                        }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: pill.wifiOn && pill.wifiActive ? (pill.wifiActive.name || "Wi-Fi") : "Wi-Fi"
+                            desc: pill.wifiOn
+                                ? Math.round(pill.wifiLevel * 100) + "% signal · Click to open · Right-click toggles"
+                                : "Off · Right-click to toggle"
+                            show: barWifiArea.containsMouse
                         }
                     }
 
@@ -2722,6 +2961,33 @@ Item {
                                 }
                                 pill.requestWaybarSurface("bt", btModule, "right");
                             }
+                        }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: "Bluetooth"
+                            desc: (pill.btOn ? "On" : "Off")
+                                + ((pill.btAdapter && pill.btAdapter.devices && pill.btAdapter.devices.values)
+                                    ? " · " + pill.btAdapter.devices.values.filter(function(d) { return d && d.connected; }).length + " connected" : "")
+                                + " · Click to open · Right-click toggles"
+                            show: barBtArea.containsMouse
+                        }
+                    }
+
+                    Item {
+                        id: trayModule
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: Flags.waybarShowTray && trayItem.implicitWidth > 0
+                        width: trayItem.implicitWidth
+                        height: trayItem.implicitHeight
+
+                        Tray {
+                            id: trayItem
+                            s: pill.s
+                            barWindow: pill.barWindow
+                            anchors.centerIn: parent
                         }
                     }
 
@@ -2767,20 +3033,51 @@ Item {
                                 pill.requestWaybarSurface("link", inboxModule, "right");
                             }
                         }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: "Inbox"
+                            desc: (Flags.dnd ? "Do not disturb on" : Notifs.unread + " unread")
+                                + " · Click to open · Right-click toggles DND"
+                            show: barInboxArea.containsMouse
+                        }
                     }
 
                     Item {
                         id: mediaModule
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pill.hasMedia && Flags.waybarShowMedia
-                        width: 16 * pill.s
+                        width: mediaRow.implicitWidth
                         height: 16 * pill.s
 
-                        GlyphIcon {
-                            anchors.fill: parent
-                            name: "play"
-                            color: barMediaArea.containsMouse ? Theme.cream : Theme.iconDim
-                            stroke: 1.7
+                        Row {
+                            id: mediaRow
+                            anchors.centerIn: parent
+                            spacing: 4 * pill.s * pill.waybarDens
+
+                            GlyphIcon {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 14 * pill.s
+                                height: 14 * pill.s
+                                name: Players.playing ? "pause" : "play"
+                                color: barMediaArea.containsMouse ? Theme.cream : Theme.iconDim
+                                stroke: 1.7
+                            }
+                            Text {
+                                visible: Players.title.length > 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.min(implicitWidth, 170 * pill.s)
+                                text: Players.artist.length > 0
+                                    ? Players.artist + " — " + Players.title
+                                    : Players.title
+                                color: barMediaArea.containsMouse ? Theme.cream : Theme.iconDim
+                                font.family: Theme.fontMono
+                                font.pixelSize: 11.5 * pill.s
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
                         }
 
                         MouseArea {
@@ -2791,6 +3088,15 @@ Item {
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
                             onClicked: pill.requestWaybarSurface("media", mediaModule, "right")
+                        }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: Players.artist.length > 0 ? Players.artist : "Media"
+                            desc: Players.title
+                            show: barMediaArea.containsMouse
                         }
                     }
 
@@ -2824,6 +3130,15 @@ Item {
                                     pill.expandLatch = true;
                                 }
                             }
+                        }
+
+                        Tooltip {
+                            s: pill.s
+                            placement: "below"
+                            align: "right"
+                            title: "Drawer"
+                            desc: "Shortcuts and toggles"
+                            show: chevronArea.containsMouse
                         }
                     }
                 }

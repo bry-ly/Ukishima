@@ -118,6 +118,10 @@ Singleton {
     property alias waybarShowInbox: adapter.waybarShowInbox
     property alias waybarShowAwake: adapter.waybarShowAwake
     property alias waybarShowMedia: adapter.waybarShowMedia
+    property alias waybarShowWeather: adapter.waybarShowWeather
+    property alias waybarShowTray: adapter.waybarShowTray
+    property alias waybarShowLayout: adapter.waybarShowLayout
+    property alias waybarShowBrightness: adapter.waybarShowBrightness
 
         property alias lockShowAvatar: adapter.lockShowAvatar
         property alias lockShowWifi: adapter.lockShowWifi
@@ -248,6 +252,10 @@ Singleton {
             property bool waybarShowInbox: true
             property bool waybarShowAwake: true
             property bool waybarShowMedia: true
+            property bool waybarShowWeather: true
+            property bool waybarShowTray: true
+            property bool waybarShowLayout: true
+            property bool waybarShowBrightness: true
             property bool lockShowAvatar: true
             property bool lockShowWifi: true
             property bool lockShowBattery: true
