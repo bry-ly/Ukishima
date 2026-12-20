@@ -16,6 +16,77 @@ PillSurface {
 
     implicitHeight: root.chaldeaStyle ? designLoader.height : content.implicitHeight
 
+    component Spark: Canvas {
+        id: spark
+        property var series: []
+        property real maxVal: 100
+        property bool autoScale: false
+        property real s: 1
+        clip: true
+        onWidthChanged: requestPaint()
+        onHeightChanged: requestPaint()
+        Connections {
+            target: Sysmon
+            function onCpuHistChanged() { spark.requestPaint(); }
+            function onMemHistChanged() { spark.requestPaint(); }
+            function onGpuHistChanged() { spark.requestPaint(); }
+            function onRxHistChanged() { spark.requestPaint(); }
+            function onTxHistChanged() { spark.requestPaint(); }
+        }
+        onPaint: {
+            var ctx = getContext("2d");
+            ctx.reset();
+            if (width <= 0 || height <= 0)
+                return;
+            var maxV = spark.maxVal;
+            if (spark.autoScale) {
+                maxV = 0.001;
+                for (var si = 0; si < spark.series.length; si++) {
+                    var dd = spark.series[si].data || [];
+                    for (var di = 0; di < dd.length; di++) {
+                        if (dd[di] > maxV)
+                            maxV = dd[di];
+                    }
+                }
+                maxV = Math.max(maxV, 0.1);
+            }
+            ctx.strokeStyle = Qt.alpha(Theme.hair, 0.7);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(0, height - 0.5);
+            ctx.lineTo(width, height - 0.5);
+            ctx.stroke();
+            var step = width / 59;
+            for (var s2 = 0; s2 < spark.series.length; s2++) {
+                var ser = spark.series[s2];
+                var data = ser.data || [];
+                if (data.length < 2)
+                    continue;
+                var x0 = width - data.length * step;
+                ctx.beginPath();
+                for (var j = 0; j < data.length; j++) {
+                    var x = x0 + j * step;
+                    var y = height - 2 - Math.max(0, Math.min(1, data[j] / maxV)) * (height - 5);
+                    if (j === 0)
+                        ctx.moveTo(x, y);
+                    else
+                        ctx.lineTo(x, y);
+                }
+                ctx.strokeStyle = ser.color;
+                ctx.lineWidth = 1.6 * spark.s;
+                ctx.lineJoin = "round";
+                ctx.stroke();
+                if (s2 === 0) {
+                    ctx.lineTo(x0 + (data.length - 1) * step, height - 1);
+                    ctx.lineTo(x0, height - 1);
+                    ctx.closePath();
+                    ctx.fillStyle = Qt.alpha(ser.color, 0.12);
+                    ctx.fill();
+                }
+            }
+        }
+    }
+
     readonly property string style: {
         var v = Flags.styleSysmon;
         return ["rail", "ledger", "matrix", "title"].indexOf(v) >= 0 ? v : "default";
@@ -448,6 +519,115 @@ PillSurface {
             width: parent.width
             height: 1
             color: Theme.hair
+        }
+
+        Item { width: 1; height: 6 * root.s }
+
+        Row {
+            width: parent.width
+            spacing: 14 * root.s
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "HISTORY"
+                color: Theme.faint
+                font.family: Theme.font
+                font.pixelSize: 8 * root.s
+                font.weight: Font.Bold
+                font.capitalization: Font.AllUppercase
+                font.letterSpacing: 0.9 * root.s
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "CPU " + Sysmon.cpu + "%"
+                color: Theme.vermLit
+                font.family: Theme.font
+                font.pixelSize: 9.5 * root.s
+                font.weight: Font.Bold
+                font.features: { "tnum": 1 }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "MEM " + Sysmon.memPct + "%"
+                color: Theme.cream
+                font.family: Theme.font
+                font.pixelSize: 9.5 * root.s
+                font.weight: Font.Bold
+                font.features: { "tnum": 1 }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Sysmon.hasGpu
+                text: "GPU " + Sysmon.gpu + "%"
+                color: Theme.accent
+                font.family: Theme.font
+                font.pixelSize: 9.5 * root.s
+                font.weight: Font.Bold
+                font.features: { "tnum": 1 }
+            }
+        }
+
+        Item { width: 1; height: 7 * root.s }
+
+        Spark {
+            width: parent.width
+            height: 72 * root.s
+            s: root.s
+            maxVal: 100
+            series: [
+                { data: Sysmon.cpuHist, color: Theme.vermLit },
+                { data: Sysmon.memHist, color: Theme.cream },
+                { data: Sysmon.gpuHist, color: Theme.accent }
+            ]
+        }
+
+        Item { width: 1; height: 10 * root.s }
+
+        Row {
+            width: parent.width
+            spacing: 14 * root.s
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "NETWORK"
+                color: Theme.faint
+                font.family: Theme.font
+                font.pixelSize: 8 * root.s
+                font.weight: Font.Bold
+                font.capitalization: Font.AllUppercase
+                font.letterSpacing: 0.9 * root.s
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "↓ " + Sysmon.netDown.toFixed(1) + " MB/s"
+                color: Theme.cream
+                font.family: Theme.font
+                font.pixelSize: 9.5 * root.s
+                font.weight: Font.Bold
+                font.features: { "tnum": 1 }
+            }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "↑ " + Sysmon.netUp.toFixed(1) + " MB/s"
+                color: Theme.vermLit
+                font.family: Theme.font
+                font.pixelSize: 9.5 * root.s
+                font.weight: Font.Bold
+                font.features: { "tnum": 1 }
+            }
+        }
+
+        Item { width: 1; height: 7 * root.s }
+
+        Spark {
+            width: parent.width
+            height: 48 * root.s
+            s: root.s
+            autoScale: true
+            series: [
+                { data: Sysmon.rxHist, color: Theme.cream },
+                { data: Sysmon.txHist, color: Theme.vermLit }
+            ]
         }
 
         Item { width: 1; height: 13 * root.s }

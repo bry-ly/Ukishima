@@ -29,6 +29,19 @@ Singleton {
     property real netDown: 0
     property real netUp: 0
 
+    property var cpuHist: []
+    property var memHist: []
+    property var gpuHist: []
+    property var rxHist: []
+    property var txHist: []
+
+    readonly property int histCap: 60
+
+    function pushHist(arr, v) {
+        var n = arr.concat([v]);
+        return n.length > root.histCap ? n.slice(n.length - root.histCap) : n;
+    }
+
     property int diskPct: 0
     property string uptime: ""
 
@@ -167,6 +180,7 @@ Singleton {
                         }
                         root.prevCpuTotal = total;
                         root.prevCpuIdle = idle;
+                        root.cpuHist = root.pushHist(root.cpuHist, root.cpu);
                     } else if (p[0] === "MEM") {
                         var mt = parseFloat(p[1]);
                         var ma = parseFloat(p[2]);
@@ -176,6 +190,7 @@ Singleton {
                         root.memUsedGb = (mt - ma) / 1048576;
                         root.memPct = mt > 0 ? Math.round(100 * (mt - ma) / mt) : 0;
                         root.swapUsedGb = (st - sf) / 1048576;
+                        root.memHist = root.pushHist(root.memHist, root.memPct);
                     } else if (p[0] === "NET") {
                         var rx = parseFloat(p[1]);
                         var tx = parseFloat(p[2]);
@@ -188,6 +203,8 @@ Singleton {
                         root.prevRx = rx;
                         root.prevTx = tx;
                         root.prevNetTime = now;
+                        root.rxHist = root.pushHist(root.rxHist, root.netDown);
+                        root.txHist = root.pushHist(root.txHist, root.netUp);
                     } else if (p[0] === "TMP") {
                         root.cpuTemp = p[1] === "-" ? -1 : Math.round(parseFloat(p[1]) / 1000);
                     }
@@ -215,6 +232,7 @@ Singleton {
                         root.vramUsedGb = (parseFloat(c[2]) || 0) / 1024;
                         root.vramTotalGb = (parseFloat(c[3]) || 0) / 1024;
                     }
+                    root.gpuHist = root.pushHist(root.gpuHist, root.gpu);
                     return;
                 }
                 var lines = this.text.split("\n");
@@ -229,6 +247,7 @@ Singleton {
                     else if (p[0] === "VT")
                         root.vramTotalGb = (parseFloat(p[1]) || 0) / 1073741824;
                 }
+                root.gpuHist = root.pushHist(root.gpuHist, root.gpu);
             }
         }
     }

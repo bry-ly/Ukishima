@@ -1008,4 +1008,56 @@ PillSurface {
         Rectangle { anchors.right: parent.right; anchors.rightMargin: 10 * root.s; anchors.bottom: parent.bottom; anchors.bottomMargin: 10 * root.s; width: 4 * root.s; height: 1; color: Theme.vermLit }
         Rectangle { anchors.right: parent.right; anchors.rightMargin: 10 * root.s; anchors.bottom: parent.bottom; anchors.bottomMargin: 10 * root.s; width: 1; height: 4 * root.s; color: Theme.vermLit }
     }
+
+    Item {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 10 * root.s
+        anchors.leftMargin: 18 * root.s
+        anchors.rightMargin: 18 * root.s
+        height: 56 * root.s
+        visible: !root.chaldeaStyle && Lyrics.ready && Flags.lyricsInMedia
+
+        Column {
+            anchors.centerIn: parent
+            width: parent.width
+            spacing: 2 * root.s
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: Lyrics.activeIndex > 0 && Lyrics.lines[Lyrics.activeIndex - 1]
+                    ? Lyrics.lines[Lyrics.activeIndex - 1].text : ""
+                color: Theme.faint
+                font.family: Theme.font
+                font.pixelSize: 10.5 * root.s
+                elide: Text.ElideRight
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: Lyrics.activeIndex >= 0 && Lyrics.lines[Lyrics.activeIndex]
+                    ? (Lyrics.lines[Lyrics.activeIndex].text.length > 0 ? Lyrics.lines[Lyrics.activeIndex].text : "♪") : ""
+                color: Theme.cream
+                font.family: Theme.font
+                font.pixelSize: 13.5 * root.s
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                text: Lyrics.activeIndex + 1 < Lyrics.lines.length && Lyrics.lines[Lyrics.activeIndex + 1]
+                    ? Lyrics.lines[Lyrics.activeIndex + 1].text : ""
+                color: Theme.subtle
+                font.family: Theme.font
+                font.pixelSize: 10.5 * root.s
+                elide: Text.ElideRight
+            }
+        }
+    }
 }

@@ -16,6 +16,7 @@ PillSurface {
         property string placeholder: ""
         property int hints: 0
         property bool tnum: false
+        property alias text: uIn.text
         signal changed(string text)
         signal committed()
 
@@ -186,10 +187,11 @@ PillSurface {
     function resetToday() {
         viewYear = today.getFullYear();
         viewMonth = today.getMonth();
-        selectedDate = "";
         selEndDate = "";
         pickingEnd = false;
         hoverDay = 0;
+        selectedDate = "";
+        selectDay(today.getDate());
     }
 
     function selectDay(day) {
@@ -493,6 +495,7 @@ PillSurface {
         property string startVal: ""
         property string endVal: ""
         property string titleVal: ""
+        property string todoVal: ""
 
         property string recur: ""
         property bool recurManual: false
@@ -696,6 +699,7 @@ PillSurface {
                 spacing: 8 * root.s
 
                 UnderlinedField {
+                    id: titleField
                     width: parent.width - addBtn.width - 8 * root.s
                     height: 28 * root.s
                     s: root.s
@@ -752,6 +756,7 @@ PillSurface {
                 visible: editor.mode === "timed"
 
                 UnderlinedField {
+                    id: startField
                     width: (parent.width - 8 * root.s) / 2
                     height: 26 * root.s
                     s: root.s
@@ -763,6 +768,7 @@ PillSurface {
                 }
 
                 UnderlinedField {
+                    id: endField
                     width: (parent.width - 8 * root.s) / 2
                     height: 26 * root.s
                     s: root.s
@@ -893,6 +899,277 @@ PillSurface {
                     }
                 }
             }
+            Rectangle {
+                width: parent.width
+                height: 1
+                color: Theme.hair
+            }
+
+            Item {
+                width: parent.width
+                height: 18 * root.s
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "TO DO"
+                    color: Theme.subtle
+                    font.family: Theme.font
+                    font.pixelSize: 10 * root.s
+                    font.weight: Font.DemiBold
+                    font.capitalization: Font.AllUppercase
+                    font.letterSpacing: 1.8 * root.s
+                }
+
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: 52 * root.s
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Todo.openCount > 0 ? "" + Todo.openCount + " open" : ""
+                    color: Theme.faint
+                    font.family: Theme.font
+                    font.pixelSize: 9.5 * root.s
+                    font.features: { "tnum": 1 }
+                }
+
+                Text {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: Todo.doneItems.length > 0
+                    text: "clear done"
+                    color: Theme.dim
+                    font.family: Theme.font
+                    font.pixelSize: 9.5 * root.s
+                    font.weight: Font.DemiBold
+
+                    MouseArea {
+                        anchors.fill: parent
+                        anchors.margins: -5 * root.s
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Todo.clearDone()
+                    }
+                }
+            }
+
+            Row {
+                width: parent.width
+                spacing: 8 * root.s
+
+                UnderlinedField {
+                    id: todoField
+                    width: parent.width - todoAddBtn.width - 8 * root.s
+                    height: 28 * root.s
+                    s: root.s
+                    placeholder: "add to do"
+                    onChanged: (t) => { editor.todoVal = t; }
+                    onCommitted: {
+                        Todo.add(editor.todoVal, root.selectedDate);
+                        todoField.text = "";
+                        editor.todoVal = "";
+                    }
+                }
+
+                Rectangle {
+                    id: todoAddBtn
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28 * root.s
+                    height: 28 * root.s
+                    radius: Motion.rSmall * root.s
+                    readonly property bool armed: editor.todoVal.trim().length > 0
+                    color: todoAddArea.containsMouse && armed ? Qt.alpha(Theme.vermLit, 0.22)
+                        : (armed ? Qt.alpha(Theme.vermLit, 0.12) : Theme.frameBg)
+                    border.width: 1
+                    border.color: armed ? Qt.alpha(Theme.vermLit, 0.5) : Theme.frameBorder
+                    Behavior on color { ColorAnimation { duration: Motion.fast } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "+"
+                        color: todoAddBtn.armed ? Theme.vermLit : Theme.iconDim
+                        font.family: Theme.font
+                        font.pixelSize: 18 * root.s
+                        font.weight: Font.Medium
+                    }
+
+                    MouseArea {
+                        id: todoAddArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            Todo.add(editor.todoVal, root.selectedDate);
+                            todoField.text = "";
+                            editor.todoVal = "";
+                        }
+                    }
+                }
+            }
+
+            Column {
+                width: parent.width
+                spacing: 3 * root.s
+                visible: Todo.openItems.length > 0
+
+                Repeater {
+                    model: Todo.openItems.slice(0, 6)
+
+                    delegate: Item {
+                        required property var modelData
+                        width: parent.width
+                        height: 24 * root.s
+
+                        HoverHandler { id: tdHover }
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 16 * root.s
+                            height: 16 * root.s
+                            radius: 4 * root.s
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Theme.border
+
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -4 * root.s
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Todo.toggle(modelData.id)
+                            }
+                        }
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 26 * root.s
+                            anchors.right: tdDue.visible ? tdDue.left : tdDel.left
+                            anchors.rightMargin: 6 * root.s
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.title
+                            color: Theme.cream
+                            font.family: Theme.font
+                            font.pixelSize: 11.5 * root.s
+                            font.weight: Font.Medium
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            id: tdDue
+                            anchors.right: tdDel.left
+                            anchors.rightMargin: 8 * root.s
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: modelData.due.length > 0
+                            text: modelData.due.length > 0 ? root.fmtDay(modelData.due, false) : ""
+                            color: Theme.flameGlow
+                            font.family: Theme.font
+                            font.pixelSize: 9.5 * root.s
+                            font.weight: Font.DemiBold
+                            font.features: { "tnum": 1 }
+                        }
+
+                        Item {
+                            id: tdDel
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 16 * root.s
+                            height: 16 * root.s
+                            opacity: tdHover.hovered ? 1 : 0.32
+                            Behavior on opacity { NumberAnimation { duration: Motion.fast } }
+
+                            GlyphIcon {
+                                anchors.fill: parent
+                                name: "close"
+                                color: tdDelArea.containsMouse ? Theme.vermLit : Theme.iconDim
+                                stroke: 1.6
+                            }
+
+                            MouseArea {
+                                id: tdDelArea
+                                anchors.fill: parent
+                                anchors.margins: -5 * root.s
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Todo.remove(modelData.id)
+                            }
+                        }
+                    }
+                }
+
+                Text {
+                    visible: Todo.openItems.length > 6
+                    text: "+ " + (Todo.openItems.length - 6) + " more open"
+                    color: Theme.faint
+                    font.family: Theme.font
+                    font.pixelSize: 9.5 * root.s
+                    font.features: { "tnum": 1 }
+                }
+            }
+
+            Column {
+                width: parent.width
+                spacing: 3 * root.s
+                visible: Todo.doneItems.length > 0
+
+                Repeater {
+                    model: Todo.doneItems.slice(0, 3)
+
+                    delegate: Item {
+                        required property var modelData
+                        width: parent.width
+                        height: 22 * root.s
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 16 * root.s
+                            height: 16 * root.s
+                            radius: 4 * root.s
+                            color: Theme.vermLit
+                            border.width: 1
+                            border.color: Theme.vermLit
+
+                            GlyphIcon {
+                                anchors.fill: parent
+                                anchors.margins: 2.5 * root.s
+                                name: "check"
+                                color: Theme.cream
+                                stroke: 2
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.margins: -4 * root.s
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: Todo.toggle(modelData.id)
+                            }
+                        }
+
+                        Text {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 26 * root.s
+                            anchors.right: parent.right
+                            anchors.rightMargin: 4 * root.s
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.title
+                            color: Theme.faint
+                            font.family: Theme.font
+                            font.pixelSize: 11.5 * root.s
+                            font.strikeout: true
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
+            }
+
+            Text {
+                width: parent.width
+                visible: Todo.items.length === 0
+                text: "Nothing here — add your first thing above"
+                elide: Text.ElideRight
+                color: Theme.faint
+                font.family: Theme.font
+                font.pixelSize: 10.5 * root.s
+            }
+
         }
     }
 }

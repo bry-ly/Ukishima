@@ -23,6 +23,7 @@ SettingsSurface {
         { item: clockIconRow, kind: "toggle", get: function () { return Flags.clockIcon; }, set: function (v) { Flags.clockIcon = v; } },
         { item: batteryRow, kind: "toggle", get: function () { return Flags.batteryPercent; }, set: function (v) { Flags.batteryPercent = v; } },
         { item: vizRow, kind: "toggle", get: function () { return Flags.musicViz; }, set: function (v) { Flags.musicViz = v; } },
+        { item: lyricsRow, kind: "toggle", get: function () { return Flags.lyricsInMedia; }, set: function (v) { Flags.lyricsInMedia = v; } },
         { item: recordStatusRow, kind: "seg", vals: ["timer", "dot"], get: function () { return Flags.recordStatus; }, set: function (v) { Flags.recordStatus = v; } },
         { item: modulesTile, kind: "nav", surface: "modules" },
         { item: waybarTile, kind: "nav", surface: "waybarmodules" }
@@ -275,6 +276,19 @@ SettingsSurface {
             s: root.s
             on: Flags.musicViz
             onToggled: Flags.musicViz = !Flags.musicViz
+        }
+    }
+
+    SettingsRow {
+        id: lyricsRow
+        surface: root
+        name: "Lyrics in media popup"
+        icon: "music"
+
+        LinkToggle {
+            s: root.s
+            on: Flags.lyricsInMedia
+            onToggled: Flags.lyricsInMedia = !Flags.lyricsInMedia
         }
     }
 

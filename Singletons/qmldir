@@ -34,3 +34,5 @@ singleton Countdown Countdown.qml
 singleton Selector Selector.qml
 singleton WifiShare WifiShare.qml
 singleton AiUsage AiUsage.qml
+singleton Todo Todo.qml
+singleton Lyrics Lyrics.qml

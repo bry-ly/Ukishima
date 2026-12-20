@@ -943,7 +943,7 @@ Item {
         scratch:   { size: (peek) => { surfaceItem("scratch", peek); return Qt.size(scratchW, scratchH); }, ame: () => surfaceItem("scratch") },
         wallpaper: { size: (peek) => { surfaceItem("wallpaper", peek); return Qt.size(wallpaperW, wallpaperH); }, ame: () => null },
         power:     { size: (peek) => { surfaceItem("power", peek); return Qt.size(powerW, powerH); }, ame: () => surfaceItem("power") },
-        media:     { size: (peek) => { surfaceItem("media", peek); return Qt.size(mediaW, mediaH); }, ame: () => surfaceItem("media") },
+        media:     { size: (peek) => { surfaceItem("media", peek); var extra = (Lyrics.ready && Flags.lyricsInMedia && Flags.styleMedia === "default") ? 74 * s : 0; return Qt.size(mediaW, mediaH + extra); }, ame: () => surfaceItem("media") },
         timer:     { size: (peek) => { const it = surfaceItem("timer", peek); return Qt.size((it.implicitWidth > 0 ? it.implicitWidth : 282 * s) + 36 * s, it.implicitHeight + 32 * s); }, ame: () => surfaceItem("timer") },
         mixer:     { size: (peek) => Qt.size(93 * Math.max(4, surfaceItem("mixer", peek).faderCount) * s, mixerH), ame: () => surfaceItem("mixer") },
         sound:     { size: (peek) => Qt.size(soundW, surfaceItem("sound", peek).implicitHeight + 28 * s), ame: () => surfaceItem("sound") },
