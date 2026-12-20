@@ -134,6 +134,12 @@ Singleton {
     property alias waybarLeftTray: adapter.waybarLeftTray
     property alias waybarLeftLayout: adapter.waybarLeftLayout
     property alias waybarLeftBrightness: adapter.waybarLeftBrightness
+    property alias waybarFaceWeather: adapter.waybarFaceWeather
+    property alias waybarFaceBrightness: adapter.waybarFaceBrightness
+    property alias waybarFaceAudio: adapter.waybarFaceAudio
+    property alias waybarFaceBattery: adapter.waybarFaceBattery
+    property alias waybarFaceWifi: adapter.waybarFaceWifi
+    property alias waybarFaceMedia: adapter.waybarFaceMedia
 
         property alias lockShowAvatar: adapter.lockShowAvatar
         property alias lockShowWifi: adapter.lockShowWifi
@@ -280,6 +286,12 @@ Singleton {
             property bool waybarLeftTray: false
             property bool waybarLeftLayout: false
             property bool waybarLeftBrightness: false
+            property string waybarFaceWeather: "full"
+            property string waybarFaceBrightness: "full"
+            property string waybarFaceAudio: "full"
+            property string waybarFaceBattery: "full"
+            property string waybarFaceWifi: "full"
+            property string waybarFaceMedia: "full"
             property bool lockShowAvatar: true
             property bool lockShowWifi: true
             property bool lockShowBattery: true

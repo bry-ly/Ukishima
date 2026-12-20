@@ -2133,6 +2133,12 @@ Item {
             readonly property bool live: pill.waybar ? pill.mode !== "game"
                 : (pill.mode === "rest" || pill.mode === "hover")
             readonly property bool open: pill.mode === "hover"
+            readonly property string faceWeather: Waybar.faceOf(Flags.waybarFaceWeather)
+            readonly property string faceBrightness: Waybar.faceOf(Flags.waybarFaceBrightness)
+            readonly property string faceAudio: Waybar.faceOf(Flags.waybarFaceAudio)
+            readonly property string faceBattery: Waybar.faceOf(Flags.waybarFaceBattery)
+            readonly property string faceWifi: Waybar.faceOf(Flags.waybarFaceWifi)
+            readonly property string faceMedia: Waybar.faceOf(Flags.waybarFaceMedia)
             readonly property var sink: Pipewire.defaultAudioSink
             readonly property bool muted: sink && sink.audio ? sink.audio.muted : false
             readonly property int vol: sink && sink.audio
@@ -2567,6 +2573,7 @@ Item {
                             spacing: 4 * pill.s * pill.waybarDens
 
                             GlyphIcon {
+                                visible: waybarFace.faceWeather !== "text"
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 14 * pill.s
                                 height: 14 * pill.s
@@ -2575,6 +2582,7 @@ Item {
                                 stroke: 1.7
                             }
                             Text {
+                                visible: waybarFace.faceWeather !== "glyph"
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Weather.tempNow + "°"
                                 color: barWeatherArea.containsMouse ? Theme.cream : Theme.iconDim
@@ -2611,6 +2619,7 @@ Item {
                             spacing: 4 * pill.s * pill.waybarDens
 
                             GlyphIcon {
+                                visible: waybarFace.faceBrightness !== "text"
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 14 * pill.s
                                 height: 14 * pill.s
@@ -2619,6 +2628,7 @@ Item {
                                 stroke: 1.7
                             }
                             Text {
+                                visible: waybarFace.faceBrightness !== "glyph"
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Math.round(Backlight.brightness * 100) + "%"
                                 color: brightArea.containsMouse ? Theme.cream : Theme.iconDim
@@ -2656,6 +2666,7 @@ Item {
                             spacing: 3 * pill.s * pill.waybarDens
 
                             GlyphIcon {
+                                visible: waybarFace.faceAudio !== "text"
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 14 * pill.s
                                 height: 14 * pill.s
@@ -2664,6 +2675,7 @@ Item {
                                 stroke: 1.7
                             }
                             Text {
+                                visible: waybarFace.faceAudio !== "glyph"
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: waybarFace.vol + "%"
                                 color: barAudioArea.containsMouse ? Theme.cream : (waybarFace.muted ? Theme.vermLit : Theme.iconDim)
@@ -2725,6 +2737,7 @@ Item {
                             spacing: 3 * pill.s * pill.waybarDens
 
                             BatteryGlyph {
+                                visible: waybarFace.faceBattery !== "text"
                                 anchors.verticalCenter: parent.verticalCenter
                                 s: pill.s
                                 frac: Battery.frac
@@ -2734,6 +2747,7 @@ Item {
                                     : (Battery.charging ? Theme.flameGlow : Theme.iconDim)
                             }
                             Text {
+                                visible: waybarFace.faceBattery !== "glyph"
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: Battery.pct + "%"
                                 color: Battery.low ? Theme.vermLit
@@ -2827,6 +2841,7 @@ Item {
                             spacing: 4 * pill.s * pill.waybarDens
 
                             WifiGlyph {
+                                visible: waybarFace.faceWifi !== "text"
                                 anchors.verticalCenter: parent.verticalCenter
                                 s: pill.s
                                 level: pill.wifiLevel
@@ -2834,7 +2849,7 @@ Item {
                                 stroke: 1.7
                             }
                             Text {
-                                visible: pill.wifiOn && pill.wifiActive !== null
+                                visible: waybarFace.faceWifi !== "glyph" && pill.wifiOn && pill.wifiActive !== null
                                     && (pill.wifiActive.name || "").length > 0
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.min(implicitWidth, 110 * pill.s)
@@ -2979,6 +2994,7 @@ Item {
                             spacing: 4 * pill.s * pill.waybarDens
 
                             GlyphIcon {
+                                visible: waybarFace.faceMedia !== "text"
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 14 * pill.s
                                 height: 14 * pill.s
@@ -2987,7 +3003,7 @@ Item {
                                 stroke: 1.7
                             }
                             Text {
-                                visible: Players.title.length > 0
+                                visible: waybarFace.faceMedia !== "glyph" && Players.title.length > 0
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.min(implicitWidth, 90 * pill.s)
                                 text: Players.artist.length > 0
