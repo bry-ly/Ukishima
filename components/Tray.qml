@@ -13,6 +13,9 @@ Item {
 
     property real s: 1
     property var barWindow
+    property bool suppressSlotClick: false
+
+    signal moduleDrag(string phase, real winX)
 
     readonly property var trayItems: SystemTray.items.values.filter(function (it) {
         if (!it)
@@ -97,7 +100,23 @@ Item {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                    onPressed: (mouse) => {
+                        tray.suppressSlotClick = false;
+                        if (mouse.button === Qt.LeftButton)
+                            tray.moduleDrag("press", slot.mapToItem(null, mouse.x, mouse.y).x);
+                    }
+                    onPositionChanged: (mouse) => {
+                        if (mouse.buttons & Qt.LeftButton)
+                            tray.moduleDrag("move", slot.mapToItem(null, mouse.x, mouse.y).x);
+                    }
+                    onReleased: (mouse) => {
+                        tray.moduleDrag("release", slot.mapToItem(null, mouse.x, mouse.y).x);
+                    }
                     onClicked: (mouse) => {
+                        if (tray.suppressSlotClick) {
+                            tray.suppressSlotClick = false;
+                            return;
+                        }
                         if (!slot.modelData)
                             return;
                         if (mouse.button === Qt.MiddleButton) {

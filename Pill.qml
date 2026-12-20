@@ -81,7 +81,151 @@ Item {
         }
     }
 
-    Component.onCompleted: Surfaces.register(pill)
+    Component.onCompleted: {
+        Surfaces.register(pill);
+        pill.applyWaybarOrder();
+    }
+
+    // --- Waybar module drag & order -------------------------------------
+    property Item _dragMod: null
+    property real _dragPressFX: 0
+    property real _dragStartIX: 0
+    property bool _dragActive: false
+
+    readonly property var waybarFlagFor: ({
+        load: "waybarLeftLoad", weather: "waybarLeftWeather",
+        brightness: "waybarLeftBrightness", audio: "waybarLeftAudio",
+        battery: "waybarLeftBattery", awake: "waybarLeftAwake",
+        layout: "waybarLeftLayout", wifi: "waybarLeftWifi",
+        bluetooth: "waybarLeftBluetooth", tray: "waybarLeftTray",
+        inbox: "waybarLeftInbox", media: "waybarLeftMedia"
+    })
+
+    readonly property var waybarAllKeys: ["load", "weather", "brightness", "audio", "battery", "awake", "layout", "wifi", "bluetooth", "tray", "inbox", "media"]
+
+    function waybarModuleByKey(key) {
+        var map = {
+            load: loadModule, weather: weatherModule, brightness: brightnessModule,
+            audio: audioModule, battery: battModule, awake: awakeModule,
+            layout: layoutModule, wifi: wifiModule, bluetooth: btModule,
+            tray: trayModule, inbox: inboxModule, media: mediaModule
+        };
+        return map[key] || null;
+    }
+
+    function waybarOrderList() {
+        var raw = (Flags.waybarModuleOrder || "").split(",");
+        var out = [];
+        for (var i = 0; i < raw.length; i++) {
+            var k = raw[i].trim();
+            if (k.length > 0 && out.indexOf(k) < 0)
+                out.push(k);
+        }
+        for (var j = 0; j < pill.waybarAllKeys.length; j++) {
+            if (out.indexOf(pill.waybarAllKeys[j]) < 0)
+                out.push(pill.waybarAllKeys[j]);
+        }
+        return out;
+    }
+
+    function applyWaybarOrder() {
+        if (pill._dragActive)
+            return;
+        var order = pill.waybarOrderList();
+        for (var i = 0; i < order.length; i++) {
+            var key = order[i];
+            var mod = pill.waybarModuleByKey(key);
+            if (!mod)
+                continue;
+            var cluster = Flags[pill.waybarFlagFor[key]] ? barLeft : barRightMods;
+            mod.parent = waybarFace;
+            mod.parent = cluster;
+        }
+    }
+
+    function waybarBeginDrag(mod, winX) {
+        if (!mod)
+            return;
+        pill._dragMod = mod;
+        pill._dragPressFX = winX;
+        pill._dragStartIX = mod.x;
+        pill._dragActive = false;
+        mod._suppressClick = false;
+    }
+
+    function waybarDragMove(mod, winX) {
+        if (!mod || mod !== pill._dragMod)
+            return;
+        if (!pill._dragActive) {
+            if (Math.abs(winX - pill._dragPressFX) < 14 * pill.s)
+                return;
+            pill._dragActive = true;
+            mod.z = 999;
+            mod.opacity = 0.85;
+            mod._suppressClick = true;
+        }
+        mod.x = pill._dragStartIX + (winX - pill._dragPressFX);
+    }
+
+    function waybarEndDrag(mod, winX) {
+        if (!mod || mod !== pill._dragMod)
+            return;
+        pill._dragMod = null;
+        if (!pill._dragActive)
+            return;
+        pill._dragActive = false;
+        mod.z = 0;
+        mod.opacity = 1;
+        var key = mod.moduleKey;
+        if (!key)
+            return;
+        var toLeft = winX < waybarFace.width / 2;
+        var cluster = toLeft ? barLeft : barRightMods;
+        var beforeKey = null;
+        var kids = cluster.children;
+        for (var i = 0; i < kids.length; i++) {
+            var c = kids[i];
+            if (c === mod || !c.moduleKey)
+                continue;
+            if (winX < c.mapToItem(null, c.width / 2, 0).x) {
+                beforeKey = c.moduleKey;
+                break;
+            }
+        }
+        Flags[pill.waybarFlagFor[key]] = toLeft;
+        var order = pill.waybarOrderList().filter(function (k) { return k !== key; });
+        if (beforeKey && order.indexOf(beforeKey) >= 0) {
+            order.splice(order.indexOf(beforeKey), 0, key);
+        } else {
+            var lastIdx = -1;
+            for (var j = 0; j < order.length; j++) {
+                if (Flags[pill.waybarFlagFor[order[j]]] === toLeft)
+                    lastIdx = j;
+            }
+            if (lastIdx >= 0)
+                order.splice(lastIdx + 1, 0, key);
+            else
+                order.push(key);
+        }
+        Flags.waybarModuleOrder = order.join(",");
+    }
+
+    Connections {
+        target: Flags
+        function onWaybarModuleOrderChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftLoadChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftWeatherChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftBrightnessChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftAudioChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftBatteryChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftAwakeChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftLayoutChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftWifiChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftBluetoothChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftTrayChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftInboxChanged() { pill.applyWaybarOrder(); }
+        function onWaybarLeftMediaChanged() { pill.applyWaybarOrder(); }
+    }
 
     property bool hovered: false
     property bool revealSession: false
@@ -2404,10 +2548,8 @@ Item {
 
                     Item {
                         id: loadModule
-                        property bool _dragging: false
+                        property string moduleKey: "load"
                         property bool _suppressClick: false
-                        property real _pressFX: 0
-                        property real _pressIX: 0
                         parent: Flags.waybarLeftLoad ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowLoad
@@ -2452,33 +2594,15 @@ Item {
                         MouseArea {
                             id: loadArea
                             onPressed: (mouse) => {
-                                loadModule._suppressClick = false;
                                 if (mouse.button === Qt.LeftButton)
-                                    loadModule._pressFX = loadModule.mapToItem(null, mouse.x, mouse.y).x;
+                                    pill.waybarBeginDrag(loadModule, loadModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onPositionChanged: (mouse) => {
-                                if (!(mouse.buttons & Qt.LeftButton))
-                                    return;
-                                var fx = loadModule.mapToItem(null, mouse.x, mouse.y).x;
-                                if (!loadModule._dragging) {
-                                    if (Math.abs(fx - loadModule._pressFX) < 14 * pill.s)
-                                        return;
-                                    loadModule._pressIX = loadModule.x;
-                                    loadModule.z = 999;
-                                    loadModule.opacity = 0.85;
-                                    loadModule._dragging = true;
-                                    loadModule._suppressClick = true;
-                                }
-                                loadModule.x = loadModule._pressIX + (fx - loadModule._pressFX);
+                                if (mouse.buttons & Qt.LeftButton)
+                                    pill.waybarDragMove(loadModule, loadModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onReleased: (mouse) => {
-                                if (!loadModule._dragging)
-                                    return;
-                                var cx = loadModule.mapToItem(null, loadModule.width / 2, 0).x;
-                                Flags.waybarLeftLoad = cx < waybarFace.width / 2;
-                                loadModule.z = 0;
-                                loadModule.opacity = 1;
-                                loadModule._dragging = false;
+                                pill.waybarEndDrag(loadModule, loadModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
@@ -2598,11 +2722,9 @@ Item {
 
                     Item {
                         id: weatherModule
+                        property string moduleKey: "weather"
 
-                        property bool _dragging: false
                         property bool _suppressClick: false
-                        property real _pressFX: 0
-                        property real _pressIX: 0
                         parent: Flags.waybarLeftWeather ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Weather.ready && Flags.waybarShowWeather
@@ -2640,33 +2762,15 @@ Item {
                         MouseArea {
                             id: barWeatherArea
                             onPressed: (mouse) => {
-                                weatherModule._suppressClick = false;
                                 if (mouse.button === Qt.LeftButton)
-                                    weatherModule._pressFX = weatherModule.mapToItem(null, mouse.x, mouse.y).x;
+                                    pill.waybarBeginDrag(weatherModule, weatherModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onPositionChanged: (mouse) => {
-                                if (!(mouse.buttons & Qt.LeftButton))
-                                    return;
-                                var fx = weatherModule.mapToItem(null, mouse.x, mouse.y).x;
-                                if (!weatherModule._dragging) {
-                                    if (Math.abs(fx - weatherModule._pressFX) < 14 * pill.s)
-                                        return;
-                                    weatherModule._pressIX = weatherModule.x;
-                                    weatherModule.z = 999;
-                                    weatherModule.opacity = 0.85;
-                                    weatherModule._dragging = true;
-                                    weatherModule._suppressClick = true;
-                                }
-                                weatherModule.x = weatherModule._pressIX + (fx - weatherModule._pressFX);
+                                if (mouse.buttons & Qt.LeftButton)
+                                    pill.waybarDragMove(weatherModule, weatherModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onReleased: (mouse) => {
-                                if (!weatherModule._dragging)
-                                    return;
-                                var cx = weatherModule.mapToItem(null, weatherModule.width / 2, 0).x;
-                                Flags.waybarLeftWeather = cx < waybarFace.width / 2;
-                                weatherModule.z = 0;
-                                weatherModule.opacity = 1;
-                                weatherModule._dragging = false;
+                                pill.waybarEndDrag(weatherModule, weatherModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
@@ -2683,10 +2787,8 @@ Item {
 
                     Item {
                         id: brightnessModule
-                        property bool _dragging: false
+                        property string moduleKey: "brightness"
                         property bool _suppressClick: false
-                        property real _pressFX: 0
-                        property real _pressIX: 0
                         parent: Flags.waybarLeftBrightness ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Backlight.present && Flags.waybarShowBrightness
@@ -2722,33 +2824,15 @@ Item {
                         MouseArea {
                             id: brightArea
                             onPressed: (mouse) => {
-                                brightnessModule._suppressClick = false;
                                 if (mouse.button === Qt.LeftButton)
-                                    brightnessModule._pressFX = brightnessModule.mapToItem(null, mouse.x, mouse.y).x;
+                                    pill.waybarBeginDrag(brightnessModule, brightnessModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onPositionChanged: (mouse) => {
-                                if (!(mouse.buttons & Qt.LeftButton))
-                                    return;
-                                var fx = brightnessModule.mapToItem(null, mouse.x, mouse.y).x;
-                                if (!brightnessModule._dragging) {
-                                    if (Math.abs(fx - brightnessModule._pressFX) < 14 * pill.s)
-                                        return;
-                                    brightnessModule._pressIX = brightnessModule.x;
-                                    brightnessModule.z = 999;
-                                    brightnessModule.opacity = 0.85;
-                                    brightnessModule._dragging = true;
-                                    brightnessModule._suppressClick = true;
-                                }
-                                brightnessModule.x = brightnessModule._pressIX + (fx - brightnessModule._pressFX);
+                                if (mouse.buttons & Qt.LeftButton)
+                                    pill.waybarDragMove(brightnessModule, brightnessModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onReleased: (mouse) => {
-                                if (!brightnessModule._dragging)
-                                    return;
-                                var cx = brightnessModule.mapToItem(null, brightnessModule.width / 2, 0).x;
-                                Flags.waybarLeftBrightness = cx < waybarFace.width / 2;
-                                brightnessModule.z = 0;
-                                brightnessModule.opacity = 1;
-                                brightnessModule._dragging = false;
+                                pill.waybarEndDrag(brightnessModule, brightnessModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
@@ -2763,10 +2847,8 @@ Item {
 
                     Item {
                         id: audioModule
-                        property bool _dragging: false
+                        property string moduleKey: "audio"
                         property bool _suppressClick: false
-                        property real _pressFX: 0
-                        property real _pressIX: 0
                         parent: Flags.waybarLeftAudio ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowAudio
@@ -2802,33 +2884,15 @@ Item {
                         MouseArea {
                             id: barAudioArea
                             onPressed: (mouse) => {
-                                audioModule._suppressClick = false;
                                 if (mouse.button === Qt.LeftButton)
-                                    audioModule._pressFX = audioModule.mapToItem(null, mouse.x, mouse.y).x;
+                                    pill.waybarBeginDrag(audioModule, audioModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onPositionChanged: (mouse) => {
-                                if (!(mouse.buttons & Qt.LeftButton))
-                                    return;
-                                var fx = audioModule.mapToItem(null, mouse.x, mouse.y).x;
-                                if (!audioModule._dragging) {
-                                    if (Math.abs(fx - audioModule._pressFX) < 14 * pill.s)
-                                        return;
-                                    audioModule._pressIX = audioModule.x;
-                                    audioModule.z = 999;
-                                    audioModule.opacity = 0.85;
-                                    audioModule._dragging = true;
-                                    audioModule._suppressClick = true;
-                                }
-                                audioModule.x = audioModule._pressIX + (fx - audioModule._pressFX);
+                                if (mouse.buttons & Qt.LeftButton)
+                                    pill.waybarDragMove(audioModule, audioModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onReleased: (mouse) => {
-                                if (!audioModule._dragging)
-                                    return;
-                                var cx = audioModule.mapToItem(null, audioModule.width / 2, 0).x;
-                                Flags.waybarLeftAudio = cx < waybarFace.width / 2;
-                                audioModule.z = 0;
-                                audioModule.opacity = 1;
-                                audioModule._dragging = false;
+                                pill.waybarEndDrag(audioModule, audioModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
@@ -2857,10 +2921,8 @@ Item {
 
                     Item {
                         id: battModule
-                        property bool _dragging: false
+                        property string moduleKey: "battery"
                         property bool _suppressClick: false
-                        property real _pressFX: 0
-                        property real _pressIX: 0
                         parent: Flags.waybarLeftBattery ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Battery.present && Flags.waybarShowBattery
@@ -2909,33 +2971,15 @@ Item {
                         MouseArea {
                             id: battArea
                             onPressed: (mouse) => {
-                                battModule._suppressClick = false;
                                 if (mouse.button === Qt.LeftButton)
-                                    battModule._pressFX = battModule.mapToItem(null, mouse.x, mouse.y).x;
+                                    pill.waybarBeginDrag(battModule, battModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onPositionChanged: (mouse) => {
-                                if (!(mouse.buttons & Qt.LeftButton))
-                                    return;
-                                var fx = battModule.mapToItem(null, mouse.x, mouse.y).x;
-                                if (!battModule._dragging) {
-                                    if (Math.abs(fx - battModule._pressFX) < 14 * pill.s)
-                                        return;
-                                    battModule._pressIX = battModule.x;
-                                    battModule.z = 999;
-                                    battModule.opacity = 0.85;
-                                    battModule._dragging = true;
-                                    battModule._suppressClick = true;
-                                }
-                                battModule.x = battModule._pressIX + (fx - battModule._pressFX);
+                                if (mouse.buttons & Qt.LeftButton)
+                                    pill.waybarDragMove(battModule, battModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onReleased: (mouse) => {
-                                if (!battModule._dragging)
-                                    return;
-                                var cx = battModule.mapToItem(null, battModule.width / 2, 0).x;
-                                Flags.waybarLeftBattery = cx < waybarFace.width / 2;
-                                battModule.z = 0;
-                                battModule.opacity = 1;
-                                battModule._dragging = false;
+                                pill.waybarEndDrag(battModule, battModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
@@ -2952,10 +2996,8 @@ Item {
 
                     Item {
                         id: awakeModule
-                        property bool _dragging: false
+                        property string moduleKey: "awake"
                         property bool _suppressClick: false
-                        property real _pressFX: 0
-                        property real _pressIX: 0
                         parent: Flags.waybarLeftAwake ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowAwake
@@ -2973,33 +3015,15 @@ Item {
                         MouseArea {
                             id: awakeArea
                             onPressed: (mouse) => {
-                                awakeModule._suppressClick = false;
                                 if (mouse.button === Qt.LeftButton)
-                                    awakeModule._pressFX = awakeModule.mapToItem(null, mouse.x, mouse.y).x;
+                                    pill.waybarBeginDrag(awakeModule, awakeModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onPositionChanged: (mouse) => {
-                                if (!(mouse.buttons & Qt.LeftButton))
-                                    return;
-                                var fx = awakeModule.mapToItem(null, mouse.x, mouse.y).x;
-                                if (!awakeModule._dragging) {
-                                    if (Math.abs(fx - awakeModule._pressFX) < 14 * pill.s)
-                                        return;
-                                    awakeModule._pressIX = awakeModule.x;
-                                    awakeModule.z = 999;
-                                    awakeModule.opacity = 0.85;
-                                    awakeModule._dragging = true;
-                                    awakeModule._suppressClick = true;
-                                }
-                                awakeModule.x = awakeModule._pressIX + (fx - awakeModule._pressFX);
+                                if (mouse.buttons & Qt.LeftButton)
+                                    pill.waybarDragMove(awakeModule, awakeModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onReleased: (mouse) => {
-                                if (!awakeModule._dragging)
-                                    return;
-                                var cx = awakeModule.mapToItem(null, awakeModule.width / 2, 0).x;
-                                Flags.waybarLeftAwake = cx < waybarFace.width / 2;
-                                awakeModule.z = 0;
-                                awakeModule.opacity = 1;
-                                awakeModule._dragging = false;
+                                pill.waybarEndDrag(awakeModule, awakeModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
@@ -3016,10 +3040,8 @@ Item {
 
                     Item {
                         id: layoutModule
-                        property bool _dragging: false
+                        property string moduleKey: "layout"
                         property bool _suppressClick: false
-                        property real _pressFX: 0
-                        property real _pressIX: 0
                         parent: Flags.waybarLeftLayout ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowLayout && kbLayout.code.length > 0
@@ -3039,33 +3061,15 @@ Item {
                         MouseArea {
                             id: layoutArea
                             onPressed: (mouse) => {
-                                layoutModule._suppressClick = false;
                                 if (mouse.button === Qt.LeftButton)
-                                    layoutModule._pressFX = layoutModule.mapToItem(null, mouse.x, mouse.y).x;
+                                    pill.waybarBeginDrag(layoutModule, layoutModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onPositionChanged: (mouse) => {
-                                if (!(mouse.buttons & Qt.LeftButton))
-                                    return;
-                                var fx = layoutModule.mapToItem(null, mouse.x, mouse.y).x;
-                                if (!layoutModule._dragging) {
-                                    if (Math.abs(fx - layoutModule._pressFX) < 14 * pill.s)
-                                        return;
-                                    layoutModule._pressIX = layoutModule.x;
-                                    layoutModule.z = 999;
-                                    layoutModule.opacity = 0.85;
-                                    layoutModule._dragging = true;
-                                    layoutModule._suppressClick = true;
-                                }
-                                layoutModule.x = layoutModule._pressIX + (fx - layoutModule._pressFX);
+                                if (mouse.buttons & Qt.LeftButton)
+                                    pill.waybarDragMove(layoutModule, layoutModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onReleased: (mouse) => {
-                                if (!layoutModule._dragging)
-                                    return;
-                                var cx = layoutModule.mapToItem(null, layoutModule.width / 2, 0).x;
-                                Flags.waybarLeftLayout = cx < waybarFace.width / 2;
-                                layoutModule.z = 0;
-                                layoutModule.opacity = 1;
-                                layoutModule._dragging = false;
+                                pill.waybarEndDrag(layoutModule, layoutModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
@@ -3077,10 +3081,8 @@ Item {
 
                     Item {
                         id: wifiModule
-                        property bool _dragging: false
+                        property string moduleKey: "wifi"
                         property bool _suppressClick: false
-                        property real _pressFX: 0
-                        property real _pressIX: 0
                         parent: Flags.waybarLeftWifi ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pill.wifiDev !== null && Flags.waybarShowWifi
@@ -3117,33 +3119,15 @@ Item {
                         MouseArea {
                             id: barWifiArea
                             onPressed: (mouse) => {
-                                wifiModule._suppressClick = false;
                                 if (mouse.button === Qt.LeftButton)
-                                    wifiModule._pressFX = wifiModule.mapToItem(null, mouse.x, mouse.y).x;
+                                    pill.waybarBeginDrag(wifiModule, wifiModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onPositionChanged: (mouse) => {
-                                if (!(mouse.buttons & Qt.LeftButton))
-                                    return;
-                                var fx = wifiModule.mapToItem(null, mouse.x, mouse.y).x;
-                                if (!wifiModule._dragging) {
-                                    if (Math.abs(fx - wifiModule._pressFX) < 14 * pill.s)
-                                        return;
-                                    wifiModule._pressIX = wifiModule.x;
-                                    wifiModule.z = 999;
-                                    wifiModule.opacity = 0.85;
-                                    wifiModule._dragging = true;
-                                    wifiModule._suppressClick = true;
-                                }
-                                wifiModule.x = wifiModule._pressIX + (fx - wifiModule._pressFX);
+                                if (mouse.buttons & Qt.LeftButton)
+                                    pill.waybarDragMove(wifiModule, wifiModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onReleased: (mouse) => {
-                                if (!wifiModule._dragging)
-                                    return;
-                                var cx = wifiModule.mapToItem(null, wifiModule.width / 2, 0).x;
-                                Flags.waybarLeftWifi = cx < waybarFace.width / 2;
-                                wifiModule.z = 0;
-                                wifiModule.opacity = 1;
-                                wifiModule._dragging = false;
+                                pill.waybarEndDrag(wifiModule, wifiModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
@@ -3166,10 +3150,8 @@ Item {
 
                     Item {
                         id: btModule
-                        property bool _dragging: false
+                        property string moduleKey: "bluetooth"
                         property bool _suppressClick: false
-                        property real _pressFX: 0
-                        property real _pressIX: 0
                         parent: Flags.waybarLeftBluetooth ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pill.btAdapter !== null && Flags.waybarShowBluetooth
@@ -3187,33 +3169,15 @@ Item {
                         MouseArea {
                             id: barBtArea
                             onPressed: (mouse) => {
-                                btModule._suppressClick = false;
                                 if (mouse.button === Qt.LeftButton)
-                                    btModule._pressFX = btModule.mapToItem(null, mouse.x, mouse.y).x;
+                                    pill.waybarBeginDrag(btModule, btModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onPositionChanged: (mouse) => {
-                                if (!(mouse.buttons & Qt.LeftButton))
-                                    return;
-                                var fx = btModule.mapToItem(null, mouse.x, mouse.y).x;
-                                if (!btModule._dragging) {
-                                    if (Math.abs(fx - btModule._pressFX) < 14 * pill.s)
-                                        return;
-                                    btModule._pressIX = btModule.x;
-                                    btModule.z = 999;
-                                    btModule.opacity = 0.85;
-                                    btModule._dragging = true;
-                                    btModule._suppressClick = true;
-                                }
-                                btModule.x = btModule._pressIX + (fx - btModule._pressFX);
+                                if (mouse.buttons & Qt.LeftButton)
+                                    pill.waybarDragMove(btModule, btModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onReleased: (mouse) => {
-                                if (!btModule._dragging)
-                                    return;
-                                var cx = btModule.mapToItem(null, btModule.width / 2, 0).x;
-                                Flags.waybarLeftBluetooth = cx < waybarFace.width / 2;
-                                btModule.z = 0;
-                                btModule.opacity = 1;
-                                btModule._dragging = false;
+                                pill.waybarEndDrag(btModule, btModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
@@ -3236,6 +3200,8 @@ Item {
 
                     Item {
                         id: trayModule
+                        property string moduleKey: "tray"
+                        property bool _suppressClick: false
                         parent: Flags.waybarLeftTray ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowTray && trayItem.implicitWidth > 0
@@ -3247,15 +3213,26 @@ Item {
                             s: pill.s
                             barWindow: pill.barWindow
                             anchors.centerIn: parent
+                            onModuleDrag: (phase, winX) => {
+                                if (phase === "press") {
+                                    pill.waybarBeginDrag(trayModule, winX);
+                                } else if (phase === "move") {
+                                    pill.waybarDragMove(trayModule, winX);
+                                } else {
+                                    pill.waybarEndDrag(trayModule, winX);
+                                    if (trayModule._suppressClick) {
+                                        trayItem.suppressSlotClick = true;
+                                        trayModule._suppressClick = false;
+                                    }
+                                }
+                            }
                         }
                     }
 
                     Item {
                         id: inboxModule
-                        property bool _dragging: false
+                        property string moduleKey: "inbox"
                         property bool _suppressClick: false
-                        property real _pressFX: 0
-                        property real _pressIX: 0
                         parent: Flags.waybarLeftInbox ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowInbox
@@ -3284,33 +3261,15 @@ Item {
                         MouseArea {
                             id: barInboxArea
                             onPressed: (mouse) => {
-                                inboxModule._suppressClick = false;
                                 if (mouse.button === Qt.LeftButton)
-                                    inboxModule._pressFX = inboxModule.mapToItem(null, mouse.x, mouse.y).x;
+                                    pill.waybarBeginDrag(inboxModule, inboxModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onPositionChanged: (mouse) => {
-                                if (!(mouse.buttons & Qt.LeftButton))
-                                    return;
-                                var fx = inboxModule.mapToItem(null, mouse.x, mouse.y).x;
-                                if (!inboxModule._dragging) {
-                                    if (Math.abs(fx - inboxModule._pressFX) < 14 * pill.s)
-                                        return;
-                                    inboxModule._pressIX = inboxModule.x;
-                                    inboxModule.z = 999;
-                                    inboxModule.opacity = 0.85;
-                                    inboxModule._dragging = true;
-                                    inboxModule._suppressClick = true;
-                                }
-                                inboxModule.x = inboxModule._pressIX + (fx - inboxModule._pressFX);
+                                if (mouse.buttons & Qt.LeftButton)
+                                    pill.waybarDragMove(inboxModule, inboxModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onReleased: (mouse) => {
-                                if (!inboxModule._dragging)
-                                    return;
-                                var cx = inboxModule.mapToItem(null, inboxModule.width / 2, 0).x;
-                                Flags.waybarLeftInbox = cx < waybarFace.width / 2;
-                                inboxModule.z = 0;
-                                inboxModule.opacity = 1;
-                                inboxModule._dragging = false;
+                                pill.waybarEndDrag(inboxModule, inboxModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
@@ -3332,10 +3291,8 @@ Item {
 
                     Item {
                         id: mediaModule
-                        property bool _dragging: false
+                        property string moduleKey: "media"
                         property bool _suppressClick: false
-                        property real _pressFX: 0
-                        property real _pressIX: 0
                         parent: Flags.waybarLeftMedia ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pill.hasMedia && Flags.waybarShowMedia
@@ -3374,33 +3331,15 @@ Item {
                         MouseArea {
                             id: barMediaArea
                             onPressed: (mouse) => {
-                                mediaModule._suppressClick = false;
                                 if (mouse.button === Qt.LeftButton)
-                                    mediaModule._pressFX = mediaModule.mapToItem(null, mouse.x, mouse.y).x;
+                                    pill.waybarBeginDrag(mediaModule, mediaModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onPositionChanged: (mouse) => {
-                                if (!(mouse.buttons & Qt.LeftButton))
-                                    return;
-                                var fx = mediaModule.mapToItem(null, mouse.x, mouse.y).x;
-                                if (!mediaModule._dragging) {
-                                    if (Math.abs(fx - mediaModule._pressFX) < 14 * pill.s)
-                                        return;
-                                    mediaModule._pressIX = mediaModule.x;
-                                    mediaModule.z = 999;
-                                    mediaModule.opacity = 0.85;
-                                    mediaModule._dragging = true;
-                                    mediaModule._suppressClick = true;
-                                }
-                                mediaModule.x = mediaModule._pressIX + (fx - mediaModule._pressFX);
+                                if (mouse.buttons & Qt.LeftButton)
+                                    pill.waybarDragMove(mediaModule, mediaModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             onReleased: (mouse) => {
-                                if (!mediaModule._dragging)
-                                    return;
-                                var cx = mediaModule.mapToItem(null, mediaModule.width / 2, 0).x;
-                                Flags.waybarLeftMedia = cx < waybarFace.width / 2;
-                                mediaModule.z = 0;
-                                mediaModule.opacity = 1;
-                                mediaModule._dragging = false;
+                                pill.waybarEndDrag(mediaModule, mediaModule.mapToItem(null, mouse.x, mouse.y).x);
                             }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
