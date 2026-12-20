@@ -1013,16 +1013,20 @@ PillSurface {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 10 * root.s
+        anchors.bottomMargin: 14 * root.s
         anchors.leftMargin: 18 * root.s
         anchors.rightMargin: 18 * root.s
-        height: 56 * root.s
+        height: 78 * root.s
         visible: !root.chaldeaStyle && Lyrics.ready && Flags.lyricsInMedia
 
+        readonly property bool activeEmpty: Lyrics.activeIndex >= 0 && Lyrics.lines[Lyrics.activeIndex]
+            && Lyrics.lines[Lyrics.activeIndex].text.length === 0
+
         Column {
-            anchors.centerIn: parent
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width
-            spacing: 2 * root.s
+            spacing: 3 * root.s
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -1032,7 +1036,7 @@ PillSurface {
                     ? Lyrics.lines[Lyrics.activeIndex - 1].text : ""
                 color: Theme.faint
                 font.family: Theme.font
-                font.pixelSize: 10.5 * root.s
+                font.pixelSize: 11 * root.s
                 elide: Text.ElideRight
             }
             Text {
@@ -1041,10 +1045,10 @@ PillSurface {
                 horizontalAlignment: Text.AlignHCenter
                 text: Lyrics.activeIndex >= 0 && Lyrics.lines[Lyrics.activeIndex]
                     ? (Lyrics.lines[Lyrics.activeIndex].text.length > 0 ? Lyrics.lines[Lyrics.activeIndex].text : "♪") : ""
-                color: Theme.cream
+                color: parent.parent.activeEmpty ? Theme.dim : Theme.cream
                 font.family: Theme.font
-                font.pixelSize: 13.5 * root.s
-                font.weight: Font.DemiBold
+                font.pixelSize: parent.parent.activeEmpty ? 12 * root.s : 14 * root.s
+                font.weight: parent.parent.activeEmpty ? Font.Normal : Font.DemiBold
                 elide: Text.ElideRight
             }
             Text {
@@ -1055,7 +1059,7 @@ PillSurface {
                     ? Lyrics.lines[Lyrics.activeIndex + 1].text : ""
                 color: Theme.subtle
                 font.family: Theme.font
-                font.pixelSize: 10.5 * root.s
+                font.pixelSize: 11 * root.s
                 elide: Text.ElideRight
             }
         }
