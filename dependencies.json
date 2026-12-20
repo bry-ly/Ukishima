@@ -190,7 +190,7 @@
       "id": "kitty",
       "check": { "bin": "kitty" },
       "pkg": ["kitty"],
-      "why": "live terminal palette reload via `kitty @ set-colors` (needs `allow_remote_control yes`, and `include ~/.cache/ukishima/kitty-colors` for persistence)"
+      "why": "live terminal palette reload via `kitty @ set-colors` (needs `allow_remote_control yes`, and `include ~/.cache/atoll/kitty-colors` for persistence)"
     },
     {
       "id": "ghostty",

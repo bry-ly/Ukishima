@@ -37,7 +37,7 @@ Item {
                 spacing: 15 * root.s
 
                 Text {
-                    text: "UKISHIMA"
+                    text: "ATOLL"
                     color: root.ink
                     font.family: "JetBrainsMono NF"
                     font.pixelSize: 11 * root.s
@@ -292,7 +292,7 @@ Item {
 
                     Text {
                         anchors.centerIn: parent
-                        text: "UKISHIMA"
+                        text: "ATOLL"
                         color: "#090909"
                         font.family: "JetBrainsMono NF"
                         font.pixelSize: 10 * root.s

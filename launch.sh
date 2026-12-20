@@ -6,8 +6,8 @@ export QT_LOGGING_RULES="${QT_LOGGING_RULES:+$QT_LOGGING_RULES;}qt.text.font.db.
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$DIR/scripts/wm.sh"
 
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ukishima"
-LOG_FILE="$STATE_DIR/ukishima.log"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/atoll"
+LOG_FILE="$STATE_DIR/atoll.log"
 if mkdir -p "$STATE_DIR" 2>/dev/null; then
   if [ -f "$LOG_FILE" ] && [ "$(wc -c < "$LOG_FILE" 2>/dev/null)" -ge 5242880 ] 2>/dev/null; then
     mv -f -- "$LOG_FILE" "$LOG_FILE.1" 2>/dev/null || true
@@ -18,7 +18,7 @@ if mkdir -p "$STATE_DIR" 2>/dev/null; then
     else
       exec >> "$LOG_FILE" 2>&1
     fi
-    printf '\n--- Ukishima launch %s (%s) ---\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$UKISHIMA_WM"
+    printf '\n--- Atoll launch %s (%s) ---\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$ATOLL_WM"
   fi
 fi
 

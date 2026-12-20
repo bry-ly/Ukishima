@@ -7,7 +7,7 @@ Singleton {
     id: root
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/ukishima"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/atoll"
     readonly property string notesDir: stateDir + "/notes"
     readonly property string pinsFile: stateDir + "/scratch-pins.json"
 

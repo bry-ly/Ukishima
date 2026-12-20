@@ -5,7 +5,7 @@
 cmd_hyprctl="$(command -v hyprctl 2>/dev/null || true)"
 [ -n "$cmd_hyprctl" ] || exit 0
 
-state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/ukishima"
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/atoll"
 state="$state_dir/gamemode.state"
 
 strips="
@@ -17,8 +17,8 @@ decoration:dim_inactive=false
 decoration:rounding=0
 misc:disable_hyprland_logo=true
 "
-if [ -n "${UKISHIMA_GAMEMODE_EXTRA:-}" ]; then
-    strips="$strips"$'\n'"$UKISHIMA_GAMEMODE_EXTRA"
+if [ -n "${ATOLL_GAMEMODE_EXTRA:-}" ]; then
+    strips="$strips"$'\n'"$ATOLL_GAMEMODE_EXTRA"
 fi
 
 run_hyprctl() {

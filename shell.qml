@@ -135,7 +135,7 @@ ShellRoot {
     Process {
         id: updatedToast
         command: ["sh", "-c",
-            "m=\"${XDG_STATE_HOME:-$HOME/.local/state}/ukishima/updated\"; [ -f \"$m\" ] || exit 0; "
+            "m=\"${XDG_STATE_HOME:-$HOME/.local/state}/atoll/updated\"; [ -f \"$m\" ] || exit 0; "
             + "b=$(cat \"$m\"); rm -f \"$m\"; "
             + "gdbus call --session --dest org.freedesktop.Notifications "
             + "--object-path /org/freedesktop/Notifications "
@@ -151,7 +151,7 @@ ShellRoot {
         color: "transparent"
         exclusionMode: ExclusionMode.Ignore
         WlrLayershell.layer: WlrLayer.Background
-        WlrLayershell.namespace: "ukishima-inhibit"
+        WlrLayershell.namespace: "atoll-inhibit"
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         anchors { top: true; left: true }
         IdleInhibitor { window: inhibitWin; enabled: Flags.keepAwake }
@@ -159,7 +159,7 @@ ShellRoot {
 
     Process {
         running: Flags.keepAwake
-        command: ["systemd-inhibit", "--what=idle:sleep", "--who=Ukishima",
+        command: ["systemd-inhibit", "--what=idle:sleep", "--who=Atoll",
                   "--why=keep awake", "--mode=block", "sleep", "infinity"]
     }
 
@@ -239,7 +239,7 @@ ShellRoot {
     }
 
     IpcHandler {
-        target: "ukishima"
+        target: "atoll"
         function mixer(mon: string): void { root.toggleSurface(mon, "mixer"); }
         function sound(mon: string): void { root.toggleSurface(mon, "sound"); }
         function eq(): void { Sound.setEq(!Sound.eq); }
@@ -316,7 +316,7 @@ ShellRoot {
         /**
          * Flash a message OSD: an icon name, one line of text and an optional
          * 0-100 progress bar. Draws over any open surface, for scripts and
-         * keybinds: `qs ipc call ukishima osd "" wifi "Connected" 50`.
+         * keybinds: `qs ipc call atoll osd "" wifi "Connected" 50`.
          */
         function osd(mon: string, icon: string, message: string, progress: string): void {
             const m = (mon && mon.length > 0) ? mon : Wm.focusedScreenName();
@@ -458,7 +458,7 @@ ShellRoot {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: ((surfaceOpen || qrHere || pill.quickChoosing || pickerHere)) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-            WlrLayershell.namespace: "ukishima"
+            WlrLayershell.namespace: "atoll"
 
             anchors { top: true; left: true; right: true; bottom: true }
 
@@ -957,7 +957,7 @@ ShellRoot {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.keyboardFocus: (dock.settingsOpen || dockWin.pickerHere || (dockWin.dockPanelAlive && dockWin.dockSurface === "dockLauncher")) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-            WlrLayershell.namespace: "ukishima-dock"
+            WlrLayershell.namespace: "atoll-dock"
 
             anchors { top: true; left: true; right: true; bottom: true }
 

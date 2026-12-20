@@ -91,7 +91,7 @@ Singleton {
         id: shotProc
         property string kind: "region"
         property string output: ""
-        command: ["sh", "-c", Tools.shotScript(), "ukishima-shot", kind, Flags.shotDir, output]
+        command: ["sh", "-c", Tools.shotScript(), "atoll-shot", kind, Flags.shotDir, output]
 
         stdout: StdioCollector {
             onStreamFinished: {

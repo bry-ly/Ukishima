@@ -12,7 +12,7 @@ Singleton {
     readonly property bool available: true
 
     readonly property string compositor: {
-        const requested = Quickshell.env("UKISHIMA_WM");
+        const requested = Quickshell.env("ATOLL_WM");
         const niri = Quickshell.env("NIRI_SOCKET");
         return requested === "niri" || (niri && niri.length > 0) ? "niri" : "generic";
     }

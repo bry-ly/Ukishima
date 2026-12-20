@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Print the age in seconds of Ukishima's own running recorder, or nothing.
+# Print the age in seconds of Atoll's own running recorder, or nothing.
 # Used to adopt a recording that survived a shell reload without touching
 # unrelated system-wide gpu-screen-recorder processes.
 set -euo pipefail
 
-pidfile="${XDG_STATE_HOME:-$HOME/.local/state}/ukishima/rec.pid"
+pidfile="${XDG_STATE_HOME:-$HOME/.local/state}/atoll/rec.pid"
 [ -f "$pidfile" ] || exit 0
 
 pid=$(head -n 1 "$pidfile" 2>/dev/null | tr -d '[:space:]')

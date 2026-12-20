@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Stop only the recorder process Ukishima launched (tracked by its PID file),
+# Stop only the recorder process Atoll launched (tracked by its PID file),
 # never an unrelated gpu-screen-recorder instance.
 set -euo pipefail
 
-pidfile="${XDG_STATE_HOME:-$HOME/.local/state}/ukishima/rec.pid"
+pidfile="${XDG_STATE_HOME:-$HOME/.local/state}/atoll/rec.pid"
 [ -f "$pidfile" ] || exit 0
 
 pid=$(head -n 1 "$pidfile" 2>/dev/null | tr -d '[:space:]')

@@ -3,9 +3,9 @@ set -eu
 
 SELF=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$SELF/wm.sh"
-MANIFEST="${UKISHIMA_MANIFEST:-$(dirname -- "$SELF")/dependencies.json}"
+MANIFEST="${ATOLL_MANIFEST:-$(dirname -- "$SELF")/dependencies.json}"
 : "${HOME:=/tmp}"
-CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/ukishima"
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/atoll"
 PAGE="$CACHE/deps.html"
 
 usage() {
@@ -65,7 +65,7 @@ install_cmd() {
   esac
 }
 
-rows=$(jq -r --arg wm "$UKISHIMA_WM" --arg pm "$pm" '
+rows=$(jq -r --arg wm "$ATOLL_WM" --arg pm "$pm" '
   def flat($v): if ($v | type) == "array" then ($v | join(" "))
                 elif ($v | type) == "string" then $v
                 else "" end;
@@ -170,7 +170,7 @@ gen_page() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ukishima &mdash; dependencies</title>
+<title>Atoll &mdash; dependencies</title>
 <style>
   :root {
     --bg: #14100e; --panel: #1c1714; --ink: #ececec; --sub: #a8a8a8;
@@ -224,7 +224,7 @@ gen_page() {
 <main>
 HEAD
 
-    printf '<h1>Ukishima &mdash; dependencies</h1>\n'
+    printf '<h1>Atoll &mdash; dependencies</h1>\n'
     if [ -n "$core_rows" ]; then
       n=$(printf '%s' "$core_rows" | grep -c .)
       printf '<p class="sub">Some things the shell needs are not installed.</p>\n'

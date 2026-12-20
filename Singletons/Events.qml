@@ -6,7 +6,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/atoll"
     readonly property string eventsFile: root.stateDir + "/events.json"
     readonly property string legacyEventsFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/pill/events.json"
     property bool migrationAttempted: false
@@ -354,7 +354,7 @@ Singleton {
             + "if [ -e \"$target\" ]; then exit 0; "
             + "elif [ -f \"$legacy\" ]; then cp -n -- \"$legacy\" \"$target\"; "
             + "else (set -C; printf '[]' > \"$target\") 2>/dev/null || true; fi",
-            "ukishima-events-migrate", root.stateDir, root.eventsFile, root.legacyEventsFile]
+            "atoll-events-migrate", root.stateDir, root.eventsFile, root.legacyEventsFile]
         onExited: function (exitCode) {
             if (exitCode === 0)
                 file.reload();

@@ -31,14 +31,14 @@ Singleton {
     }
 
     //* Sender identity for display/grouping. Shell-internal senders used to
-    // stamp "Ukishima"/"Pill" as the app name; canonicalise those away so
+    // stamp "Ukishima"/"Atoll"/"Pill" as the app name; canonicalise away so
     // they never render as a brand label (new senders use functional names:
     // Battery, Screenshot, Recording, ...).
     function displayApp(n) {
         if (!n) return "";
         var a = (n.appName !== undefined && n.appName !== null) ? n.appName : (n.app || "");
         var low = a.toLowerCase();
-        return (low === "ukishima" || low === "pill") ? "" : a;
+        return (low === "atoll" || low === "ukishima" || low === "pill") ? "" : a;
     }
 
     function appKey(n) {

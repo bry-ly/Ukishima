@@ -1,6 +1,6 @@
-name: Ukishima issue
+name: Atoll issue
 description: Report a bug, installation problem, or request a change
-title: "[Ukishima] "
+title: "[Atoll] "
 body:
   - type: markdown
     attributes:
@@ -69,8 +69,8 @@ body:
       label: Logs (optional)
       description: >-
         Upload the log file if relevant. By default it is
-        ~/.local/state/ukishima/ukishima.log (or under $XDG_STATE_HOME), with
-        the previous rotated log at ukishima.log.1. Check attachments for
+        ~/.local/state/atoll/atoll.log (or under $XDG_STATE_HOME), with
+        the previous rotated log at atoll.log.1. Check attachments for
         private paths or other sensitive details before sharing.
     validations:
       required: false

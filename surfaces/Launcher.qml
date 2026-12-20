@@ -50,7 +50,7 @@ PillSurface {
 
     Process { id: appimageProc }
 
-    readonly property string usageFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima/launcher-usage.json"
+    readonly property string usageFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/atoll/launcher-usage.json"
 
     readonly property var allEntries: Apps.visibleApps(DesktopEntries.applications.values)
     readonly property int totalCount: allEntries.length

@@ -135,7 +135,7 @@ Singleton {
     FileView {
         id: file
 
-        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima/flags.json"
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/atoll/flags.json"
         blockLoading: true
         watchChanges: true
         printErrors: false

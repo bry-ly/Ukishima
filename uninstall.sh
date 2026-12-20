@@ -4,7 +4,7 @@ set -eu
 [[ $# -eq 0 ]] || { printf 'Usage: %s\n' "$0" >&2; exit 2; }
 
 : "${HOME:?HOME is not set}"
-root="$HOME/.local/share/quickshell/ukishima"
+root="$HOME/.local/share/quickshell/atoll"
 state="${XDG_STATE_HOME:-$HOME/.local/state}"
 cache="${XDG_CACHE_HOME:-$HOME/.cache}"
 
@@ -21,7 +21,7 @@ for base in "$state" "$cache"; do
   esac
 done
 for path in "$HOME/.local" "$HOME/.local/share" "$HOME/.local/share/quickshell" "$root" \
-            "$state" "$state/ukishima" "$cache" "$cache/ukishima"; do
+            "$state" "$state/atoll" "$cache" "$cache/atoll"; do
   if [ -L "$path" ]; then
     printf 'Refusing symlinked path: %s\n' "$path" >&2
     exit 1
@@ -71,10 +71,10 @@ if [ -e "$root" ]; then
     fi
   fi
 else
-  printf 'Ukishima application files are not installed; checking application data.\n'
+  printf 'Atoll application files are not installed; checking application data.\n'
 fi
 
-printf 'Remove Ukishima, including its settings, state and caches? [y/N]: '
+printf 'Remove Atoll, including its settings, state and caches? [y/N]: '
 answer=''
 IFS= read -r answer </dev/tty 2>/dev/null || answer=''
 case "$answer" in
@@ -82,7 +82,7 @@ case "$answer" in
   *) printf 'Cancelled.\n'; exit 0 ;;
 esac
 
-stop_ukishima() {
+stop_atoll() {
   local proc pid exe arg i config_path
   local -a argv app_pids=()
   for proc in /proc/[0-9]*; do
@@ -108,12 +108,12 @@ stop_ukishima() {
     done
     case "$config_path" in
       "$root/lockscreen/shell.qml")
-        printf 'The Ukishima lockscreen is active (pid %s); finish unlocking before uninstalling. No files were removed.\n' "$pid" >&2
+        printf 'The Atoll lockscreen is active (pid %s); finish unlocking before uninstalling. No files were removed.\n' "$pid" >&2
         return 1
         ;;
       "$root" | "$root/shell.qml") app_pids+=("$pid") ;;
       "$root"/*)
-        printf 'A Ukishima Quickshell process has an unrecognized config path (pid %s); no files were removed.\n' "$pid" >&2
+        printf 'A Atoll Quickshell process has an unrecognized config path (pid %s); no files were removed.\n' "$pid" >&2
         return 1
         ;;
     esac
@@ -121,7 +121,7 @@ stop_ukishima() {
 
   for pid in "${app_pids[@]}"; do
     kill -TERM "$pid" 2>/dev/null || {
-      printf 'Could not stop the running Ukishima instance (pid %s); no files were removed.\n' "$pid" >&2
+      printf 'Could not stop the running Atoll instance (pid %s); no files were removed.\n' "$pid" >&2
       return 1
     }
     for _ in {1..30}; do
@@ -129,54 +129,54 @@ stop_ukishima() {
       sleep 0.1
     done
     if kill -0 "$pid" 2>/dev/null; then
-      printf 'The Ukishima instance (pid %s) did not stop; no files were removed.\n' "$pid" >&2
+      printf 'The Atoll instance (pid %s) did not stop; no files were removed.\n' "$pid" >&2
       return 1
     fi
   done
 }
 
-if ! stop_ukishima; then
+if ! stop_atoll; then
   exit 1
 fi
 
 rm -rf -- "$root"
 if [ -e "$root" ] || [ -L "$root" ]; then
-  printf 'Could not remove Ukishima application files: %s\n' "$root" >&2
+  printf 'Could not remove Atoll application files: %s\n' "$root" >&2
   exit 1
 fi
 
-rm -rf -- "$state/ukishima" "$cache/ukishima"
+rm -rf -- "$state/atoll" "$cache/atoll"
 
 shopt -s nullglob
 legacy_files=(
-  "$state/ukishima-wallpaper-dir" \
-  "$state/ukishima-wallpaper" \
-  "$state/ukishima-wallpaper-map" \
-  "$state/ukishima-wallpaper-bag" \
-  "$state/ukishima-wallpaper-fit" \
-  "$state/ukishima-wallpaper-still.png"
+  "$state/atoll-wallpaper-dir" \
+  "$state/atoll-wallpaper" \
+  "$state/atoll-wallpaper-map" \
+  "$state/atoll-wallpaper-bag" \
+  "$state/atoll-wallpaper-fit" \
+  "$state/atoll-wallpaper-still.png"
   "$state/pill/events.json"
-  "$state"/ukishima-wallpaper-still-*.png
+  "$state"/atoll-wallpaper-still-*.png
 )
 for file in "${legacy_files[@]}"; do
   if [ -L "$file" ] || [ -f "$file" ]; then
     rm -f -- "$file"
   fi
   if [ -e "$file" ] || [ -L "$file" ]; then
-    printf 'Could not remove Ukishima legacy state: %s\n' "$file" >&2
+    printf 'Could not remove Atoll legacy state: %s\n' "$file" >&2
     exit 1
   fi
 done
 shopt -u nullglob
 
-for target in "$state/ukishima" "$cache/ukishima"; do
+for target in "$state/atoll" "$cache/atoll"; do
   if [ -e "$target" ] || [ -L "$target" ]; then
-    printf 'Could not remove Ukishima data: %s\n' "$target" >&2
+    printf 'Could not remove Atoll data: %s\n' "$target" >&2
     exit 1
   fi
 done
 
-printf '\nUkishima uninstalled successfully.\n'
-printf 'Ukishima settings, state and caches were removed.\n'
+printf '\nAtoll uninstalled successfully.\n'
+printf 'Atoll settings, state and caches were removed.\n'
 printf 'Your original wallpapers, applications and compositor configuration were not changed.\n'
-printf 'Remove any Ukishima startup commands or keybindings from your compositor config.\n'
+printf 'Remove any Atoll startup commands or keybindings from your compositor config.\n'

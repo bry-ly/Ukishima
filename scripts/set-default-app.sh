@@ -85,7 +85,7 @@ def write_lua_text(new_text, keep_backup=True):
     CFG.parent.mkdir(parents=True, exist_ok=True)
     old_text = read_cfg()
     mode = stat.S_IMODE(CFG.stat().st_mode) if CFG.exists() else 0o644
-    fd, tmp_name = tempfile.mkstemp(prefix=".variables.lua.ukishima.", dir=str(CFG.parent))
+    fd, tmp_name = tempfile.mkstemp(prefix=".variables.lua.atoll.", dir=str(CFG.parent))
     tmp = Path(tmp_name)
     try:
         with os.fdopen(fd, "w") as handle:
@@ -93,7 +93,7 @@ def write_lua_text(new_text, keep_backup=True):
         os.chmod(tmp, mode)
         validate_lua_temp(tmp)
         if keep_backup and CFG.exists():
-            backup = CFG.with_name(CFG.name + ".ukishima.bak")
+            backup = CFG.with_name(CFG.name + ".atoll.bak")
             shutil.copy2(CFG, backup)
         os.replace(tmp, CFG)
     except Exception:

@@ -1,18 +1,18 @@
-# 浮島 Ukishima
+# 浮島 Atoll
 
 > A Quickshell desktop shell for Hyprland and niri.
 
-Ukishima (浮島, *"floating island"*) puts a pill at the top of every monitor and a dock along the bottom. The pill expands in place into surfaces — launcher, media, settings and the rest — rather than opening separate panels. It can also run as an edge-to-edge top bar instead of the pill, with surfaces opening under the module that launched them. It is a self-contained Quickshell config and does not install compositor bindings or keybinds. The optional System tools page writes default-app and cursor choices to `~/.config/hypr/variables.lua` (your Hyprland config) when you pick an app or cursor there.
+Atoll (浮島, *"floating island"*) puts a pill at the top of every monitor and a dock along the bottom. The pill expands in place into surfaces — launcher, media, settings and the rest — rather than opening separate panels. It can also run as an edge-to-edge top bar instead of the pill, with surfaces opening under the module that launched them. It is a self-contained Quickshell config and does not install compositor bindings or keybinds. The optional System tools page writes default-app and cursor choices to `~/.config/hypr/variables.lua` (your Hyprland config) when you pick an app or cursor there.
 
 ## Preview
 
 <p align="center">
-<a href="https://ukishima.uklab.workers.dev/">
-  <img src="assets/ukishima-readme-banner.png" width="100%" alt="Ukishima">
+<a href="https://atoll.uklab.workers.dev/">
+  <img src="assets/atoll-readme-banner.png" width="100%" alt="Atoll">
 </a>
 </p>
 
-Explore the animated showcase, features and settings on the [Ukishima website](https://ukishima.uklab.workers.dev/).
+Explore the animated showcase, features and settings on the [Atoll website](https://atoll.uklab.workers.dev/).
 
 ## Features
 
@@ -42,26 +42,26 @@ Explore the animated showcase, features and settings on the [Ukishima website](h
 curl -fsSL https://raw.githubusercontent.com/amanhex/Ukishima/master/remote-install.sh | bash
 ```
 
-The installer clones into `~/.local/share/quickshell/ukishima`, checks the tools your compositor needs, and prints the startup line for your compositor config. If that directory already contains a clean official `master` checkout, it offers to update it; anything else is left untouched.
+The installer clones into `~/.local/share/quickshell/atoll`, checks the tools your compositor needs, and prints the startup line for your compositor config. If that directory already contains a clean official `master` checkout, it offers to update it; anything else is left untouched.
 
 ## Launch
 
 **Hyprland** (`~/.config/hypr/hyprland.conf`):
 
 ```ini
-exec-once = ~/.local/share/quickshell/ukishima/launch.sh
+exec-once = ~/.local/share/quickshell/atoll/launch.sh
 ```
 
 **Hyprland — Lua**:
 
 ```lua
-hl.exec_cmd("~/.local/share/quickshell/ukishima/launch.sh")
+hl.exec_cmd("~/.local/share/quickshell/atoll/launch.sh")
 ```
 
 **niri** (`~/.config/niri/config.kdl`):
 
 ```kdl
-spawn-at-startup "sh" "-c" "exec $HOME/.local/share/quickshell/ukishima/launch.sh"
+spawn-at-startup "sh" "-c" "exec $HOME/.local/share/quickshell/atoll/launch.sh"
 ```
 
 Start `awww-daemon` alongside the shell so wallpapers apply immediately:
@@ -78,22 +78,22 @@ spawn-at-startup "awww-daemon"
 
 ## Keybinds
 
-Ukishima does not install keybindings. Call its IPC from your own, for example:
+Atoll does not install keybindings. Call its IPC from your own, for example:
 
 ```bash
-qs -p ~/.local/share/quickshell/ukishima ipc call ukishima launcher ""
+qs -p ~/.local/share/quickshell/atoll ipc call atoll launcher ""
 ```
 
 See the [Keybindings & IPC Guide](docs/KEYBINDINGS.md) for Hyprland, Hyprland Lua and niri examples, plus the full IPC list.
 
 ## Lock
 
-Ukishima provides its own lockscreen and can also hand off to an external locker:
+Atoll provides its own lockscreen and can also hand off to an external locker:
 
 - **Hyprland** — Hyprlock or Quickshell
 - **niri** — swaylock or Quickshell
 
-Choose a backend under **Settings → Lock screen**, then bind `~/.local/share/quickshell/ukishima/scripts/lock.sh` to a shortcut.
+Choose a backend under **Settings → Lock screen**, then bind `~/.local/share/quickshell/atoll/scripts/lock.sh` to a shortcut.
 
 ## Update
 
@@ -103,10 +103,10 @@ You can also run the install command again. It asks before updating and, like th
 
 ## Troubleshooting
 
-Quickshell output is written to `$XDG_STATE_HOME/ukishima/ukishima.log` (default `~/.local/state/ukishima/ukishima.log`), with one rotated copy, and is also printed to the terminal when you launch from one. The log can contain file paths, so check it before posting it publicly. To see which tools are missing, run:
+Quickshell output is written to `$XDG_STATE_HOME/atoll/atoll.log` (default `~/.local/state/atoll/atoll.log`), with one rotated copy, and is also printed to the terminal when you launch from one. The log can contain file paths, so check it before posting it publicly. To see which tools are missing, run:
 
 ```bash
-~/.local/share/quickshell/ukishima/scripts/check-deps.sh
+~/.local/share/quickshell/atoll/scripts/check-deps.sh
 ```
 
 ## Uninstall

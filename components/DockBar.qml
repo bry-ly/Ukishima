@@ -209,7 +209,7 @@ Item {
 
     readonly property bool empty: root.items.length === 0
 
-    readonly property string usageFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima/launcher-usage.json"
+    readonly property string usageFile: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/atoll/launcher-usage.json"
     property var usage: ({})
     property string usageSig: ""
 

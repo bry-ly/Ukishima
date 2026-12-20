@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Launch gpu-screen-recorder for Ukishima, recording its PID so stop/poll only
+# Launch gpu-screen-recorder for Atoll, recording its PID so stop/poll only
 # ever touch our own recorder process.
 set -euo pipefail
 
-pidfile="${XDG_STATE_HOME:-$HOME/.local/state}/ukishima/rec.pid"
+pidfile="${XDG_STATE_HOME:-$HOME/.local/state}/atoll/rec.pid"
 mkdir -p "$(dirname -- "$pidfile")"
 
 if ! command -v gpu-screen-recorder >/dev/null 2>&1; then

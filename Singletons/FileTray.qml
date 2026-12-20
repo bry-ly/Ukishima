@@ -7,9 +7,9 @@ Singleton {
     id: root
 
     readonly property string home: Quickshell.env("HOME")
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (root.home + "/.local/state")) + "/ukishima"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (root.home + "/.local/state")) + "/atoll"
     readonly property string storeFile: root.stateDir + "/file-tray.json"
-    readonly property string fetchDir: (Quickshell.env("XDG_CACHE_HOME") || (root.home + "/.cache")) + "/ukishima/tray"
+    readonly property string fetchDir: (Quickshell.env("XDG_CACHE_HOME") || (root.home + "/.cache")) + "/atoll/tray"
 
     property var files: []
     readonly property int count: files.length

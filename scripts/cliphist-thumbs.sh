@@ -2,7 +2,7 @@
 MAGICK_CONFIGURE_PATH="$(dirname "$0")/magick-policy"
 export MAGICK_CONFIGURE_PATH
 
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/ukishima/cliphist-thumbs"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/atoll/cliphist-thumbs"
 mkdir -p "$cache"
 
 list="$(cliphist list 2>/dev/null)"

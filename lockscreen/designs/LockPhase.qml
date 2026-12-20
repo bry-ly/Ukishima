@@ -45,7 +45,7 @@ Item {
 
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "UKISHIMA // PHASE"
+                text: "ATOLL // PHASE"
                 color: root.muted
                 font.family: "JetBrainsMono NF"
                 font.pixelSize: 10 * root.s

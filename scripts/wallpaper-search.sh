@@ -55,7 +55,7 @@ PYEOF
 }
 
 wh_state() {
-    local base="${XDG_STATE_HOME:-$HOME/.local/state}/ukishima"
+    local base="${XDG_STATE_HOME:-$HOME/.local/state}/atoll"
     mkdir -p "$base"
     printf '%s\n' "$base"
 }
@@ -163,7 +163,7 @@ whsearch() {
 
     base=$(wh_state)
     key=$(printf '%s' "$query|$page|$sort" | sha1sum | cut -c1-24)
-    cachedir="${XDG_CACHE_HOME:-$HOME/.cache}/ukishima/wh-cache"
+    cachedir="${XDG_CACHE_HOME:-$HOME/.cache}/atoll/wh-cache"
     cache="$cachedir/$key.json"
     if [ -f "$cache" ] && [ $(( $(date +%s) - $(stat -c %Y "$cache") )) -lt 20 ]; then
         cat "$cache"
@@ -195,7 +195,7 @@ thumbget() {
     local url="${1:-}"
     [ -n "$url" ] || exit 1
     local base digest cache tmp
-    base="${XDG_CACHE_HOME:-$HOME/.cache}/ukishima/wh-thumbs"
+    base="${XDG_CACHE_HOME:-$HOME/.cache}/atoll/wh-thumbs"
     mkdir -p "$base"
     digest=$(printf '%s\n' "$url" | sha1sum | cut -c1-24)
     cache="$base/$digest"
@@ -266,9 +266,9 @@ download() {
     url="${1:-}"
     [ -n "$url" ] || exit 1
 
-    flags="${XDG_STATE_HOME:-$HOME/.local/state}/ukishima/flags.json"
+    flags="${XDG_STATE_HOME:-$HOME/.local/state}/atoll/flags.json"
     wpdir=$(jq -r '.wallpaperDir // ""' "$flags" 2>/dev/null || echo "")
-    [ -n "$wpdir" ] || wpdir=$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/ukishima/wallpaper-dir" 2>/dev/null || true)
+    [ -n "$wpdir" ] || wpdir=$(cat "${XDG_STATE_HOME:-$HOME/.local/state}/atoll/wallpaper-dir" 2>/dev/null || true)
     [ -n "$wpdir" ] || wpdir="$HOME/Pictures/Wallpapers"
 
     case "$url" in

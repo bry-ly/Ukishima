@@ -7,7 +7,7 @@ Singleton {
     id: root
 
     readonly property string requested: {
-        const v = Quickshell.env("UKISHIMA_WM");
+        const v = Quickshell.env("ATOLL_WM");
         return v && v.length > 0 ? v : "auto";
     }
 

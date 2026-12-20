@@ -1,6 +1,6 @@
 #!/bin/sh
-STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/ukishima"
-CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/ukishima"
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/atoll"
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/atoll"
 LOG="$STATE_DIR/lock.log"
 SHOT="$CACHE_DIR/lock-shot.jpg"
 SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
@@ -18,7 +18,7 @@ note() {
 }
 
 METHOD="hyprlock"
-FLAGS_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/ukishima/flags.json"
+FLAGS_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/atoll/flags.json"
 if [ -f "$FLAGS_FILE" ]; then
     val=$(sed -n 's/.*"lockMethod"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$FLAGS_FILE" | head -1)
     [ -n "$val" ] && METHOD="$val"
@@ -27,13 +27,13 @@ fi
 QS_BIN="$(command -v quickshell 2>/dev/null || command -v qs 2>/dev/null)"
 have_hyprlock=0
 have_swaylock=0
-if [ "$UKISHIMA_WM" = hyprland ] && command -v hyprlock >/dev/null 2>&1; then
+if [ "$ATOLL_WM" = hyprland ] && command -v hyprlock >/dev/null 2>&1; then
     have_hyprlock=1
-elif [ "$UKISHIMA_WM" = niri ] && command -v swaylock >/dev/null 2>&1; then
+elif [ "$ATOLL_WM" = niri ] && command -v swaylock >/dev/null 2>&1; then
     have_swaylock=1
 fi
 
-case "$UKISHIMA_WM:$METHOD" in
+case "$ATOLL_WM:$METHOD" in
     niri:hyprlock)
         note "saved hyprlock choice is unsupported on niri; using the Quickshell lock"
         METHOD=quickshell
@@ -55,9 +55,9 @@ case "$UKISHIMA_WM:$METHOD" in
         ;;
 esac
 compositor_gone() {
-    if [ "$UKISHIMA_WM" = hyprland ] && command -v hyprctl >/dev/null 2>&1; then
+    if [ "$ATOLL_WM" = hyprland ] && command -v hyprctl >/dev/null 2>&1; then
         ! hyprctl version >/dev/null 2>&1
-    elif [ "$UKISHIMA_WM" = niri ] && command -v niri >/dev/null 2>&1; then
+    elif [ "$ATOLL_WM" = niri ] && command -v niri >/dev/null 2>&1; then
         ! niri msg version >/dev/null 2>&1
     else
         return 1
@@ -106,10 +106,10 @@ run_swaylock() {
 }
 
 run_external_fallback() {
-    if [ "$UKISHIMA_WM" = hyprland ] && [ "$have_hyprlock" -eq 1 ]; then
+    if [ "$ATOLL_WM" = hyprland ] && [ "$have_hyprlock" -eq 1 ]; then
         note "Quickshell lock unavailable or failed -> hyprlock"
         run_hyprlock
-    elif [ "$UKISHIMA_WM" = niri ] && [ "$have_swaylock" -eq 1 ]; then
+    elif [ "$ATOLL_WM" = niri ] && [ "$have_swaylock" -eq 1 ]; then
         note "Quickshell lock unavailable or failed -> swaylock"
         run_swaylock
     fi
@@ -148,17 +148,17 @@ run_quickshell_lock() {
     note "quickshell exited $rc -- config never loaded"
 }
 
-if [ "$METHOD" = "hyprlock" ] && [ "$UKISHIMA_WM" = hyprland ] && [ "$have_hyprlock" = 1 ]; then
+if [ "$METHOD" = "hyprlock" ] && [ "$ATOLL_WM" = hyprland ] && [ "$have_hyprlock" = 1 ]; then
     note "method=hyprlock -> hyprlock"
     run_hyprlock
 fi
 
-if [ "$METHOD" = "swaylock" ] && [ "$UKISHIMA_WM" = niri ] && [ "$have_swaylock" = 1 ]; then
+if [ "$METHOD" = "swaylock" ] && [ "$ATOLL_WM" = niri ] && [ "$have_swaylock" = 1 ]; then
     run_swaylock
 fi
 
 if [ "$have_qs" = 1 ]; then
-    if [ "$METHOD" = "hyprlock" ] && [ "$UKISHIMA_WM" = hyprland ]; then
+    if [ "$METHOD" = "hyprlock" ] && [ "$ATOLL_WM" = hyprland ]; then
         note "method=hyprlock but hyprlock is not installed -> downgrading to the Quickshell lock"
     elif [ "$METHOD" = "swaylock" ]; then
         note "method=swaylock but swaylock is not installed -> using the Quickshell lock"

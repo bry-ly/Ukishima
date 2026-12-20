@@ -3,12 +3,12 @@ MAGICK_CONFIGURE_PATH="$(dirname "$0")/magick-policy"
 export MAGICK_CONFIGURE_PATH
 
 STATE="${XDG_STATE_HOME:-$HOME/.local/state}"
-flags="$STATE/ukishima/flags.json"
+flags="$STATE/atoll/flags.json"
 raw=$(jq -r '.wallpaperDir // ""' "$flags" 2>/dev/null || echo "")
-[ -n "$raw" ] || raw=$(cat "$STATE/ukishima/wallpaper-dir" 2>/dev/null || true)
+[ -n "$raw" ] || raw=$(cat "$STATE/atoll/wallpaper-dir" 2>/dev/null || true)
 [ -n "$raw" ] || raw="$HOME/Pictures/Wallpapers"
 wpdir=$(printf %s "$raw" | sed 's#/*$##')
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/ukishima/wp-thumbs"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/atoll/wp-thumbs"
 key=$(printf %s "$wpdir" | md5sum | cut -d' ' -f1)
 dir="$cache/$key"
 mkdir -p "$dir"
@@ -60,7 +60,7 @@ find "$wpdir" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o 
 done
 
 raw_flags=$(jq -r '.wallpaperDir // ""' "$flags" 2>/dev/null || echo "")
-raw_state=$(cat "$STATE/ukishima/wallpaper-dir" 2>/dev/null || true)
+raw_state=$(cat "$STATE/atoll/wallpaper-dir" 2>/dev/null || true)
 for d in "$cache"/*/; do
     [ -d "$d" ] || continue
     k=$(basename "$d")

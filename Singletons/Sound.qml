@@ -20,9 +20,9 @@ Singleton {
 
     readonly property string conf: Config.hyprPath("sound", "eq.conf")
     readonly property string runner: Config.hyprPath("sound", "eq-run.sh")
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/atoll"
     readonly property string pidFile: root.stateDir + "/eq.pid"
-    readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/ukishima/autoeq"
+    readonly property string cacheDir: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/atoll/autoeq"
 
     property bool eq: false
     property var aeqIndex: []
@@ -38,7 +38,7 @@ Singleton {
     readonly property var filterNode: {
         const all = Pipewire.nodes.values;
         for (let i = 0; i < all.length; i++) {
-            if (all[i] && all[i].name === "ukishima_eq")
+            if (all[i] && all[i].name === "atoll_eq")
                 return all[i];
         }
         return null;
@@ -55,7 +55,7 @@ Singleton {
         const all = Pipewire.nodes.values;
         for (let i = 0; i < all.length; i++) {
             const n = all[i];
-            if (n && n.isSink && !n.isStream && n.audio && n.name !== "ukishima_eq")
+            if (n && n.isSink && !n.isStream && n.audio && n.name !== "atoll_eq")
                 out.push(n);
         }
         out.sort((a, b) => root.label(a).localeCompare(root.label(b)));
@@ -79,7 +79,7 @@ Singleton {
         const all = Pipewire.nodes.values;
         for (let i = 0; i < all.length; i++) {
             const n = all[i];
-            if (n && n.isStream && n.isSink && n.audio && n.name !== "ukishima_eq.out" && !/^output\.pw-loopback/.test(n.name || ""))
+            if (n && n.isStream && n.isSink && n.audio && n.name !== "atoll_eq.out" && !/^output\.pw-loopback/.test(n.name || ""))
                 out.push(n);
         }
         return out;
@@ -263,7 +263,7 @@ Singleton {
         for (let i = 0; i < groups.length; i++) {
             const g = groups[i];
             if (g && g.source === stream && g.target)
-                return g.target.name === "ukishima_eq" ? root.sink : g.target;
+                return g.target.name === "atoll_eq" ? root.sink : g.target;
         }
         return null;
     }

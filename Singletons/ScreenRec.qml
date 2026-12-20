@@ -9,7 +9,7 @@ Singleton {
 
     readonly property string home: Quickshell.env("HOME")
     readonly property string defaultDir: home + "/Videos/Recordings"
-    readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/ukishima/rec-thumbs/"
+    readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/atoll/rec-thumbs/"
     readonly property string thumbScript: Config.hyprPath("scripts", "rec-thumbs.sh")
     readonly property string outDir: {
         var d = Flags.recordDir;

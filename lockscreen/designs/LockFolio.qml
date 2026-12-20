@@ -44,7 +44,7 @@ Item {
                 spacing: 15 * root.s
 
                 Text {
-                    text: "UKISHIMA"
+                    text: "ATOLL"
                     color: root.ink
                     font.family: "JetBrainsMono NF"
                     font.pixelSize: 11 * root.s
@@ -118,7 +118,7 @@ Item {
 
             Text {
                 y: (root.narrow ? 110 : 132) * root.s
-                text: "UKISHIMA / 15"
+                text: "ATOLL / 15"
                 color: root.muted
                 font.family: "JetBrainsMono NF"
                 font.pixelSize: 10 * root.s

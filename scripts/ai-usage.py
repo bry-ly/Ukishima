@@ -115,7 +115,7 @@ def probe_limits(credential):
     headers = {
         "Authorization": "Bearer " + token_value,
         "Accept": "application/json",
-        "User-Agent": "ukishima-ai-usage/1.0",
+        "User-Agent": "atoll-ai-usage/1.0",
     }
     url = API_BASE + (OAUTH_USAGE if oauth else KEY_USAGE)
     if oauth:
@@ -258,7 +258,7 @@ def local_stats(conn):
 def omarchy_records():
     """Other agents' records written by Omarchy's collectors, if present.
 
-    Ukishima does not ship Omarchy's per-provider collectors, but anyone who
+    Atoll does not ship Omarchy's per-provider collectors, but anyone who
     has them can point both shells at the same usage directory. The record
     contract is close enough to translate the few field names that differ.
     """

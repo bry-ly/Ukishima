@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Flash a message OSD through the running Ukishima shell.
+# Flash a message OSD through the running Atoll shell.
 # Usage: osd.sh [-i icon] [-m message] [-p 0-100] [-o monitor] [text...]
 # Example: osd.sh -i wifi -m "Connected" -p 100
 set -euo pipefail
@@ -20,4 +20,4 @@ while (($#)); do
     esac
 done
 
-exec qs ipc --path "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)" call ukishima osd "$monitor" "$icon" "$message" "$progress"
+exec qs ipc --path "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)" call atoll osd "$monitor" "$icon" "$message" "$progress"

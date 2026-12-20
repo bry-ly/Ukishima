@@ -27,14 +27,14 @@ Rectangle {
         return t;
     }
     readonly property bool avatarWanted: facePath.length > 0
-    readonly property string lockShot: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/ukishima/lock-shot.jpg"
-    readonly property string stateWallpaper: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/ukishima/wallpaper"
+    readonly property string lockShot: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/atoll/lock-shot.jpg"
+    readonly property string stateWallpaper: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/atoll/wallpaper"
     readonly property string wallpaperFallback: home + "/Pictures/Wallpapers/current_wallpaper.jpg"
     property string currentWallpaper: ""
     readonly property string wallpaperSource: currentWallpaper.length > 0 ? currentWallpaper : wallpaperFallback
     readonly property bool wallpaperIsVideo: /\.(mp4|webm|mkv|mov)$/i.test(wallpaperSource)
 
-    readonly property string wallpaperCache: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/ukishima/wallpapers"
+    readonly property string wallpaperCache: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/atoll/wallpapers"
     readonly property string screenName: lockSurface && lockSurface.screen ? lockSurface.screen.name : ""
     readonly property var videoBackdropCandidates: {
         if (!wallpaperIsVideo)
@@ -162,7 +162,7 @@ Rectangle {
     FileView {
         id: sharedFlags
 
-        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima/flags.json"
+        path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/atoll/flags.json"
         blockLoading: true
         watchChanges: true
         printErrors: false

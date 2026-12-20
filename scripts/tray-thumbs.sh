@@ -2,7 +2,7 @@
 src="$1"
 [ -f "$src" ] || exit 0
 
-cache="${XDG_CACHE_HOME:-$HOME/.cache}/ukishima/file-tray-thumbs"
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/atoll/file-tray-thumbs"
 mkdir -p "$cache" || exit 0
 
 key="$(printf '%s' "$src" | sha256sum | cut -c1-16)"

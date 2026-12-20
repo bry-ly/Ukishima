@@ -6,7 +6,7 @@ import Quickshell.Io
 Singleton {
     id: root
 
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/atoll"
     readonly property string confPath: root.stateDir + "/hyprsunset.conf"
     readonly property string legacyConfPath: Config.hyprPath("hyprsunset.conf")
     readonly property bool supported: Wm.caps.nightLight
@@ -125,7 +125,7 @@ Singleton {
         id: migrateConf
         command: ["sh", "-c",
             "mkdir -p -- \"$1\" && { [ -e \"$2\" ] || [ ! -f \"$3\" ] || cp -n -- \"$3\" \"$2\"; }",
-            "ukishima-nightlight-migrate", root.stateDir, root.confPath, root.legacyConfPath]
+            "atoll-nightlight-migrate", root.stateDir, root.confPath, root.legacyConfPath]
         running: true
     }
 

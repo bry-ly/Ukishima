@@ -1,6 +1,6 @@
 # Dependencies
 
-Package names are Arch's; install advice uses your distribution's package manager. Ukishima runs on **Hyprland** and **niri**.
+Package names are Arch's; install advice uses your distribution's package manager. Atoll runs on **Hyprland** and **niri**.
 
 ## Required
 
@@ -41,7 +41,7 @@ ones you actually want.
 | `swaylock` (niri only) | optional external niri lock backend; the Quickshell lockscreen remains available without it |
 | `grim` | the screen capture behind the lock's capture backdrop and the utilities screenshot/colour tools — without it those report a failure |
 | `qrencode` | the Wi-Fi share QR card — without it the card reports the missing dependency |
-| `kitty` | live terminal palette reload via `kitty @ set-colors` (needs `allow_remote_control yes`, and `include ~/.cache/ukishima/kitty-colors` for persistence) |
+| `kitty` | live terminal palette reload via `kitty @ set-colors` (needs `allow_remote_control yes`, and `include ~/.cache/atoll/kitty-colors` for persistence) |
 | `ghostty` | live terminal palette reload over D-Bus |
 | `fastfetch` | the recoloured system readout (needs `~/.config/fastfetch/config.jsonc.in`) |
 | `pipewire` | the audio EQ — it runs a dedicated filter-chain instance; playback and the mixer work without it |

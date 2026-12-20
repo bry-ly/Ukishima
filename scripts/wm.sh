@@ -1,22 +1,22 @@
 #!/bin/sh
 if [ -n "${NIRI_SOCKET:-}" ]; then
-    UKISHIMA_WM=niri
+    ATOLL_WM=niri
 else
-    case "${UKISHIMA_WM:-}" in
-        hypr | hyprland) UKISHIMA_WM=hyprland ;;
-        niri) UKISHIMA_WM=niri ;;
-        generic) UKISHIMA_WM=generic ;;
+    case "${ATOLL_WM:-}" in
+        hypr | hyprland) ATOLL_WM=hyprland ;;
+        niri) ATOLL_WM=niri ;;
+        generic) ATOLL_WM=generic ;;
         *)
             if [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
-                UKISHIMA_WM=hyprland
+                ATOLL_WM=hyprland
             else
                 case "${XDG_CURRENT_DESKTOP:-}" in
-                    *Hyprland* | *hyprland*) UKISHIMA_WM=hyprland ;;
-                    *niri* | *Niri*) UKISHIMA_WM=niri ;;
-                    *) UKISHIMA_WM=generic ;;
+                    *Hyprland* | *hyprland*) ATOLL_WM=hyprland ;;
+                    *niri* | *Niri*) ATOLL_WM=niri ;;
+                    *) ATOLL_WM=generic ;;
                 esac
             fi
             ;;
     esac
 fi
-export UKISHIMA_WM
+export ATOLL_WM

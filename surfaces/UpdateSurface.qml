@@ -161,7 +161,7 @@ SettingsSurface {
         if (root.busy || !root.updateAvailable)
             return;
         root.busy = true;
-        root.status = "Updating Ukishima...";
+        root.status = "Updating Atoll...";
         updateProc.running = true;
     }
 
@@ -177,7 +177,7 @@ SettingsSurface {
         var n = parseInt(value, 10);
         root.pending = n;
         root.checked = true;
-        root.status = n > 0 ? "Update available." : "Ukishima is up to date.";
+        root.status = n > 0 ? "Update available." : "Atoll is up to date.";
         root.busy = false;
     }
 
@@ -241,7 +241,7 @@ SettingsSurface {
             if (root.busy)
                 return root.status;
             if (!root.forkProbed || !root.forkMode)
-                return root.updateAvailable ? "Update Ukishima" : (root.checked ? root.status : "Check for Updates");
+                return root.updateAvailable ? "Update Atoll" : (root.checked ? root.status : "Check for Updates");
             if (root.updateAvailable)
                 return "Update fork (" + root.pending + " behind)";
             if (root.checked)
@@ -465,7 +465,7 @@ SettingsSurface {
             "[ \"$upstream\" = origin/master ] || fork=1\n" +
             "case \"$origin_url\" in https://github.com/amanhex/Ukishima.git|https://github.com/amanhex/Ukishima|git@github.com:amanhex/Ukishima.git) ;; *) fork=1 ;; esac\n" +
             "printf 'branch\\t%s\\nremote\\t%s\\nupstream\\t%s\\nurl\\t%s\\nclean\\t%s\\nahead\\t%s\\nbehind\\t%s\\nfork\\t%s\\n' \"$branch\" \"$remote\" \"$upstream\" \"$url\" \"$clean\" \"$ahead\" \"$behind\" \"$fork\"\n",
-            "ukishima-repo", Config.configDir]
+            "atoll-repo", Config.configDir]
         stdout: StdioCollector {
             waitForEnd: true
             onStreamFinished: root.exposeRepo(text)
@@ -491,7 +491,7 @@ SettingsSurface {
             "ahead=$(printf '%s' \"$counts\" | awk '{print $1}')\n" +
             "behind=$(printf '%s' \"$counts\" | awk '{print $2}')\n" +
             "printf '%s\\t%s\\t%s\\n' \"$ahead\" \"$behind\" \"$clean\"\n",
-            "ukishima-fork-check", Config.configDir]
+            "atoll-fork-check", Config.configDir]
         stdout: StdioCollector {
             id: forkCheckOutput
             waitForEnd: true
@@ -522,7 +522,7 @@ SettingsSurface {
             "[ -z \"$changes\" ] || exit 22\n" +
             "git -C \"$repo\" fetch --quiet \"$remote\" 2>/dev/null || exit 23\n" +
             "git -C \"$repo\" merge --ff-only --quiet \"$upstream\" 2>/dev/null || exit 24\n",
-            "ukishima-fork-update", Config.configDir]
+            "atoll-fork-update", Config.configDir]
         onExited: function (exitCode) {
             if (exitCode !== 0) {
                 root.busy = false;
@@ -553,7 +553,7 @@ SettingsSurface {
             "git -C \"$repo\" fetch --quiet origin 2>/dev/null || exit 23\n" +
             "count=$(git -C \"$repo\" rev-list --count HEAD..origin/master 2>/dev/null) || exit 21\n" +
             "printf '%s\\n' \"$count\"\n",
-            "ukishima-check", Config.configDir]
+            "atoll-check", Config.configDir]
         stdout: StdioCollector {
             id: checkOutput
         }
@@ -584,7 +584,7 @@ SettingsSurface {
             "changes=$(git -C \"$repo\" status --porcelain 2>/dev/null) || exit 21\n" +
             "[ -z \"$changes\" ] || exit 22\n" +
             "git -C \"$repo\" merge --ff-only --quiet origin/master 2>/dev/null || exit 24\n",
-            "ukishima-update", Config.configDir]
+            "atoll-update", Config.configDir]
         onExited: function (exitCode) {
             if (exitCode !== 0) {
                 root.busy = false;

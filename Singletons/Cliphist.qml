@@ -15,7 +15,7 @@ Singleton {
 
     property bool dirty: true
 
-    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/ukishima"
+    readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/atoll"
     readonly property string pinsFile: root.stateDir + "/clipboard-pins.json"
     readonly property string pinsDir: root.stateDir + "/clipboard-pins"
 
@@ -68,7 +68,7 @@ Singleton {
             + "f=$(mktemp -- \"$dir/pin-$id-XXXXXX\") || exit 1; "
             + "if printf '%s' \"$id\" | cliphist decode > \"$f\"; then printf '%s' \"$f\"; "
             + "else rm -f -- \"$f\"; exit 1; fi",
-            "ukishima-pin-image", root.pinsDir, String(entry.id)];
+            "atoll-pin-image", root.pinsDir, String(entry.id)];
         pinProc.running = true;
     }
 
@@ -94,7 +94,7 @@ Singleton {
         Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | wl-copy", "_", String(text)]);
     }
 
-    readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/ukishima/cliphist-thumbs/"
+    readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/atoll/cliphist-thumbs/"
     readonly property string thumbScript: Config.hyprPath("scripts", "cliphist-thumbs.sh")
 
     function refresh() {
@@ -261,7 +261,7 @@ Singleton {
         id: createPins
         command: ["sh", "-c",
             "dir=$1; target=$2; mkdir -p -- \"$dir\"; [ -e \"$target\" ] || printf '[]' > \"$target\"",
-            "ukishima-pins", root.stateDir, root.pinsFile]
+            "atoll-pins", root.stateDir, root.pinsFile]
         onExited: function(exitCode) {
             if (exitCode === 0)
                 pinFile.reload();

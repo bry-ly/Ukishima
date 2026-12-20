@@ -5,19 +5,19 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$SCRIPT_DIR/wm.sh"
 
 STATE_HOME="${XDG_STATE_HOME:-$HOME/.local/state}"
-STATE_DIR="$STATE_HOME/ukishima"
+STATE_DIR="$STATE_HOME/atoll"
 mkdir -p "$STATE_DIR"
-WALLPAPER_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/ukishima/wallpapers"
+WALLPAPER_CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/atoll/wallpapers"
 mkdir -p "$WALLPAPER_CACHE"
 
 for name in wallpaper-dir wallpaper wallpaper-map wallpaper-bag wallpaper-fit wallpaper-fps; do
-    legacy="$STATE_HOME/ukishima-$name"
+    legacy="$STATE_HOME/atoll-$name"
     [ -f "$legacy" ] && cp -n -- "$legacy" "$STATE_DIR/$name"
 done
-for legacy in "$STATE_HOME"/ukishima-wallpaper-still*.png "$STATE_DIR"/wallpaper-still*.png; do
+for legacy in "$STATE_HOME"/atoll-wallpaper-still*.png "$STATE_DIR"/wallpaper-still*.png; do
     [ -f "$legacy" ] || continue
     name=${legacy##*/}
-    case "$name" in ukishima-*) name=${name#ukishima-} ;; esac
+    case "$name" in atoll-*) name=${name#atoll-} ;; esac
     cp -n -- "$legacy" "$WALLPAPER_CACHE/$name"
 done
 
@@ -158,24 +158,24 @@ daemon_painted() {
 }
 
 outputs() {
-    if [ "$UKISHIMA_WM" = hyprland ] && command -v hyprctl >/dev/null 2>&1; then
+    if [ "$ATOLL_WM" = hyprland ] && command -v hyprctl >/dev/null 2>&1; then
         hyprctl monitors -j 2>/dev/null | jq -r '.[].name'
-    elif [ "$UKISHIMA_WM" = niri ] && command -v niri >/dev/null 2>&1; then
+    elif [ "$ATOLL_WM" = niri ] && command -v niri >/dev/null 2>&1; then
         niri msg --json outputs 2>/dev/null | jq -r 'keys[]'
     fi
 }
 
 focused_output() {
-    if [ "$UKISHIMA_WM" = hyprland ] && command -v hyprctl >/dev/null 2>&1; then
+    if [ "$ATOLL_WM" = hyprland ] && command -v hyprctl >/dev/null 2>&1; then
         hyprctl monitors -j 2>/dev/null | jq -r '[.[] | select(.focused)] | first.name // empty'
-    elif [ "$UKISHIMA_WM" = niri ] && command -v niri >/dev/null 2>&1; then
+    elif [ "$ATOLL_WM" = niri ] && command -v niri >/dev/null 2>&1; then
         niri msg --json focused-output 2>/dev/null | jq -r '.name // empty'
     fi
 }
 
 cursor_output() {
     local pos cx cy hit
-    if [ "$UKISHIMA_WM" != hyprland ] || ! command -v hyprctl >/dev/null 2>&1; then
+    if [ "$ATOLL_WM" != hyprland ] || ! command -v hyprctl >/dev/null 2>&1; then
         focused_output
         return
     fi
@@ -309,13 +309,13 @@ palette_update() {
         fi
     ' sh "$SCRIPT_DIR/wallcolors.py" "$show" "$WLOG" "$pmode" "$mh" "$md" "$ms" \
         >/dev/null 2>&1 &
-    if [ "$UKISHIMA_WM" = hyprland ]; then
+    if [ "$ATOLL_WM" = hyprland ]; then
         hyprctl reload >/dev/null 2>&1 || true
     fi
     busctl --user call com.mitchellh.ghostty /com/mitchellh/ghostty org.gtk.Actions \
         Activate "sava{sv}" reload-config 0 0 >/dev/null 2>&1 || true
     command -v kitty >/dev/null 2>&1 \
-        && timeout -k 1 5 kitty @ set-colors "${XDG_CACHE_HOME:-$HOME/.cache}/ukishima/kitty-colors" >/dev/null 2>&1 || true
+        && timeout -k 1 5 kitty @ set-colors "${XDG_CACHE_HOME:-$HOME/.cache}/atoll/kitty-colors" >/dev/null 2>&1 || true
 }
 
 map_has_video() {

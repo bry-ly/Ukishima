@@ -295,7 +295,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 18 * root.s
                     height: width
-                    name: "ukishima"
+                    name: "atoll"
                     color: Theme.vermLit
                     stroke: 1.8
                 }
