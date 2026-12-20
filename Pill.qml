@@ -2404,6 +2404,10 @@ Item {
 
                     Item {
                         id: loadModule
+                        property bool _dragging: false
+                        property bool _suppressClick: false
+                        property real _pressFX: 0
+                        property real _pressIX: 0
                         parent: Flags.waybarLeftLoad ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowLoad
@@ -2447,12 +2451,44 @@ Item {
 
                         MouseArea {
                             id: loadArea
+                            onPressed: (mouse) => {
+                                loadModule._suppressClick = false;
+                                if (mouse.button === Qt.LeftButton)
+                                    loadModule._pressFX = loadModule.mapToItem(null, mouse.x, mouse.y).x;
+                            }
+                            onPositionChanged: (mouse) => {
+                                if (!(mouse.buttons & Qt.LeftButton))
+                                    return;
+                                var fx = loadModule.mapToItem(null, mouse.x, mouse.y).x;
+                                if (!loadModule._dragging) {
+                                    if (Math.abs(fx - loadModule._pressFX) < 14 * pill.s)
+                                        return;
+                                    loadModule._pressIX = loadModule.x;
+                                    loadModule.z = 999;
+                                    loadModule.opacity = 0.85;
+                                    loadModule._dragging = true;
+                                    loadModule._suppressClick = true;
+                                }
+                                loadModule.x = loadModule._pressIX + (fx - loadModule._pressFX);
+                            }
+                            onReleased: (mouse) => {
+                                if (!loadModule._dragging)
+                                    return;
+                                var cx = loadModule.mapToItem(null, loadModule.width / 2, 0).x;
+                                Flags.waybarLeftLoad = cx < waybarFace.width / 2;
+                                loadModule.z = 0;
+                                loadModule.opacity = 1;
+                                loadModule._dragging = false;
+                            }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: pill.requestWaybarSurface("sysmon", loadModule, "left")
+                            onClicked: (e) => {
+                                if (loadModule._suppressClick) { loadModule._suppressClick = false; return; }
+                                pill.requestWaybarSurface("sysmon", loadModule, "left")
+                            }
                         }
 
                     }
@@ -2562,6 +2598,11 @@ Item {
 
                     Item {
                         id: weatherModule
+
+                        property bool _dragging: false
+                        property bool _suppressClick: false
+                        property real _pressFX: 0
+                        property real _pressIX: 0
                         parent: Flags.waybarLeftWeather ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Weather.ready && Flags.waybarShowWeather
@@ -2598,18 +2639,54 @@ Item {
 
                         MouseArea {
                             id: barWeatherArea
+                            onPressed: (mouse) => {
+                                weatherModule._suppressClick = false;
+                                if (mouse.button === Qt.LeftButton)
+                                    weatherModule._pressFX = weatherModule.mapToItem(null, mouse.x, mouse.y).x;
+                            }
+                            onPositionChanged: (mouse) => {
+                                if (!(mouse.buttons & Qt.LeftButton))
+                                    return;
+                                var fx = weatherModule.mapToItem(null, mouse.x, mouse.y).x;
+                                if (!weatherModule._dragging) {
+                                    if (Math.abs(fx - weatherModule._pressFX) < 14 * pill.s)
+                                        return;
+                                    weatherModule._pressIX = weatherModule.x;
+                                    weatherModule.z = 999;
+                                    weatherModule.opacity = 0.85;
+                                    weatherModule._dragging = true;
+                                    weatherModule._suppressClick = true;
+                                }
+                                weatherModule.x = weatherModule._pressIX + (fx - weatherModule._pressFX);
+                            }
+                            onReleased: (mouse) => {
+                                if (!weatherModule._dragging)
+                                    return;
+                                var cx = weatherModule.mapToItem(null, weatherModule.width / 2, 0).x;
+                                Flags.waybarLeftWeather = cx < waybarFace.width / 2;
+                                weatherModule.z = 0;
+                                weatherModule.opacity = 1;
+                                weatherModule._dragging = false;
+                            }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: pill.requestWaybarSurface("weather", weatherModule, "right")
+                            onClicked: (e) => {
+                                if (weatherModule._suppressClick) { weatherModule._suppressClick = false; return; }
+                                pill.requestWaybarSurface("weather", weatherModule, "right")
+                            }
                         }
 
                     }
 
                     Item {
                         id: brightnessModule
+                        property bool _dragging: false
+                        property bool _suppressClick: false
+                        property real _pressFX: 0
+                        property real _pressIX: 0
                         parent: Flags.waybarLeftBrightness ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Backlight.present && Flags.waybarShowBrightness
@@ -2644,6 +2721,35 @@ Item {
 
                         MouseArea {
                             id: brightArea
+                            onPressed: (mouse) => {
+                                brightnessModule._suppressClick = false;
+                                if (mouse.button === Qt.LeftButton)
+                                    brightnessModule._pressFX = brightnessModule.mapToItem(null, mouse.x, mouse.y).x;
+                            }
+                            onPositionChanged: (mouse) => {
+                                if (!(mouse.buttons & Qt.LeftButton))
+                                    return;
+                                var fx = brightnessModule.mapToItem(null, mouse.x, mouse.y).x;
+                                if (!brightnessModule._dragging) {
+                                    if (Math.abs(fx - brightnessModule._pressFX) < 14 * pill.s)
+                                        return;
+                                    brightnessModule._pressIX = brightnessModule.x;
+                                    brightnessModule.z = 999;
+                                    brightnessModule.opacity = 0.85;
+                                    brightnessModule._dragging = true;
+                                    brightnessModule._suppressClick = true;
+                                }
+                                brightnessModule.x = brightnessModule._pressIX + (fx - brightnessModule._pressFX);
+                            }
+                            onReleased: (mouse) => {
+                                if (!brightnessModule._dragging)
+                                    return;
+                                var cx = brightnessModule.mapToItem(null, brightnessModule.width / 2, 0).x;
+                                Flags.waybarLeftBrightness = cx < waybarFace.width / 2;
+                                brightnessModule.z = 0;
+                                brightnessModule.opacity = 1;
+                                brightnessModule._dragging = false;
+                            }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
@@ -2657,6 +2763,10 @@ Item {
 
                     Item {
                         id: audioModule
+                        property bool _dragging: false
+                        property bool _suppressClick: false
+                        property real _pressFX: 0
+                        property real _pressIX: 0
                         parent: Flags.waybarLeftAudio ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowAudio
@@ -2691,6 +2801,35 @@ Item {
 
                         MouseArea {
                             id: barAudioArea
+                            onPressed: (mouse) => {
+                                audioModule._suppressClick = false;
+                                if (mouse.button === Qt.LeftButton)
+                                    audioModule._pressFX = audioModule.mapToItem(null, mouse.x, mouse.y).x;
+                            }
+                            onPositionChanged: (mouse) => {
+                                if (!(mouse.buttons & Qt.LeftButton))
+                                    return;
+                                var fx = audioModule.mapToItem(null, mouse.x, mouse.y).x;
+                                if (!audioModule._dragging) {
+                                    if (Math.abs(fx - audioModule._pressFX) < 14 * pill.s)
+                                        return;
+                                    audioModule._pressIX = audioModule.x;
+                                    audioModule.z = 999;
+                                    audioModule.opacity = 0.85;
+                                    audioModule._dragging = true;
+                                    audioModule._suppressClick = true;
+                                }
+                                audioModule.x = audioModule._pressIX + (fx - audioModule._pressFX);
+                            }
+                            onReleased: (mouse) => {
+                                if (!audioModule._dragging)
+                                    return;
+                                var cx = audioModule.mapToItem(null, audioModule.width / 2, 0).x;
+                                Flags.waybarLeftAudio = cx < waybarFace.width / 2;
+                                audioModule.z = 0;
+                                audioModule.opacity = 1;
+                                audioModule._dragging = false;
+                            }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
@@ -2698,6 +2837,7 @@ Item {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
+                                if (audioModule._suppressClick) { audioModule._suppressClick = false; return; }
                                 if (e.button === Qt.RightButton) {
                                     if (waybarFace.sink && waybarFace.sink.audio)
                                         waybarFace.sink.audio.muted = !waybarFace.sink.audio.muted;
@@ -2717,6 +2857,10 @@ Item {
 
                     Item {
                         id: battModule
+                        property bool _dragging: false
+                        property bool _suppressClick: false
+                        property real _pressFX: 0
+                        property real _pressIX: 0
                         parent: Flags.waybarLeftBattery ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Battery.present && Flags.waybarShowBattery
@@ -2764,18 +2908,54 @@ Item {
 
                         MouseArea {
                             id: battArea
+                            onPressed: (mouse) => {
+                                battModule._suppressClick = false;
+                                if (mouse.button === Qt.LeftButton)
+                                    battModule._pressFX = battModule.mapToItem(null, mouse.x, mouse.y).x;
+                            }
+                            onPositionChanged: (mouse) => {
+                                if (!(mouse.buttons & Qt.LeftButton))
+                                    return;
+                                var fx = battModule.mapToItem(null, mouse.x, mouse.y).x;
+                                if (!battModule._dragging) {
+                                    if (Math.abs(fx - battModule._pressFX) < 14 * pill.s)
+                                        return;
+                                    battModule._pressIX = battModule.x;
+                                    battModule.z = 999;
+                                    battModule.opacity = 0.85;
+                                    battModule._dragging = true;
+                                    battModule._suppressClick = true;
+                                }
+                                battModule.x = battModule._pressIX + (fx - battModule._pressFX);
+                            }
+                            onReleased: (mouse) => {
+                                if (!battModule._dragging)
+                                    return;
+                                var cx = battModule.mapToItem(null, battModule.width / 2, 0).x;
+                                Flags.waybarLeftBattery = cx < waybarFace.width / 2;
+                                battModule.z = 0;
+                                battModule.opacity = 1;
+                                battModule._dragging = false;
+                            }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: pill.requestWaybarSurface("battery", battModule, "right")
+                            onClicked: (e) => {
+                                if (battModule._suppressClick) { battModule._suppressClick = false; return; }
+                                pill.requestWaybarSurface("battery", battModule, "right")
+                            }
                         }
 
                     }
 
                     Item {
                         id: awakeModule
+                        property bool _dragging: false
+                        property bool _suppressClick: false
+                        property real _pressFX: 0
+                        property real _pressIX: 0
                         parent: Flags.waybarLeftAwake ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowAwake
@@ -2792,18 +2972,54 @@ Item {
 
                         MouseArea {
                             id: awakeArea
+                            onPressed: (mouse) => {
+                                awakeModule._suppressClick = false;
+                                if (mouse.button === Qt.LeftButton)
+                                    awakeModule._pressFX = awakeModule.mapToItem(null, mouse.x, mouse.y).x;
+                            }
+                            onPositionChanged: (mouse) => {
+                                if (!(mouse.buttons & Qt.LeftButton))
+                                    return;
+                                var fx = awakeModule.mapToItem(null, mouse.x, mouse.y).x;
+                                if (!awakeModule._dragging) {
+                                    if (Math.abs(fx - awakeModule._pressFX) < 14 * pill.s)
+                                        return;
+                                    awakeModule._pressIX = awakeModule.x;
+                                    awakeModule.z = 999;
+                                    awakeModule.opacity = 0.85;
+                                    awakeModule._dragging = true;
+                                    awakeModule._suppressClick = true;
+                                }
+                                awakeModule.x = awakeModule._pressIX + (fx - awakeModule._pressFX);
+                            }
+                            onReleased: (mouse) => {
+                                if (!awakeModule._dragging)
+                                    return;
+                                var cx = awakeModule.mapToItem(null, awakeModule.width / 2, 0).x;
+                                Flags.waybarLeftAwake = cx < waybarFace.width / 2;
+                                awakeModule.z = 0;
+                                awakeModule.opacity = 1;
+                                awakeModule._dragging = false;
+                            }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: Flags.keepAwake = !Flags.keepAwake
+                            onClicked: (e) => {
+                                if (awakeModule._suppressClick) { awakeModule._suppressClick = false; return; }
+                                Flags.keepAwake = !Flags.keepAwake
+                            }
                         }
 
                     }
 
                     Item {
                         id: layoutModule
+                        property bool _dragging: false
+                        property bool _suppressClick: false
+                        property real _pressFX: 0
+                        property real _pressIX: 0
                         parent: Flags.waybarLeftLayout ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowLayout && kbLayout.code.length > 0
@@ -2822,6 +3038,35 @@ Item {
 
                         MouseArea {
                             id: layoutArea
+                            onPressed: (mouse) => {
+                                layoutModule._suppressClick = false;
+                                if (mouse.button === Qt.LeftButton)
+                                    layoutModule._pressFX = layoutModule.mapToItem(null, mouse.x, mouse.y).x;
+                            }
+                            onPositionChanged: (mouse) => {
+                                if (!(mouse.buttons & Qt.LeftButton))
+                                    return;
+                                var fx = layoutModule.mapToItem(null, mouse.x, mouse.y).x;
+                                if (!layoutModule._dragging) {
+                                    if (Math.abs(fx - layoutModule._pressFX) < 14 * pill.s)
+                                        return;
+                                    layoutModule._pressIX = layoutModule.x;
+                                    layoutModule.z = 999;
+                                    layoutModule.opacity = 0.85;
+                                    layoutModule._dragging = true;
+                                    layoutModule._suppressClick = true;
+                                }
+                                layoutModule.x = layoutModule._pressIX + (fx - layoutModule._pressFX);
+                            }
+                            onReleased: (mouse) => {
+                                if (!layoutModule._dragging)
+                                    return;
+                                var cx = layoutModule.mapToItem(null, layoutModule.width / 2, 0).x;
+                                Flags.waybarLeftLayout = cx < waybarFace.width / 2;
+                                layoutModule.z = 0;
+                                layoutModule.opacity = 1;
+                                layoutModule._dragging = false;
+                            }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
@@ -2832,6 +3077,10 @@ Item {
 
                     Item {
                         id: wifiModule
+                        property bool _dragging: false
+                        property bool _suppressClick: false
+                        property real _pressFX: 0
+                        property real _pressIX: 0
                         parent: Flags.waybarLeftWifi ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pill.wifiDev !== null && Flags.waybarShowWifi
@@ -2867,6 +3116,35 @@ Item {
 
                         MouseArea {
                             id: barWifiArea
+                            onPressed: (mouse) => {
+                                wifiModule._suppressClick = false;
+                                if (mouse.button === Qt.LeftButton)
+                                    wifiModule._pressFX = wifiModule.mapToItem(null, mouse.x, mouse.y).x;
+                            }
+                            onPositionChanged: (mouse) => {
+                                if (!(mouse.buttons & Qt.LeftButton))
+                                    return;
+                                var fx = wifiModule.mapToItem(null, mouse.x, mouse.y).x;
+                                if (!wifiModule._dragging) {
+                                    if (Math.abs(fx - wifiModule._pressFX) < 14 * pill.s)
+                                        return;
+                                    wifiModule._pressIX = wifiModule.x;
+                                    wifiModule.z = 999;
+                                    wifiModule.opacity = 0.85;
+                                    wifiModule._dragging = true;
+                                    wifiModule._suppressClick = true;
+                                }
+                                wifiModule.x = wifiModule._pressIX + (fx - wifiModule._pressFX);
+                            }
+                            onReleased: (mouse) => {
+                                if (!wifiModule._dragging)
+                                    return;
+                                var cx = wifiModule.mapToItem(null, wifiModule.width / 2, 0).x;
+                                Flags.waybarLeftWifi = cx < waybarFace.width / 2;
+                                wifiModule.z = 0;
+                                wifiModule.opacity = 1;
+                                wifiModule._dragging = false;
+                            }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
@@ -2874,6 +3152,7 @@ Item {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
+                                if (wifiModule._suppressClick) { wifiModule._suppressClick = false; return; }
                                 if (e.button === Qt.RightButton) {
                                     if (typeof Networking !== "undefined" && Networking)
                                         Networking.wifiEnabled = !Networking.wifiEnabled;
@@ -2887,6 +3166,10 @@ Item {
 
                     Item {
                         id: btModule
+                        property bool _dragging: false
+                        property bool _suppressClick: false
+                        property real _pressFX: 0
+                        property real _pressIX: 0
                         parent: Flags.waybarLeftBluetooth ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pill.btAdapter !== null && Flags.waybarShowBluetooth
@@ -2903,6 +3186,35 @@ Item {
 
                         MouseArea {
                             id: barBtArea
+                            onPressed: (mouse) => {
+                                btModule._suppressClick = false;
+                                if (mouse.button === Qt.LeftButton)
+                                    btModule._pressFX = btModule.mapToItem(null, mouse.x, mouse.y).x;
+                            }
+                            onPositionChanged: (mouse) => {
+                                if (!(mouse.buttons & Qt.LeftButton))
+                                    return;
+                                var fx = btModule.mapToItem(null, mouse.x, mouse.y).x;
+                                if (!btModule._dragging) {
+                                    if (Math.abs(fx - btModule._pressFX) < 14 * pill.s)
+                                        return;
+                                    btModule._pressIX = btModule.x;
+                                    btModule.z = 999;
+                                    btModule.opacity = 0.85;
+                                    btModule._dragging = true;
+                                    btModule._suppressClick = true;
+                                }
+                                btModule.x = btModule._pressIX + (fx - btModule._pressFX);
+                            }
+                            onReleased: (mouse) => {
+                                if (!btModule._dragging)
+                                    return;
+                                var cx = btModule.mapToItem(null, btModule.width / 2, 0).x;
+                                Flags.waybarLeftBluetooth = cx < waybarFace.width / 2;
+                                btModule.z = 0;
+                                btModule.opacity = 1;
+                                btModule._dragging = false;
+                            }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
@@ -2910,6 +3222,7 @@ Item {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
+                                if (btModule._suppressClick) { btModule._suppressClick = false; return; }
                                 if (e.button === Qt.RightButton) {
                                     if (pill.btAdapter)
                                         pill.btAdapter.enabled = !pill.btAdapter.enabled;
@@ -2939,6 +3252,10 @@ Item {
 
                     Item {
                         id: inboxModule
+                        property bool _dragging: false
+                        property bool _suppressClick: false
+                        property real _pressFX: 0
+                        property real _pressIX: 0
                         parent: Flags.waybarLeftInbox ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: Flags.waybarShowInbox
@@ -2966,6 +3283,35 @@ Item {
 
                         MouseArea {
                             id: barInboxArea
+                            onPressed: (mouse) => {
+                                inboxModule._suppressClick = false;
+                                if (mouse.button === Qt.LeftButton)
+                                    inboxModule._pressFX = inboxModule.mapToItem(null, mouse.x, mouse.y).x;
+                            }
+                            onPositionChanged: (mouse) => {
+                                if (!(mouse.buttons & Qt.LeftButton))
+                                    return;
+                                var fx = inboxModule.mapToItem(null, mouse.x, mouse.y).x;
+                                if (!inboxModule._dragging) {
+                                    if (Math.abs(fx - inboxModule._pressFX) < 14 * pill.s)
+                                        return;
+                                    inboxModule._pressIX = inboxModule.x;
+                                    inboxModule.z = 999;
+                                    inboxModule.opacity = 0.85;
+                                    inboxModule._dragging = true;
+                                    inboxModule._suppressClick = true;
+                                }
+                                inboxModule.x = inboxModule._pressIX + (fx - inboxModule._pressFX);
+                            }
+                            onReleased: (mouse) => {
+                                if (!inboxModule._dragging)
+                                    return;
+                                var cx = inboxModule.mapToItem(null, inboxModule.width / 2, 0).x;
+                                Flags.waybarLeftInbox = cx < waybarFace.width / 2;
+                                inboxModule.z = 0;
+                                inboxModule.opacity = 1;
+                                inboxModule._dragging = false;
+                            }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
@@ -2973,6 +3319,7 @@ Item {
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
                             cursorShape: Qt.PointingHandCursor
                             onClicked: (e) => {
+                                if (inboxModule._suppressClick) { inboxModule._suppressClick = false; return; }
                                 if (e.button === Qt.RightButton) {
                                     Flags.dnd = !Flags.dnd;
                                     return;
@@ -2985,6 +3332,10 @@ Item {
 
                     Item {
                         id: mediaModule
+                        property bool _dragging: false
+                        property bool _suppressClick: false
+                        property real _pressFX: 0
+                        property real _pressIX: 0
                         parent: Flags.waybarLeftMedia ? barLeft : barRightMods
                         anchors.verticalCenter: parent.verticalCenter
                         visible: pill.hasMedia && Flags.waybarShowMedia
@@ -3022,12 +3373,44 @@ Item {
 
                         MouseArea {
                             id: barMediaArea
+                            onPressed: (mouse) => {
+                                mediaModule._suppressClick = false;
+                                if (mouse.button === Qt.LeftButton)
+                                    mediaModule._pressFX = mediaModule.mapToItem(null, mouse.x, mouse.y).x;
+                            }
+                            onPositionChanged: (mouse) => {
+                                if (!(mouse.buttons & Qt.LeftButton))
+                                    return;
+                                var fx = mediaModule.mapToItem(null, mouse.x, mouse.y).x;
+                                if (!mediaModule._dragging) {
+                                    if (Math.abs(fx - mediaModule._pressFX) < 14 * pill.s)
+                                        return;
+                                    mediaModule._pressIX = mediaModule.x;
+                                    mediaModule.z = 999;
+                                    mediaModule.opacity = 0.85;
+                                    mediaModule._dragging = true;
+                                    mediaModule._suppressClick = true;
+                                }
+                                mediaModule.x = mediaModule._pressIX + (fx - mediaModule._pressFX);
+                            }
+                            onReleased: (mouse) => {
+                                if (!mediaModule._dragging)
+                                    return;
+                                var cx = mediaModule.mapToItem(null, mediaModule.width / 2, 0).x;
+                                Flags.waybarLeftMedia = cx < waybarFace.width / 2;
+                                mediaModule.z = 0;
+                                mediaModule.opacity = 1;
+                                mediaModule._dragging = false;
+                            }
                             anchors.fill: parent
                             anchors.margins: -5 * pill.s
                             hoverEnabled: true
                             enabled: waybarFace.live
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: pill.requestWaybarSurface("media", mediaModule, "right")
+                            onClicked: (e) => {
+                                if (mediaModule._suppressClick) { mediaModule._suppressClick = false; return; }
+                                pill.requestWaybarSurface("media", mediaModule, "right")
+                            }
                         }
 
                     }
